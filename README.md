@@ -43,7 +43,7 @@ Tap the brake as you turn left. The gearbox handles the downshift. Release the b
 
 | Action | Keyboard | DualSense | Touch |
 | --- | --- | --- | --- |
-| Steer | ← / → | Left stick | Drag on the left side |
+| Steer | ← / → | Left stick | Touch the left side and drag to turn the wheel |
 | Accelerate | Z or ↑ | R2 | GAS pedal |
 | Brake | X or ↓ | L2 | BRAKE pedal |
 | Shift down / up | A / S | L1 / R1 | ▼ / ▲ (Manual) |
