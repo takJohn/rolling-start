@@ -10,7 +10,7 @@ You’re car **#41**, starting 40th. You have eight laps of **360 Parkway** to g
 
 ## Your first race
 
-Open the game in a desktop browser.
+Open the game in a desktop browser, or on a phone or tablet with touch controls.
 
 1. Choose **Automatic** to learn the circuit or **Manual** for control over drift entry and an extra 10 km/h in top gear. Press **Enter** to race.
 2. Hold the accelerator through the countdown. Tuck in behind a rival on the straight to pick up speed, then pull out to pass before you reach their bumper.
@@ -41,16 +41,16 @@ Tap the brake as you turn left. The gearbox handles the downshift. Release the b
 
 ## Controls
 
-| Action | Keyboard | DualSense |
-| --- | --- | --- |
-| Steer | ← / → | Left stick |
-| Accelerate | Z or ↑ | R2 |
-| Brake | X or ↓ | L2 |
-| Shift down / up | A / S | L1 / R1 |
-| Select gear directly | 1–4 | — |
-| Change camera | C or 5–8 | Triangle |
-| Pause | Esc | Options |
-| Retry drift practice | D | Square |
+| Action | Keyboard | DualSense | Touch |
+| --- | --- | --- | --- |
+| Steer | ← / → | Left stick | Drag on the left side |
+| Accelerate | Z or ↑ | R2 | GAS pedal |
+| Brake | X or ↓ | L2 | BRAKE pedal |
+| Shift down / up | A / S | L1 / R1 | ▼ / ▲ (Manual) |
+| Select gear directly | 1–4 | — | — |
+| Change camera | C or 5–8 | Triangle | CAM |
+| Pause | Esc | Options | II |
+| Retry drift practice | D | Square | RETRY |
 
 Press **U** on the title screen to switch between mph and km/h. During a race, **R** restarts, **B** toggles music and **M** mutes all audio. Open the pause menu to adjust the mix or turn off the announcer.
 
