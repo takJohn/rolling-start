@@ -33,7 +33,7 @@ Press **D** (or **P** with WASD) on the title screen for **Drift Practice**. You
 
 With the default arrow layout, hold **Z**, tap **A**, tap **X** as you press **←**, then tap **S** once the rear steps out. Use short steering taps to make corrections. If the front still pushes wide, ease off the gas briefly and try turning in earlier on the next run.
 
-With **WASD**, hold **W**, tap **←** to downshift, tap **S** as you turn with **A**, then tap **→** to shift back up. You can also shift with **Q** and **E**.
+With **WASD**, hold **W**, tap **↓** to downshift, tap **S** as you turn with **A**, then tap **↑** to shift back up. You can also shift with **Q/E** or **←/→**.
 
 For a sharper entry, try **4 → 2 → 4** with the number keys. The extra rotation needs an earlier correction. A single downshift is enough for this circuit.
 
@@ -56,7 +56,7 @@ Press **K** on the title screen or open **Pause → Keyboard** to switch layouts
 | Steer | ← / → | A / D | Left stick | Touch the left side and drag to turn the wheel |
 | Accelerate | Z or ↑ | W or Z | R2 | GAS pedal |
 | Brake | X or ↓ | S or X | L2 | BRAKE pedal |
-| Shift down / up | A / S | Q / E or ← / → | L1 / R1 | ▼ / ▲ (Manual) |
+| Shift down / up | A / S | ↓ / ↑, Q / E or ← / → | L1 / R1 | ▼ / ▲ (Manual) |
 | Select gear directly | 1–4 | 1–4 | — | — |
 | Change camera | C or 5–8 | C or 5–8 | Triangle | CAM |
 | Pause | Esc | Esc | Options | II |
