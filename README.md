@@ -21,6 +21,12 @@ On the title screen, press **K** or click **Switch layout** to choose **Arrows**
 
 ![The field passes beneath rays and shoals of fish in the Aqua Reef tunnel](screenshots/aquarium.jpg)
 
+## Shifting by ear
+
+In Manual, you can change gears during the rolling start without changing speed. Select **4th before the start line** to avoid engine braking when you take control.
+
+When accelerating through 1st, 2nd or 3rd, listen for the engine note to sharpen. The shift light turns amber at 8,300 RPM, **green at 8,500–8,800 RPM** and red above that. Shift up on green. At 9,000 RPM you’ll hear the limiter pulse. During a drift, shift back up once the rear swings out without waiting for the light.
+
 ## Mirror circuit and personal bests
 
 Press **T** on the title screen, tap **Mirror**, or use **D-pad up/down**. Both the race and Drift Practice use the selected circuit. Mirror keeps the same lap distance, banking and corner sequence, with the turns going the other way. Turn **right** into the final bend and tap **left** to catch the slide.
@@ -77,4 +83,5 @@ Press **U** on the title screen to switch between mph and km/h. During a race, *
 - Original mobile controls, including the steering wheel and pedals, contributed by [@creativedrewy](https://github.com/creativedrewy) in [PR #1](https://github.com/takJohn/rolling-start/pull/1).
 - Created by [takJohn](https://github.com/takJohn) with [Three.js](https://threejs.org/) · [Three.js licence](THREE-LICENSE.txt)
 - Music by Kevin MacLeod, [Ready Aim Fire](https://incompetech.com/music/royalty-free/index.html?Search=Search&isrc=USUAN1500002), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The track loops during the race, speeds up by one semitone on the final lap and fades at the finish.
+- Victory Stand finish fanfare uses the [VSCO2 trumpet C4 sample from N. Brosowsky’s Tone.js Instruments](https://github.com/nbrosowsky/tonejs-instruments/blob/master/samples/trumpet/C4.mp3), trimmed, pitched and layered under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
 - Race calls generated with Kokoro-82M’s Michael voice and processed to sound like a stadium PA.
