@@ -21,7 +21,7 @@ Open the game in a desktop browser, or on a phone or tablet with touch controls.
 
 ## How to drift
 
-Press **D** on the title screen for **Drift Practice**. You’ll start in fourth gear with a clear run at the final bend. Press **D** or **Square** to try again.
+Press **D** (or **P** with WASD) on the title screen for **Drift Practice**. You’ll start in fourth gear with a clear run at the final bend. Press the same key or **Square** to try again.
 
 ### Manual
 
@@ -31,7 +31,9 @@ Press **D** on the title screen for **Drift Practice**. You’ll start in fourth
 4. **Adjust your line.** If you’re sliding towards the outside wall, steer further left to sharpen the angle. If the rear swings too far, give it a short tap right, then feed left steering back in. Holding right too long ends the slide.
 5. **Exit.** As the straight opens up, ease the steering back to centre. Aim to have the car straight before you reach the next pack.
 
-On a keyboard, hold **Z**, tap **A**, tap **X** as you press **←**, then tap **S** once the rear steps out. Use short steering taps to make corrections. If the front still pushes wide, ease off the gas briefly and try turning in earlier on the next run.
+With the default arrow layout, hold **Z**, tap **A**, tap **X** as you press **←**, then tap **S** once the rear steps out. Use short steering taps to make corrections. If the front still pushes wide, ease off the gas briefly and try turning in earlier on the next run.
+
+With **WASD**, hold **W**, tap **←** to downshift, tap **S** as you turn with **A**, then tap **→** to shift back up. You can also shift with **Q** and **E**.
 
 For a sharper entry, try **4 → 2 → 4** with the number keys. The extra rotation needs an earlier correction. A single downshift is enough for this circuit.
 
@@ -47,16 +49,18 @@ Tap **Ⅱ → Touch** to change steering sensitivity. Start with **Normal**. Try
 
 ## Controls
 
-| Action | Keyboard | DualSense | Touch |
-| --- | --- | --- | --- |
-| Steer | ← / → | Left stick | Touch the left side and drag to turn the wheel |
-| Accelerate | Z or ↑ | R2 | GAS pedal |
-| Brake | X or ↓ | L2 | BRAKE pedal |
-| Shift down / up | A / S | L1 / R1 | ▼ / ▲ (Manual) |
-| Select gear directly | 1–4 | — | — |
-| Change camera | C or 5–8 | Triangle | CAM |
-| Pause | Esc | Options | II |
-| Retry drift practice | D | Square | RETRY |
+Press **K** on the title screen or open **Pause → Keyboard** to switch layouts. Your browser remembers the selection.
+
+| Action | Arrows | WASD | DualSense | Touch |
+| --- | --- | --- | --- | --- |
+| Steer | ← / → | A / D | Left stick | Touch the left side and drag to turn the wheel |
+| Accelerate | Z or ↑ | W or Z | R2 | GAS pedal |
+| Brake | X or ↓ | S or X | L2 | BRAKE pedal |
+| Shift down / up | A / S | Q / E or ← / → | L1 / R1 | ▼ / ▲ (Manual) |
+| Select gear directly | 1–4 | 1–4 | — | — |
+| Change camera | C or 5–8 | C or 5–8 | Triangle | CAM |
+| Pause | Esc | Esc | Options | II |
+| Retry drift practice | D | P | Square | RETRY |
 
 Press **U** on the title screen to switch between mph and km/h. During a race, **R** restarts, **B** toggles music and **M** mutes all audio. Open the pause menu to adjust the mix or turn off the announcer.
 
