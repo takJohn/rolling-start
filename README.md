@@ -10,7 +10,9 @@ You’re car **#41**, starting 40th. You have eight laps of **360 Parkway** to g
 
 ## Your first race
 
-Open the game in a desktop browser, or on a phone or tablet with touch controls.
+Play directly in your browser with a keyboard, a compatible gamepad (including PS5 DualSense and Xbox controllers), or touch controls. Connect your controller and press a button to show its controls.
+
+On the title screen, press **K** or click **Switch layout** to choose **Arrows** or **WASD**. The highlighted layout is saved for next time.
 
 1. Choose **Automatic** to learn the circuit or **Manual** for control over drift entry and an extra 10 km/h in top gear. Press **Enter** or tap **Start Race**.
 2. Hold the accelerator through the countdown. Tuck in behind a rival on the straight to pick up speed, then pull out to pass before you reach their bumper.
