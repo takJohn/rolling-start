@@ -2,7 +2,7 @@
 
 **[Play Rolling Start](https://takjohn.github.io/rolling-start/)** · [Controls](#controls) · [How to drift](#how-to-drift)
 
-**Best played with an analogue controller** for finer steering and mid-drift corrections. Keyboard controls are also supported.
+**Best played with an analogue controller** for finer steering and mid-drift corrections. Keyboard and touchscreen controls are also supported.
 
 You’re car **#41**, starting 40th. You have eight laps of **360 Parkway** to get to the front. The opening sweeper is flat out. The last left-hander is where you earn the pass.
 
@@ -12,7 +12,7 @@ You’re car **#41**, starting 40th. You have eight laps of **360 Parkway** to g
 
 Open the game in a desktop browser, or on a phone or tablet with touch controls.
 
-1. Choose **Automatic** to learn the circuit or **Manual** for control over drift entry and an extra 10 km/h in top gear. Press **Enter** to race.
+1. Choose **Automatic** to learn the circuit or **Manual** for control over drift entry and an extra 10 km/h in top gear. Press **Enter** or tap **Start Race**.
 2. Hold the accelerator through the countdown. Tuck in behind a rival on the straight to pick up speed, then pull out to pass before you reach their bumper.
 3. Keep an eye on the clock. Checkpoints give you more time. On your first lap, try slowing to around **170 mph (274 km/h)** before the final bend and taking a clean line.
 4. Once you know the corner, try carrying **180–190 mph (290–306 km/h)** through it in a drift. Compare lap times to see whether the extra speed helped.
@@ -39,6 +39,12 @@ For a sharper entry, try **4 → 2 → 4** with the number keys. The extra rotat
 
 Tap the brake as you turn left. The gearbox handles the downshift. Release the brake, keep the power on and use the same small steering corrections to hold the slide.
 
+### On a phone or tablet
+
+Turn your phone sideways. Drag anywhere on the left side to steer and lift your thumb to centre the wheel. Hold **GAS** with your right thumb. For an automatic drift, slide across to **BRAKE** briefly as you turn, then slide back to **GAS**. In manual, tap **▼** before braking and **▲** as the rear steps out.
+
+Tap **Ⅱ → Touch** to change steering sensitivity. Start with **Normal**. Try **Quick** or **Fast** if you prefer shorter thumb movements.
+
 ## Controls
 
 | Action | Keyboard | DualSense | Touch |
@@ -56,6 +62,7 @@ Press **U** on the title screen to switch between mph and km/h. During a race, *
 
 ## Credits
 
+- Original mobile controls, including the steering wheel and pedals, contributed by [@creativedrewy](https://github.com/creativedrewy) in [PR #1](https://github.com/takJohn/rolling-start/pull/1).
 - Created by [takJohn](https://github.com/takJohn) with [Three.js](https://threejs.org/) · [Three.js licence](THREE-LICENSE.txt)
 - Music by Kevin MacLeod, [Ready Aim Fire](https://incompetech.com/music/royalty-free/index.html?Search=Search&isrc=USUAN1500002), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The track loops during the race, speeds up by one semitone on the final lap and fades at the finish.
 - Race calls generated with Kokoro-82M’s Michael voice and processed to sound like a stadium PA.
