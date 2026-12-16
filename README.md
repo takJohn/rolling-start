@@ -21,6 +21,12 @@ On the title screen, press **K** or click **Switch layout** to choose **Arrows**
 
 ![The field passes beneath rays and shoals of fish in the Aqua Reef tunnel](screenshots/aquarium.jpg)
 
+## Mirror circuit and personal bests
+
+Press **T** on the title screen, tap **Mirror**, or use **D-pad up/down**. Both the race and Drift Practice use the selected circuit. Mirror keeps the same lap distance, banking and corner sequence, with the turns going the other way. Turn **right** into the final bend and tap **left** to catch the slide.
+
+The results show your fastest lap and best eight-lap race for the selected circuit and transmission. Standard and Mirror each have separate AT and MT records, saved in this browser. Completed race laps count even if you run out of time. Practice runs are excluded.
+
 ## How to drift
 
 Press **D** (or **P** with WASD) on the title screen for **Drift Practice**. You’ll start in fourth gear with a clear run at the final bend. Press the same key or **Square** to try again.
