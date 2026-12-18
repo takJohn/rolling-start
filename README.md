@@ -12,6 +12,9 @@ You’re car **#41**, starting 40th. You have eight laps of **Bluewater Park** t
 
 Play directly in your browser with a keyboard, a compatible gamepad (including PS5 DualSense and Xbox controllers), or touch controls. Connect your controller and press a button to show its controls.
 
+> **DualSense in Firefox on macOS**
+> If you see PlayStation prompts but the buttons and sticks don’t respond over Bluetooth, connect your DualSense with a **USB-C data cable**. This worked in our testing. For wireless play, try Chrome. See [Mozilla bug 2096681](https://bugzilla.mozilla.org/show_bug.cgi?id=2096681).
+
 On the title screen, press **K** or click **Switch layout** to choose **Arrows** or **WASD**. The highlighted layout is saved for next time.
 
 1. Choose **Automatic** to learn the circuit or **Manual** for control over drift entry and an extra 10 km/h in top gear. Press **Enter** or tap **Start Race**.
