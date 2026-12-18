@@ -15,7 +15,7 @@ Play directly in your browser with a keyboard, a compatible gamepad (including P
 > **DualSense in Firefox on macOS**
 > If you see PlayStation prompts but the buttons and sticks don’t respond over Bluetooth, connect your DualSense with a **USB-C data cable**. This worked in our testing. For wireless play, try Chrome. See [Mozilla bug 2096681](https://bugzilla.mozilla.org/show_bug.cgi?id=2096681).
 
-On the title screen, press **K** or click **Switch layout** to choose **Arrows** or **WASD**. The highlighted layout is saved for next time.
+On the title screen, press **K** or click the current keyboard layout to switch between **Arrows** and **WASD**. Select **Manual** to see the shift controls.
 
 1. Choose **Automatic** to learn the circuit or **Manual** for control over drift entry and an extra 10 km/h in top gear. Press **Enter** or tap **Start Race**.
 2. Hold the accelerator through the countdown. Tuck in behind a rival on the straight to pick up speed, then pull out to pass before you reach their bumper.
@@ -62,13 +62,13 @@ Tap the brake as you turn left. The gearbox handles the downshift. Release the b
 
 Turn your phone sideways. Drag anywhere on the left side to steer and lift your thumb to centre the wheel. Hold **GAS** with your right thumb. For an automatic drift, slide across to **BRAKE** briefly as you turn, then slide back to **GAS**. In manual, tap **▼** before braking and **▲** as the rear steps out.
 
-Tap **Ⅱ → Touch** to change steering sensitivity. Start with **Normal**. Try **Quick** or **Fast** if you prefer shorter thumb movements.
+Tap **Ⅱ → Controls → Touch** to change steering sensitivity. Start with **Normal**. Try **Quick** or **Fast** if you prefer shorter thumb movements.
 
 ## Controls
 
-Open **Controls** on the title screen or in the pause menu. Changes save automatically in this browser. **Reset defaults** applies only to the selected tab.
+Open **Controls** on the title screen or in the pause menu. Use **L1 / R1** on PlayStation or **LB / RB** on Xbox to switch tabs. If you assign Select, Back or Pause to a shoulder button, that action takes priority. You can always use Left and Right on the tab row. Changes save automatically in this browser. **Reset defaults** applies only to the selected tab.
 
-- **Keyboard** — Choose Arrows, WASD or Custom. Select an action and press a new key. If the key is already assigned, the two actions swap. Custom uses one key per action. Enter, Esc, K, T, U and the 1–8 shortcuts stay fixed.
+- **Keyboard** — Use the arrows beside **Keyboard layout** to choose Arrows, WASD or Custom. Select an action and press a new key. If the key is already assigned, the two actions swap. Custom uses one key per action. Enter, Esc, K, T, U and the 1–8 shortcuts stay fixed.
 - **Controller** — Press a button to connect. Select an action, then press another listed button or trigger to swap their functions. Adjust steering sensitivity and stick deadzone separately. If your browser reports a non-standard layout, use **Calibrate controller** first.
 - **Touch** — Choose Normal, Quick or Fast steering.
 
@@ -86,7 +86,7 @@ The table shows the default bindings. Press **K** on the title screen to switch 
 | Pause | Esc | Esc | Options | II |
 | Retry drift practice | D | P | Square | RETRY |
 
-Press **U** on the title screen to switch between mph and km/h. During a race, **R** restarts, **B** toggles music and **M** mutes all audio. Open the pause menu to adjust the mix or turn off the announcer.
+Press **U** on the title screen to switch between mph and km/h. During a race, **R** restarts, **B** toggles music and **M** mutes all audio. Open **Pause → Settings** to adjust sound, music, the announcer and speed units.
 
 ## Credits
 
