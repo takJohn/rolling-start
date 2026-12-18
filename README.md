@@ -4,7 +4,30 @@
 
 **Best played with an analogue controller** for finer steering and mid-drift corrections. Keyboard and touchscreen controls are also supported.
 
-You’re car **#41**, starting 40th. You have eight laps of **Bluewater Park** to get to the front. The opening sweeper is flat out. The last left-hander is where you earn the pass.
+You’re **#41**, starting 40th. Pick a circuit, catch the slipstream and work your way through the pack before the clock runs out.
+
+**To race Fort Cairn**, press **2** on the title screen, press **D-pad Up**, or tap **Bluewater Park ▸**. When the name changes to **Fort Cairn**, press **Enter**, **✕** on PlayStation or **A** on Xbox, or tap **Start Race**.
+
+![Car 41 between two rivals on the approach to Fort Cairn’s gatehouse at sunset](screenshots/fort-cairn.jpg)
+
+## What’s new in Fort Cairn
+
+**Six laps · Intermediate · 2.49 km per lap.** Leave the ridge grandstands, carry a long downhill drift around the keep and dive through the gatehouse. Use the viaduct to draft past rivals. The uphill Pine S is where you can lose the pass again.
+
+- **Pine S.** Follow the long right, brake at the red boards and turn left. In Manual, drop to third for the tight apex. Unwind the steering, shift back to fourth and accelerate through the right-hander onto the ridge. Drift Practice takes you straight to this sequence with live braking and gear prompts.
+- **The Highlands at sunset.** Look through the arches of the covered outpost for the loch and mountain ridges. Watch for deer and a fox among the trees. On the final lap, four gatehouse cannons fire a salute with muzzle flashes and drifting smoke.
+- **The field.** The same 39 rivals bring their individual attacking and defensive styles from Bluewater Park. Fort Cairn has wider grid spacing, its own front-runner pace and braking lines for the switchback.
+- **Sound.** Highland Redline accompanies the race. The engine echoes under the stone arches, the music lifts a semitone on the last lap and the mix makes room for the announcer and cannon fire.
+
+### Updates across both circuits
+
+- **Driving and cameras.** Refined drift entry, steering corrections and recovery. The five-second rolling start flows into the driving view. Camera work covers reversing, collisions, airborne crashes, the winner’s victory lap and a separate finish sequence for other positions.
+- **Scenery and performance.** Updated rock textures, mountain detail and tree silhouettes, with smoother changes in detail at distance. Adaptive rendering scales the 3D scene under load while keeping the instruments sharp.
+- **Touch and menus.** More forgiving pedal edges, larger shift controls, better portrait and tablet spacing, updated keyboard and controller prompts, and clearer pause and results screens. Results highlight new records and show completed laps if time runs out.
+
+## Bluewater Park
+
+**Eight laps.** Take the opening sweeper flat out, race through the Aqua Reef tunnel and save room for the last left-hander. A clean exit here gives you a run at the cars ahead on the next straight.
 
 ![Redline #41 racing side by side with Nitro in the opening sweep at Bluewater Park](screenshots/parkway.jpg)
 
@@ -19,7 +42,7 @@ On the title screen, press **K** or click the current keyboard layout to switch 
 
 1. Choose **Automatic** to learn the circuit or **Manual** for control over drift entry and an extra 10 km/h in top gear. Press **Enter** or tap **Start Race**.
 2. Hold the accelerator through the countdown. Tuck in behind a rival on the straight to pick up speed, then pull out to pass before you reach their bumper.
-3. Keep an eye on the clock. Checkpoints give you more time. On your first lap, try slowing to around **170 mph (274 km/h)** before the final bend and taking a clean line.
+3. Keep an eye on the clock. Checkpoints give you more time. At **Bluewater Park**, try slowing to around **170 mph (274 km/h)** before the final bend and taking a clean line.
 4. Once you know the corner, try carrying **180–190 mph (290–306 km/h)** through it in a drift. Compare lap times to see whether the extra speed helped.
 
 ![The field passes beneath rays and shoals of fish in the Aqua Reef tunnel](screenshots/aquarium.jpg)
@@ -32,13 +55,15 @@ When accelerating through 1st, 2nd or 3rd, listen for the engine note to sharpen
 
 ## Mirror circuit and personal bests
 
-Press **T** on the title screen, tap **Mirror**, or use **D-pad up/down**. Both the race and Drift Practice use the selected circuit. Mirror keeps the same lap distance, banking and corner sequence, with the turns going the other way. Turn **right** into the final bend and tap **left** to catch the slide.
+Press **T** on the title screen, tap **Mirror**, or press **D-pad Down**. Both the race and Drift Practice use the selected circuit. Mirror keeps the same lap distance, banking and corner sequence, with the turns going the other way. At Bluewater Park, turn **right** into the mirrored final bend and tap **left** to catch the slide.
 
-The results show your fastest lap and best eight-lap race for the selected circuit and transmission. Standard and Mirror each have separate AT and MT records, saved in this browser. Completed race laps count even if you run out of time. Practice runs are excluded.
+The results show your fastest lap and best full race for the selected circuit and transmission. Standard and Mirror each have separate AT and MT records, saved in this browser. Completed race laps count even if you run out of time. Practice runs are excluded.
 
 ## How to drift
 
-Press **D** (or **P** with WASD) on the title screen for **Drift Practice**. You’ll start in fourth gear with a clear run at the final bend. Press the same key or **Square** to try again.
+Press **D** (or **P** with WASD) on the title screen for **Drift Practice**. You’ll start in fourth gear with a clear run at Bluewater’s final bend or Fort Cairn’s Pine S. Press the same key, **Square** on PlayStation, **X** on Xbox or **Retry** on touch to try again.
+
+The steps below use Bluewater Park’s normal layout. Reverse the steering directions in Mirror.
 
 ### Manual
 
@@ -76,6 +101,8 @@ The table shows the default bindings. Press **K** on the title screen to switch 
 
 | Action | Arrows | WASD | DualSense | Touch |
 | --- | --- | --- | --- | --- |
+| Change circuit (title) | 2 | 2 | D-pad Up | Tap circuit name |
+| Mirror (title) | T | T | D-pad Down | Tap Mirror |
 | Steer | ← / → | A / D | Left stick | Touch the left side and drag to turn the wheel |
 | Accelerate | Z or ↑ | W or Z | R2 | GAS pedal |
 | Brake | X or ↓ | S or X | L2 | BRAKE pedal |
@@ -92,6 +119,8 @@ Press **U** on the title screen to switch between mph and km/h. During a race, *
 
 - Original mobile controls, including the steering wheel and pedals, contributed by [@creativedrewy](https://github.com/creativedrewy) in [PR #1](https://github.com/takJohn/rolling-start/pull/1).
 - Created by [takJohn](https://github.com/takJohn) with [Three.js](https://threejs.org/) · [Three.js licence](THREE-LICENSE.txt)
-- Music by Kevin MacLeod, [Ready Aim Fire](https://incompetech.com/music/royalty-free/index.html?Search=Search&isrc=USUAN1500002), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The track loops during the race, speeds up by one semitone on the final lap and fades at the finish.
+- Fort Cairn music — **Highland Redline**.
+- Gatehouse salute — [Cannon Shot](https://freesound.org/people/qubodup/sounds/187767/) by qubodup, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The two layouts use different shots.
+- Bluewater Park music by Kevin MacLeod, [Ready Aim Fire](https://incompetech.com/music/royalty-free/index.html?Search=Search&isrc=USUAN1500002), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The track loops during the race, speeds up by one semitone on the final lap and fades at the finish.
 - Victory Stand finish fanfare uses the [VSCO2 trumpet C4 sample from N. Brosowsky’s Tone.js Instruments](https://github.com/nbrosowsky/tonejs-instruments/blob/master/samples/trumpet/C4.mp3), trimmed, pitched and layered under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
 - Race calls generated with Kokoro-82M’s Michael voice and processed to sound like a stadium PA.
