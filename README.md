@@ -4,9 +4,9 @@
 
 **Best played with an analogue controller** for finer steering and mid-drift corrections. Keyboard and touchscreen controls are also supported.
 
-You’re car **#41**, starting 40th. You have eight laps of **360 Parkway** to get to the front. The opening sweeper is flat out. The last left-hander is where you earn the pass.
+You’re car **#41**, starting 40th. You have eight laps of **Bluewater Speedway** to get to the front. The opening sweeper is flat out. The last left-hander is where you earn the pass.
 
-![Redline #41 racing side by side with Nitro in the opening sweep at 360 Parkway](screenshots/parkway.jpg)
+![Redline #41 racing side by side with Nitro in the opening sweep at Bluewater Speedway](screenshots/parkway.jpg)
 
 ## Your first race
 
