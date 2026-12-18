@@ -66,7 +66,13 @@ Tap **Ⅱ → Touch** to change steering sensitivity. Start with **Normal**. Try
 
 ## Controls
 
-Press **K** on the title screen or open **Pause → Keyboard** to switch layouts. Your browser remembers the selection.
+Open **Controls** on the title screen or in the pause menu. Changes save automatically in this browser. **Reset defaults** applies only to the selected tab.
+
+- **Keyboard** — Choose Arrows, WASD or Custom. Select an action and press a new key. If the key is already assigned, the two actions swap. Custom uses one key per action. Enter, Esc, K, T, U and the 1–8 shortcuts stay fixed.
+- **Controller** — Press a button to connect. Select an action, then press another listed button or trigger to swap their functions. Adjust steering sensitivity and stick deadzone separately. If your browser reports a non-standard layout, use **Calibrate controller** first.
+- **Touch** — Choose Normal, Quick or Fast steering.
+
+The table shows the default bindings. Press **K** on the title screen to switch keyboard presets. Your custom layout remains available under **Controls → Keyboard**.
 
 | Action | Arrows | WASD | DualSense | Touch |
 | --- | --- | --- | --- | --- |
