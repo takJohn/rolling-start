@@ -6,11 +6,24 @@
 
 You’re **#41**, starting 40th. Pick a circuit, catch the slipstream and work your way through the pack before the clock runs out.
 
-**To race Fort Cairn**, press **2** on the title screen, press **D-pad Up**, or tap **Bluewater Park ▸**. When the name changes to **Fort Cairn**, press **Enter**, **✕** on PlayStation or **A** on Xbox, or tap **Start Race**.
+## Stage 3 — Redrock Ridge
+
+**Advanced · 4 laps · 3.83 km per lap**
+
+![Redline #41 chases the pack beneath the copper mine cableway on the approach to Redrock Ridge’s hairpin](screenshots/redrock-ridge.jpg)
+
+**To race Redrock Ridge**, start at Bluewater Park on the title screen. Press **2** twice, press **D-pad Up** twice or tap the circuit name twice. You’ll cycle through Fort Cairn to **Redrock Ridge**. Press **Enter**, **✕** on PlayStation or **A** on Xbox, or tap **Start Race**.
+
+Drop off the mesa, sweep across the dam and dive straight into the sandstone tunnel. On the final lap, a freight train races you across the gorge. Keep an eye on the braking boards as you pull alongside. The tightest corner on the course is waiting at the end of the bridge.
+
+- **Copper mine cableway.** Ten yellow buckets carry ore across the gorge and return empty. You pass beneath them twice each lap, first on the approach to the hairpin and again as you leave town.
+- **Gorge hairpin.** In Manual, try dropping from fourth to second as you brake. Get the car turned, then shift back up as the road climbs over the section you just raced through.
+- **Red-Rock Esses.** Leave room on the first turn so you can straighten the last one and carry speed onto the pit straight.
+- **Chasing a personal best.** The arrow on the minimap shows your heading at the crossover. Once you’ve finished a race, the lap board keeps your latest split against your best race visible after the checkpoint banner clears.
+
+## Fort Cairn
 
 ![Car 41 between two rivals on the approach to Fort Cairn’s gatehouse at sunset](screenshots/fort-cairn.jpg)
-
-## What’s new in Fort Cairn
 
 **Six laps · Intermediate · 2.49 km per lap.** Leave the ridge grandstands, carry a long downhill drift around the keep and dive through the gatehouse. Use the viaduct to draft past rivals. The uphill Pine S is where you can lose the pass again.
 
@@ -19,17 +32,17 @@ You’re **#41**, starting 40th. Pick a circuit, catch the slipstream and work y
 - **The field.** The same 39 rivals bring their individual attacking and defensive styles from Bluewater Park. Fort Cairn has wider grid spacing, its own front-runner pace and braking lines for the switchback.
 - **Sound.** Highland Redline accompanies the race. The engine echoes under the stone arches, the music lifts a semitone on the last lap and the mix makes room for the announcer and cannon fire.
 
-### Updates across both circuits
-
-- **Driving and cameras.** Refined drift entry, steering corrections and recovery. The five-second rolling start flows into the driving view. Camera work covers reversing, collisions, airborne crashes, the winner’s victory lap and a separate finish sequence for other positions.
-- **Scenery and performance.** Updated rock textures, mountain detail and tree silhouettes, with smoother changes in detail at distance. Adaptive rendering scales the 3D scene under load while keeping the instruments sharp.
-- **Touch and menus.** More forgiving pedal edges, larger shift controls, better portrait and tablet spacing, updated keyboard and controller prompts, and clearer pause and results screens. Results highlight new records and show completed laps if time runs out.
-
 ## Bluewater Park
 
-**Eight laps.** Take the opening sweeper flat out, race through the Aqua Reef tunnel and save room for the last left-hander. A clean exit here gives you a run at the cars ahead on the next straight.
+**Eight laps · Beginner.** Take the opening sweeper flat out, race through the Aqua Reef tunnel and save room for the last left-hander. A clean exit here gives you a run at the cars ahead on the next straight.
 
 ![Redline #41 racing side by side with Nitro in the opening sweep at Bluewater Park](screenshots/parkway.jpg)
+
+## Updates across all three circuits
+
+- **Corner warnings.** Solid chevrons mark sharp turns. Wall hits cost a little more speed, and a full spin has its own tyre sound.
+- **Race calls.** The announcer calls your first moves into the top ten, the top three and the lead at most once each per race.
+- **Cameras.** Your selected driving view stays in place through corners and underpasses. Win the race to see the victory lap.
 
 ## Your first race
 
@@ -61,7 +74,7 @@ The results show your fastest lap and best full race for the selected circuit an
 
 ## How to drift
 
-Press **D** (or **P** with WASD) on the title screen for **Drift Practice**. You’ll start in fourth gear with a clear run at Bluewater’s final bend or Fort Cairn’s Pine S. Press the same key, **Square** on PlayStation, **X** on Xbox or **Retry** on touch to try again.
+Press **D** (or **P** with WASD) on the title screen for **Drift Practice**. You’ll start in fourth gear with a clear run at Bluewater’s final bend, Fort Cairn’s Pine S or Redrock’s gorge hairpin. Press the same key, **Square** on PlayStation, **X** on Xbox or **Retry** on touch to try again.
 
 The steps below use Bluewater Park’s normal layout. Reverse the steering directions in Mirror.
 
@@ -119,6 +132,7 @@ Press **U** on the title screen to switch between mph and km/h. During a race, *
 
 - Original mobile controls, including the steering wheel and pedals, contributed by [@creativedrewy](https://github.com/creativedrewy) in [PR #1](https://github.com/takJohn/rolling-start/pull/1).
 - Created by [takJohn](https://github.com/takJohn) with [Three.js](https://threejs.org/) · [Three.js licence](THREE-LICENSE.txt)
+- Redrock Ridge music — **Burn the Sky** (rock version).
 - Fort Cairn music — **Highland Redline**.
 - Gatehouse salute — [Cannon Shot](https://freesound.org/people/qubodup/sounds/187767/) by qubodup, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The two layouts use different shots.
 - Bluewater Park music by Kevin MacLeod, [Ready Aim Fire](https://incompetech.com/music/royalty-free/index.html?Search=Search&isrc=USUAN1500002), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The track loops during the race, speeds up by one semitone on the final lap and fades at the finish.
