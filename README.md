@@ -1,18 +1,32 @@
 # Rolling Start
 
-**[Play Rolling Start](https://takjohn.github.io/rolling-start/)** · [CPU rivals](#racing-the-cpu) · [Controls](#controls) · [How to drift](#how-to-drift)
+**[Play Rolling Start](https://takjohn.github.io/rolling-start/)** · [Crescent Bay](#stage-4--crescent-bay) · [CPU rivals](#racing-the-cpu) · [Controls](#controls) · [How to drift](#how-to-drift)
 
 **Best played with an analogue controller** for finer steering and mid-drift corrections. Keyboard and touchscreen controls are also supported.
 
 You’re **#41**, starting 40th. Pick a circuit, catch the slipstream and work your way through the pack before the clock runs out.
+
+[![Four circuit outlines in stage order, from Bluewater Park to Crescent Bay](screenshots/circuits.svg)](https://takjohn.github.io/rolling-start/)
+
+**Choose a circuit** with the arrow keys, D-pad or left stick, or tap a tile. Press **1** for Automatic or **2** for Manual. On a controller, use **L1 / R1** or **LB / RB**. Press **Enter**, **✕** on PlayStation or **A** on Xbox, or tap **Start Race**.
+
+## Stage 4 — Crescent Bay
+
+**Expert · 2 laps · 7.03 km per lap**
+
+Select the **bottom-right tile** to race Crescent Bay. The course starts on the waterfront in the late afternoon. Race past Casino Étoile, thread the narrow streets of Old Town and climb through the vineyards beneath a Roman aqueduct.
+
+- **Vineyard switchbacks.** Three bends come in quick succession. Drift Practice drops you on the approach to the middle hairpin.
+- **Seafront pavilion.** The asphalt gives way to brick. Two banks of stone pillars divide the courtyard into four equal openings, with room to change your line between the two banks.
+- **Lighthouse and bridge.** The road tightens around the headland before the run back across the white suspension bridge. Watch for dolphins on the final lap.
+
+The soundtrack is **Départ Lancé**. Both Standard and Mirror have their own lap and race records.
 
 ## Stage 3 — Redrock Ridge
 
 **Advanced · 4 laps · 3.82 km per lap**
 
 ![Redline #41 chases the pack beneath the copper mine cableway on the approach to Redrock Ridge’s hairpin](screenshots/redrock-ridge.jpg)
-
-**To race Redrock Ridge**, start at Bluewater Park on the title screen. Press **2** twice, press **D-pad Up** twice or tap the circuit name twice. You’ll cycle through Fort Cairn to **Redrock Ridge**. Press **Enter**, **✕** on PlayStation or **A** on Xbox, or tap **Start Race**.
 
 Drop off the mesa, sweep across the dam and dive straight into the sandstone tunnel. On the final lap, a freight train races you across the gorge. Keep an eye on the braking boards as you pull alongside. The tightest corner on the course is waiting at the end of the bridge.
 
@@ -22,7 +36,7 @@ Drop off the mesa, sweep across the dam and dive straight into the sandstone tun
 - **The front five.** The five fastest qualifiers have repeatable base pace. The grid is more spread out, and rivals pull out of the draft earlier to set up a pass before the next bend. In Manual, watch for King and the chasers braking late and getting back on the throttle early at the gorge hairpin.
 - **Chasing a personal best.** The arrow on the minimap shows your heading at the crossover. Once you’ve finished a race, the lap board keeps your latest split against your best race visible after the checkpoint banner clears.
 
-## Fort Cairn
+## Stage 2 — Fort Cairn
 
 ![Car 41 between two rivals on the approach to Fort Cairn’s gatehouse at sunset](screenshots/fort-cairn.jpg)
 
@@ -33,7 +47,7 @@ Drop off the mesa, sweep across the dam and dive straight into the sandstone tun
 - **The field.** The upper midfield now has more pace through the linked bends. A good exit from the gatehouse puts you in range of the next car on the viaduct. Check behind before braking for the Pine S, especially if Nova is close.
 - **Sound.** Highland Redline accompanies the race. The engine echoes under the stone arches, the music lifts a semitone on the last lap and the mix makes room for the announcer and cannon fire.
 
-## Bluewater Park
+## Stage 1 — Bluewater Park
 
 **Eight laps · Beginner · 1.55 km per lap.** Take the opening sweeper flat out, race through the Aqua Reef tunnel and save room for the last left-hander. The front-runners can use your slipstream to come straight back past. If you catch a long-geared car on the banking, try to complete the pass on the last bend so you can defend the run to the line.
 
@@ -63,8 +77,12 @@ Each checkpoint adds time. Crossing the line adds a second bonus if there’s an
 | Bluewater Park | 8 | +12 s | +15 s |
 | Fort Cairn | 6 | +17 s | +20 s |
 | Redrock Ridge | 4 | +18 s | +25 s |
+| Crescent Bay | 2 | +48 s | +46 s |
 
-## Updates across all three circuits
+## Across all four circuits
+
+- **Circuit selection.** Each tile shows the route, stage number and difficulty. Switch on Mirror to see the reflected layouts before you start.
+- **Finding the leader.** The gold **P1** marker follows the race leader on the minimap, including you when you take first. It tracks race distance even when cars are a lap apart.
 
 - **Corner warnings.** Solid chevrons mark sharp turns. Wall hits cost a little more speed, and a full spin has its own tyre sound.
 - **Contact.** A rear-end tap transfers momentum to the car ahead. Glancing scrapes normally stay grounded, while a heavy sideways wall hit costs more speed. Your car and the CPU use the same wall-impact and recovery rules.
@@ -96,13 +114,13 @@ When accelerating through 1st, 2nd or 3rd, listen for the engine note to sharpen
 
 ## Mirror circuit and personal bests
 
-Press **T** on the title screen, tap **Mirror**, or press **D-pad Down**. Both the race and Drift Practice use the selected circuit. Mirror keeps the same lap distance, banking and corner sequence, with the turns going the other way. At Bluewater Park, turn **right** into the mirrored final bend and tap **left** to catch the slide.
+Press **T** on the title screen, tap **Mirror**, or press **Triangle** on PlayStation or **Y** on Xbox. Both the race and Drift Practice use the selected circuit. Mirror keeps the same lap distance, banking and corner sequence, with the turns going the other way. At Bluewater Park, turn **right** into the mirrored final bend and tap **left** to catch the slide.
 
 The results show your fastest lap and best full race for the selected circuit and transmission. Standard and Mirror each have separate AT and MT records, saved in this browser. Completed race laps count even if you run out of time. Practice runs are excluded.
 
 ## How to drift
 
-Press **D** (or **P** with WASD) on the title screen for **Drift Practice**. You’ll start in fourth gear with a clear run at Bluewater’s final bend, Fort Cairn’s Pine S or Redrock’s gorge hairpin. Press the same key, **Square** on PlayStation, **X** on Xbox or **Retry** on touch to try again.
+Press **D** (or **P** with WASD) on the title screen for **Drift Practice**. You’ll start in fourth gear with a clear run at Bluewater’s final bend, Fort Cairn’s Pine S, Redrock’s gorge hairpin or Crescent Bay’s vineyard hairpin. Press the same key, **Square** on PlayStation, **X** on Xbox or **Retry** on touch to try again.
 
 The steps below use Bluewater Park’s normal layout. Reverse the steering directions in Mirror.
 
@@ -134,7 +152,7 @@ Tap **Ⅱ → Controls → Touch** to change steering sensitivity. Start with **
 
 Open **Controls** on the title screen or in the pause menu. Use **L1 / R1** on PlayStation or **LB / RB** on Xbox to switch tabs. If you assign Select, Back or Pause to a shoulder button, that action takes priority. You can always use Left and Right on the tab row. Changes save automatically in this browser. **Reset defaults** applies only to the selected tab.
 
-- **Keyboard** — Use the arrows beside **Keyboard layout** to choose Arrows, WASD or Custom. Select an action and press a new key. If the key is already assigned, the two actions swap. Custom uses one key per action. Enter, Esc, K, T, U and the 1–8 shortcuts stay fixed.
+- **Keyboard** — Use the arrows beside **Keyboard layout** to choose Arrows, WASD or Custom. Select an action and press a new key. If the key is already assigned, the two actions swap. Custom uses one key per action. Enter, Esc, K, T and the 1–8 shortcuts stay fixed.
 - **Controller** — Press a button to connect. Select an action, then press another listed button or trigger to swap their functions. Adjust steering sensitivity and stick deadzone separately. If your browser reports a non-standard layout, use **Calibrate controller** first.
 - **Touch** — Choose Normal, Quick or Fast steering.
 
@@ -142,8 +160,11 @@ The table shows the default bindings. Press **K** on the title screen to switch 
 
 | Action | Arrows | WASD | DualSense | Touch |
 | --- | --- | --- | --- | --- |
-| Change circuit (title) | 2 | 2 | D-pad Up | Tap circuit name |
-| Mirror (title) | T | T | D-pad Down | Tap Mirror |
+| Choose circuit (title) | Arrow keys | Arrow keys | D-pad or left stick | Tap a tile |
+| Automatic / Manual (title) | 1 / 2 | 1 / 2 | L1 / R1 | Tap AT / MT |
+| Settings (title) | Esc | Esc | Options | Tap Settings |
+| Start race | Enter | Enter | ✕ | Tap Start Race |
+| Mirror (title) | T | T | Triangle | Tap Mirror |
 | Steer | ← / → | A / D | Left stick | Touch the left side and drag to turn the wheel |
 | Accelerate | Z or ↑ | W or Z | R2 | GAS pedal |
 | Brake | X or ↓ | S or X | L2 | BRAKE pedal |
@@ -154,12 +175,15 @@ The table shows the default bindings. Press **K** on the title screen to switch 
 | Pause | Esc | Esc | Options | II |
 | Retry drift practice | D | P | Square | RETRY |
 
-Press **U** on the title screen to switch between mph and km/h. During a race, **R** restarts, **B** toggles music and **M** mutes all audio. Open **Pause → Settings** to adjust sound, music, the announcer and speed units.
+Choose **Settings → Speed units** on the title screen or **Pause → Settings → Speed units** during a race to switch between MPH and KM/H. The game remembers your choice in this browser. Settings also includes sound, music and the announcer.
+
+During a race, **R** restarts, **B** toggles music and **M** mutes all audio.
 
 ## Credits
 
 - Original mobile controls, including the steering wheel and pedals, contributed by [@creativedrewy](https://github.com/creativedrewy) in [PR #1](https://github.com/takJohn/rolling-start/pull/1).
 - Created by [takJohn](https://github.com/takJohn) with [Three.js](https://threejs.org/) · [Three.js licence](THREE-LICENSE.txt)
+- Crescent Bay music — **Départ Lancé**.
 - Redrock Ridge music — **Burn the Sky** (rock version).
 - Fort Cairn music — **Highland Redline**.
 - Gatehouse salute — [Cannon Shot](https://freesound.org/people/qubodup/sounds/187767/) by qubodup, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The two layouts use different shots.

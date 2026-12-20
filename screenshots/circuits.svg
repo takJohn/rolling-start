@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 228" width="1200" height="228" font-family="Arial, Helvetica, sans-serif" text-anchor="middle" font-weight="bold">
+<title>Rolling Start circuit selection</title>
+<defs>
+<linearGradient id="blue" x2="1" y2="1"><stop stop-color="#163971"/><stop offset="1" stop-color="#061637"/></linearGradient>
+<linearGradient id="gold" x2="1" y2="1"><stop stop-color="#fff88a"/><stop offset="1" stop-color="#ffc20c"/></linearGradient>
+</defs>
+<g transform="translate(5 5)">
+<rect width="290" height="218" rx="12" fill="url(#blue)"/>
+<text x="145" y="32" font-size="18" letter-spacing="1.6" fill="#9beaff">01 · BEGINNER</text>
+<svg x="50" y="42" width="190" height="124" viewBox="0 0 100 66" aria-hidden="true">
+    <path d="M0 0 C48 0 100 0 150 0 C266 0 360 -94 360 -210 C360 -350 228 -455 82 -409 C-16 -378 -85 -312 -148 -237 C-233 -136 -181 0 -62 0 C-40 0 -20 0 0 0 Z" transform="translate(39.06546136037923 60) scale(0.128585602469408)"
+      stroke="#9beaff" stroke-width="31.107681755829905" stroke-linejoin="round" fill="none"/>
+    <circle cx="39.06546136037923" cy="60" r="5" fill="#ff4852" stroke="white" stroke-width="2"/>
+  </svg>
+<text x="145" y="196" font-style="italic" font-size="25" fill="#ffffff">BLUEWATER PARK</text>
+</g>
+<g transform="translate(305 5)">
+<rect width="290" height="218" rx="12" fill="url(#blue)"/>
+<text x="145" y="32" font-size="18" letter-spacing="1.6" fill="#9beaff">02 · INTERMEDIATE</text>
+<svg x="50" y="42" width="190" height="124" viewBox="0 0 100 66" aria-hidden="true">
+    <path d="M0 0 C70 0 145 0 220 0 C340 0 409.27 111 449.08 220.38 C465.6 265.76 458.94 316.34 431.24 355.89 C403.5 395.5 358.3 419 310 419 C166 419 82 452 -90 452 C-203 452 -229 540 -335 540 C-435 540 -505 457 -505 363 C-505 277.95 -436.05 209 -351 209 C-337 209 -323 209 -309 209 C-283.04 209 -262 187.96 -262 162 C-262 156.67 -262 151.33 -262 146 C-262 53 -189 0 -116 0 C-77.33 0 -38.67 0 0 0 Z" transform="translate(52.147513895903536 8.327071778427811) scale(0.09138121563545255)"
+      stroke="#9beaff" stroke-width="43.772672230113635" stroke-linejoin="round" fill="none"/>
+    <circle cx="52.147513895903536" cy="8.327071778427811" r="5" fill="#ff4852" stroke="white" stroke-width="2"/>
+  </svg>
+<text x="145" y="196" font-style="italic" font-size="25" fill="#ffffff">FORT CAIRN</text>
+</g>
+<g transform="translate(605 5)">
+<rect width="290" height="218" rx="12" fill="url(#blue)"/>
+<text x="145" y="32" font-size="18" letter-spacing="1.6" fill="#9beaff">03 · ADVANCED</text>
+<svg x="50" y="42" width="190" height="124" viewBox="0 0 100 66" aria-hidden="true">
+    <path d="M0 0 C50 0 100 0 150 0 C269 0 340 85 340 205 C340 300 151 370 100 466 C42 575 -42 591 -140 558 C-238 525 -298 525 -405 560 C-512 595 -645 521 -645 390 C-645 220 -645 30 -645 -170 C-645 -193.2 -663.8 -212 -687 -212 C-710.2 -212 -729 -193.2 -729 -170 C-729 -34 -795 80 -795 160 C-795 275 -722 330 -615 330 C-478 330 -353 273 -353 161 C-353 60 -516 45 -516 -65 C-516 -158 -464 -290 -360 -290 C-275 -290 -258 -225 -240 -150 C-222 -75 -195 0 -110 0 C-80 0 -40 0 0 0 Z" transform="translate(64.23064070288176 24.14015737949763) scale(0.0625522668258539)"
+      stroke="#9beaff" stroke-width="63.946523491083674" stroke-linejoin="round" fill="none"/>
+    <circle cx="64.23064070288176" cy="24.14015737949763" r="5" fill="#ff4852" stroke="white" stroke-width="2"/>
+  </svg>
+<text x="145" y="196" font-style="italic" font-size="25" fill="#ffffff">REDROCK RIDGE</text>
+</g>
+<g transform="translate(905 5)">
+<rect width="290" height="218" rx="12" fill="url(#gold)"/>
+<text x="145" y="32" font-size="18" letter-spacing="1.6" fill="#123668">04 · EXPERT</text>
+<svg x="50" y="42" width="190" height="124" viewBox="0 0 100 66" aria-hidden="true">
+    <path d="M0 0 C55 0 105 0 165 0 C237 0 207 -140 302 -140 C389 -140 347 -81 396 -46 C427 -24 438 -22 505 -22 C595 -22 596 -185 724 -185 C791 -185 884 -169 884 -77 C884 -42 884 0 884 42 C884 167 884 220 884 339 C884 364 864 384 839 384 C814 384 794 364 794 339 C794 290 773.5 244 773.5 187.5 C773.5 175.626 763.874 166 752 166 C740.126 166 730.5 175.626 730.5 187.5 C730.5 240 730.5 285 730.5 340 C730.5 379 682 381 676 340 C670 297 620 299 620 355 C620 400 620 440 620 489 C620 650 512 740 360 740 C231 740 207 615 150 615 C111 615 95 641 51 609 C-15 570 -20 737 -94 737 C-153 737 -160 666 -219 666 C-289 666 -315 679 -350 618 C-375 575 -391 548 -407 561 C-423 574 -410 598 -405 623 C-386 720 -687 637 -687 387 C-687 292 -641 267 -652 213 C-674 102 -649 0 -453 0 C-306 0 -155 0 0 0 Z" transform="translate(44.482495225970716 17.45576066199873) scale(0.05601527689369827)"
+      stroke="#123668" stroke-width="71.40909090909092" stroke-linejoin="round" fill="none"/>
+    <circle cx="44.482495225970716" cy="17.45576066199873" r="5" fill="#ff4852" stroke="white" stroke-width="2"/>
+  </svg>
+<text x="145" y="196" font-style="italic" font-size="25" fill="#081c40">CRESCENT BAY</text>
+</g>
+</svg>
