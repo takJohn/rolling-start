@@ -1,6 +1,6 @@
 # Rolling Start
 
-**[Play Rolling Start](https://takjohn.github.io/rolling-start/)** · [Controls](#controls) · [How to drift](#how-to-drift)
+**[Play Rolling Start](https://takjohn.github.io/rolling-start/)** · [CPU rivals](#racing-the-cpu) · [Controls](#controls) · [How to drift](#how-to-drift)
 
 **Best played with an analogue controller** for finer steering and mid-drift corrections. Keyboard and touchscreen controls are also supported.
 
@@ -8,7 +8,7 @@ You’re **#41**, starting 40th. Pick a circuit, catch the slipstream and work y
 
 ## Stage 3 — Redrock Ridge
 
-**Advanced · 4 laps · 3.83 km per lap**
+**Advanced · 4 laps · 3.82 km per lap**
 
 ![Redline #41 chases the pack beneath the copper mine cableway on the approach to Redrock Ridge’s hairpin](screenshots/redrock-ridge.jpg)
 
@@ -18,7 +18,8 @@ Drop off the mesa, sweep across the dam and dive straight into the sandstone tun
 
 - **Copper mine cableway.** Ten yellow buckets carry ore across the gorge and return empty. You pass beneath them twice each lap, first on the approach to the hairpin and again as you leave town.
 - **Gorge hairpin.** In Manual, try dropping from fourth to second as you brake. Get the car turned, then shift back up as the road climbs over the section you just raced through.
-- **Red-Rock Esses.** Leave room on the first turn so you can straighten the last one and carry speed onto the pit straight.
+- **Red-Rock Esses.** The road narrows between the last two bends. Leave room on entry, aim through the narrow link and unwind the steering early for the pit straight. This is a good place to find time on a record run.
+- **The front five.** The five fastest qualifiers have repeatable base pace from race to race. In **Manual**, King (#1) and the leading pack brake later and get back on the throttle earlier out of the gorge hairpin. The chasers gained a little more than King, so watch your mirrors after passing them. This change applies to both layouts and leaves Automatic alone.
 - **Chasing a personal best.** The arrow on the minimap shows your heading at the crossover. Once you’ve finished a race, the lap board keeps your latest split against your best race visible after the checkpoint banner clears.
 
 ## Fort Cairn
@@ -27,20 +28,42 @@ Drop off the mesa, sweep across the dam and dive straight into the sandstone tun
 
 **Six laps · Intermediate · 2.49 km per lap.** Leave the ridge grandstands, carry a long downhill drift around the keep and dive through the gatehouse. Use the viaduct to draft past rivals. The uphill Pine S is where you can lose the pass again.
 
-- **Pine S.** Follow the long right, brake at the red boards and turn left. In Manual, drop to third for the tight apex. Unwind the steering, shift back to fourth and accelerate through the right-hander onto the ridge. Drift Practice takes you straight to this sequence with live braking and gear prompts.
+- **Pine S.** Follow the long right, brake at the red boards and turn left. In Manual, drop to third for the tight apex. Be patient coming out of the left. The final right now tightens halfway through, so leave room to turn again before shifting back to fourth and accelerating onto the ridge. Drift Practice takes you straight to this sequence with live braking and gear prompts.
 - **The Highlands at sunset.** Look through the arches of the covered outpost for the loch and mountain ridges. Watch for deer and a fox among the trees. On the final lap, four gatehouse cannons fire a salute with muzzle flashes and drifting smoke.
 - **The field.** The same 39 rivals bring their individual attacking and defensive styles from Bluewater Park. Fort Cairn has wider grid spacing, its own front-runner pace and braking lines for the switchback.
 - **Sound.** Highland Redline accompanies the race. The engine echoes under the stone arches, the music lifts a semitone on the last lap and the mix makes room for the announcer and cannon fire.
 
 ## Bluewater Park
 
-**Eight laps · Beginner.** Take the opening sweeper flat out, race through the Aqua Reef tunnel and save room for the last left-hander. A clean exit here gives you a run at the cars ahead on the next straight.
+**Eight laps · Beginner · 1.55 km per lap.** Take the opening sweeper flat out, race through the Aqua Reef tunnel and save room for the last left-hander. The front-runners can use your slipstream to come straight back past. If you catch a long-geared car on the banking, try to complete the pass on the last bend so you can defend the run to the line.
 
 ![Redline #41 racing side by side with Nitro in the opening sweep at Bluewater Park](screenshots/parkway.jpg)
+
+## Racing the CPU
+
+All **39 rivals** race on both Standard and Mirror. There’s **no rubber banding**. Building a lead doesn’t make the CPU faster, and falling behind won’t make the leaders wait. Rivals can still use your slipstream, pull out to pass and cover the inside under braking.
+
+Watch how the same cars tackle a corner from one circuit to the next.
+
+- **Drift specialists.** Sixteen drivers, including #21, favour a slide when there’s room. They’ll hold back in traffic.
+- **Grip drivers** like #57 favour a planted line. **Late brakers** like #23 turn in later, so a gap on the inside can close quickly.
+- **Power cars** #99, #44 and #4 have longer gearing. They gain speed on the straights and give some of it back in the bends.
+- **Balanced drivers** like King (#1) can take a clean line or slide when the corner calls for it.
+
+## Racing the clock
+
+Each checkpoint adds time. Crossing the line adds a second bonus if there’s another lap to run. Redrock’s tighter timer gives you **43 seconds** back per complete lap before the final lap.
+
+| Circuit | Laps | Checkpoint | Start of next lap |
+| --- | ---: | ---: | ---: |
+| Bluewater Park | 8 | +12 s | +15 s |
+| Fort Cairn | 6 | +17 s | +20 s |
+| Redrock Ridge | 4 | +18 s | +25 s |
 
 ## Updates across all three circuits
 
 - **Corner warnings.** Solid chevrons mark sharp turns. Wall hits cost a little more speed, and a full spin has its own tyre sound.
+- **Contact.** Glancing wall hits and tail-out scrapes keep the car grounded. A heavy impact can still send you airborne.
 - **Race calls.** The announcer calls your first moves into the top ten, the top three and the lead at most once each per race.
 - **Cameras.** Your selected driving view stays in place through corners and underpasses. Win the race to see the victory lap.
 
