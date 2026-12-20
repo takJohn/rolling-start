@@ -19,7 +19,7 @@ Drop off the mesa, sweep across the dam and dive straight into the sandstone tun
 - **Copper mine cableway.** Ten yellow buckets carry ore across the gorge and return empty. You pass beneath them twice each lap, first on the approach to the hairpin and again as you leave town.
 - **Gorge hairpin.** In Manual, try dropping from fourth to second as you brake. Get the car turned, then shift back up as the road climbs over the section you just raced through.
 - **Red-Rock Esses.** The road narrows between the last two bends. Leave room on entry, aim through the narrow link and unwind the steering early for the pit straight. This is a good place to find time on a record run.
-- **The front five.** The five fastest qualifiers have repeatable base pace from race to race. In **Manual**, King (#1) and the leading pack brake later and get back on the throttle earlier out of the gorge hairpin. The chasers gained a little more than King, so watch your mirrors after passing them. This change applies to both layouts and leaves Automatic alone.
+- **The front five.** The five fastest qualifiers have repeatable base pace. The grid is more spread out, and rivals pull out of the draft earlier to set up a pass before the next bend. In Manual, watch for King and the chasers braking late and getting back on the throttle early at the gorge hairpin.
 - **Chasing a personal best.** The arrow on the minimap shows your heading at the crossover. Once you’ve finished a race, the lap board keeps your latest split against your best race visible after the checkpoint banner clears.
 
 ## Fort Cairn
@@ -30,12 +30,14 @@ Drop off the mesa, sweep across the dam and dive straight into the sandstone tun
 
 - **Pine S.** Follow the long right, brake at the red boards and turn left. In Manual, drop to third for the tight apex. Be patient coming out of the left. The final right now tightens halfway through, so leave room to turn again before shifting back to fourth and accelerating onto the ridge. Drift Practice takes you straight to this sequence with live braking and gear prompts.
 - **The Highlands at sunset.** Look through the arches of the covered outpost for the loch and mountain ridges. Watch for deer and a fox among the trees. On the final lap, four gatehouse cannons fire a salute with muzzle flashes and drifting smoke.
-- **The field.** The same 39 rivals bring their individual attacking and defensive styles from Bluewater Park. Fort Cairn has wider grid spacing, its own front-runner pace and braking lines for the switchback.
+- **The field.** The upper midfield now has more pace through the linked bends. A good exit from the gatehouse puts you in range of the next car on the viaduct. Check behind before braking for the Pine S, especially if Nova is close.
 - **Sound.** Highland Redline accompanies the race. The engine echoes under the stone arches, the music lifts a semitone on the last lap and the mix makes room for the announcer and cannon fire.
 
 ## Bluewater Park
 
 **Eight laps · Beginner · 1.55 km per lap.** Take the opening sweeper flat out, race through the Aqua Reef tunnel and save room for the last left-hander. The front-runners can use your slipstream to come straight back past. If you catch a long-geared car on the banking, try to complete the pass on the last bend so you can defend the run to the line.
+
+The rolling start now puts more space between rows and staggers the two columns. The midfield and front-runners have separate pace adjustments for Automatic and Manual. Use the gaps to pick a line through the pack before the tunnel.
 
 ![Redline #41 racing side by side with Nitro in the opening sweep at Bluewater Park](screenshots/parkway.jpg)
 
@@ -43,9 +45,11 @@ Drop off the mesa, sweep across the dam and dive straight into the sandstone tun
 
 All **39 rivals** race on both Standard and Mirror. There’s **no rubber banding**. Building a lead doesn’t make the CPU faster, and falling behind won’t make the leaders wait. Rivals can still use your slipstream, pull out to pass and cover the inside under braking.
 
-Watch how the same cars tackle a corner from one circuit to the next.
+**King (#1), Nova (#21) and Cobalt (#63)** are the three to beat. King sets the pace, Nova likes to drift and Cobalt is quick enough to challenge either of them. Traffic, collisions and a well-timed pass can change the finishing order.
 
-- **Drift specialists.** Sixteen drivers, including #21, favour a slide when there’s room. They’ll hold back in traffic.
+The CPU uses the same slipstream and acceleration rules as your car. Watch the mirror after an overtake. A rival tucked in behind you can use the tow to catch up, then pull alongside before the braking boards.
+
+- **Drift specialists.** Sixteen drivers, including Nova, now hold their slides longer through sweeping bends. They leave more room when traffic closes in.
 - **Grip drivers** like #57 favour a planted line. **Late brakers** like #23 turn in later, so a gap on the inside can close quickly.
 - **Power cars** #99, #44 and #4 have longer gearing. They gain speed on the straights and give some of it back in the bends.
 - **Balanced drivers** like King (#1) can take a clean line or slide when the corner calls for it.
@@ -63,9 +67,10 @@ Each checkpoint adds time. Crossing the line adds a second bonus if there’s an
 ## Updates across all three circuits
 
 - **Corner warnings.** Solid chevrons mark sharp turns. Wall hits cost a little more speed, and a full spin has its own tyre sound.
-- **Contact.** Glancing wall hits and tail-out scrapes keep the car grounded. A heavy impact can still send you airborne.
-- **Race calls.** The announcer calls your first moves into the top ten, the top three and the lead at most once each per race.
-- **Cameras.** Your selected driving view stays in place through corners and underpasses. Win the race to see the victory lap.
+- **Contact.** A rear-end tap transfers momentum to the car ahead. Glancing scrapes normally stay grounded, while a heavy sideways wall hit costs more speed. Your car and the CPU use the same wall-impact and recovery rules.
+- **Race calls.** If the announcer is busy when you take first, the lead call can wait until the previous line finishes while you hold the position. The top ten, top three and lead calls each play at most once per race.
+- **Cameras and controls.** Your chosen view stays in place through corners and underpasses. The mouse pointer hides during a race and returns in menus.
+- **Performance display.** Press **F8** to show or hide frame rate, frame time, render resolution, draw calls and triangle count. You can also [start with the display enabled](https://takjohn.github.io/rolling-start/?perf=1).
 
 ## Your first race
 
