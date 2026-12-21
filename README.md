@@ -181,6 +181,12 @@ Choose **Settings → Speed units** on the title screen or **Pause → Settings 
 
 During a race, **R** restarts, **B** toggles music and **M** mutes all audio.
 
+## Licensing
+
+The original Rolling Start source code owned by [takJohn](https://github.com/takJohn) is released under the [MIT Licence](https://opensource.org/license/mit) (Copyright © 2026 takJohn).
+
+This licence excludes music, artwork, sound effects, voice recordings and branding, including assets embedded in `index.html`. These assets and any third-party code remain subject to their respective terms. See the [credits](#credits) for individual licences and attribution.
+
 ## Credits
 
 - Original mobile controls, including the steering wheel and pedals, contributed by [@creativedrewy](https://github.com/creativedrewy) in [PR #1](https://github.com/takJohn/rolling-start/pull/1).
