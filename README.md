@@ -14,6 +14,8 @@ You’re **#41**, starting 40th. Pick a circuit, catch the slipstream and work y
 
 **Expert · 2 laps · 7.03 km per lap**
 
+![Redline #41 races alongside Vector at 188 mph on the approach to Casino Étoile and the first left turn](screenshots/crescent-bay.jpg)
+
 Select the **bottom-right tile** to race Crescent Bay. The course starts on the waterfront in the late afternoon. Race past Casino Étoile, thread the narrow streets of Old Town and climb through the vineyards beneath a Roman aqueduct.
 
 - **Vineyard switchbacks.** Three bends come in quick succession. Drift Practice drops you on the approach to the middle hairpin.
