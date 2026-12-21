@@ -191,9 +191,9 @@ This licence excludes music, artwork, sound effects, voice recordings and brandi
 
 - Original mobile controls, including the steering wheel and pedals, contributed by [@creativedrewy](https://github.com/creativedrewy) in [PR #1](https://github.com/takJohn/rolling-start/pull/1).
 - Created by [takJohn](https://github.com/takJohn) with [Three.js](https://threejs.org/) · [Three.js licence](THREE-LICENSE.txt)
-- Crescent Bay music — **Départ Lancé**.
-- Redrock Ridge music — **Burn the Sky** (rock version).
-- Fort Cairn music — **Highland Redline**.
+- Crescent Bay music — **Départ Lancé**, generated using Suno.
+- Redrock Ridge music — **Burn the Sky** (rock version), generated using Suno.
+- Fort Cairn music — **Highland Redline**, generated using Google Lyria via Gemini.
 - Gatehouse salute — [Cannon Shot](https://freesound.org/people/qubodup/sounds/187767/) by qubodup, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The two layouts use different shots.
 - Bluewater Park music by Kevin MacLeod, [Ready Aim Fire](https://incompetech.com/music/royalty-free/index.html?Search=Search&isrc=USUAN1500002), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The track loops during the race, speeds up by one semitone on the final lap and fades at the finish.
 - Victory Stand finish fanfare uses the [VSCO2 trumpet C4 sample from N. Brosowsky’s Tone.js Instruments](https://github.com/nbrosowsky/tonejs-instruments/blob/master/samples/trumpet/C4.mp3), trimmed, pitched and layered under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
