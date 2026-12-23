@@ -1,0 +1,69 @@
+/* Adapted from @creativedrewy’s mobile controls, PR #1. */
+#game-canvas{touch-action:none}
+body:not(.touch-ui) .touch-controls,body.gamepad .touch-controls,body.touch-ui:not(.gamepad) .key-controls,body.touch-ui:not(.gamepad) .start-btn kbd{display:none}
+
+:root{--tp-w:clamp(64px,19vmin,120px);--tp-h:clamp(96px,34vmin,200px);--tp-pad:3vmin;--tp-btn:clamp(44px,11vmin,64px);--tp-tach:min(12vw,12.5vh,130px)}
+#touch-layer{position:fixed;top:0;right:0;bottom:0;left:0;z-index:25;display:none;touch-action:none;-webkit-user-select:none;user-select:none;font:900 clamp(11px,2.6vmin,18px)/1 var(--display);letter-spacing:.06em;color:#fff;text-shadow:0 .08em 0 #07163e}
+#touch-layer.show{display:block}
+#touch-layer .t-pedal{position:absolute;bottom:var(--tp-bottom);width:var(--tp-w);height:var(--tp-h);display:flex;align-items:flex-end;justify-content:center;padding-bottom:1em;border:.18em solid #ffffff8c;border-radius:1.1em;background:linear-gradient(#ffffff24,#07163e40);box-shadow:inset 0 -.5em 0 #07163e33;transition:transform .06s,background .06s}
+#touch-layer .t-pedal:before{content:"";position:absolute;top:14%;left:22%;right:22%;bottom:34%;background:repeating-linear-gradient(#ffffff40 0 .25em,transparent .25em .7em);border-radius:.3em}
+#touch-layer .t-gas{right:var(--tp-right)}
+#touch-layer .t-brake{right:calc(var(--tp-right) + var(--tp-pad) + var(--tp-w));height:calc(var(--tp-h) * .78)}
+#touch-layer .t-gas.on{background:linear-gradient(#5dff8f88,#1d9d4c88);border-color:#c8ffd9;filter:brightness(1.2)}
+#touch-layer .t-brake.on{background:linear-gradient(#ff6b6b88,#b3141488);border-color:#ffd1d1;filter:brightness(1.2)}
+#touch-layer .t-btn{position:absolute;display:grid;place-items:center;width:var(--tp-btn);height:var(--tp-btn);border-radius:50%;border:.15em solid #ffffff8c;background:#07163e80;font-size:.95em}
+#touch-layer .t-btn.on{background:#10265de6;color:white;border-color:var(--gold);box-shadow:0 0 .5em #ffdf1499}
+#touch-layer .t-shift{width:var(--tp-w);height:calc(var(--tp-btn) * .85);border-radius:.8em;bottom:calc(var(--tp-bottom) + var(--tp-pad) + var(--tp-h));font-size:1.15em;display:none}
+#touch-layer.mt .t-shift{display:grid}
+#touch-layer .t-up{right:var(--tp-right)}
+#touch-layer .t-down{right:calc(var(--tp-right) + var(--tp-pad) + var(--tp-w));bottom:calc(var(--tp-bottom) + var(--tp-pad) + var(--tp-h) * .78)}
+#touch-layer .t-shift small{display:block;font-size:.6em;margin-top:.2em;color:white}
+#touch-layer .t-cam{bottom:var(--tp-bottom);left:calc(50% + var(--tp-tach) + 2vmin)}
+#touch-layer .t-pause{bottom:calc(var(--tp-bottom) + var(--tp-btn) + 2vmin);left:calc(50% + var(--tp-tach) + 2vmin)}
+#touch-layer .t-retry{bottom:var(--tp-bottom);right:calc(50% + var(--tp-tach) + 2vmin);width:auto;padding:0 1em;border-radius:2em;display:none}
+#touch-layer.practice .t-retry{display:grid}
+@media (max-aspect-ratio:11/10){#touch-layer .t-cam,#touch-layer .t-pause{left:auto;right:var(--tp-right)}#touch-layer .t-cam{bottom:auto;top:42%}#touch-layer .t-pause{bottom:auto;top:calc(42% - var(--tp-btn) - 2vmin)}#touch-layer .t-retry{right:auto;left:var(--tp-left);bottom:auto;top:42%}}
+#touch-layer .t-wheel{position:absolute;left:var(--tp-left);bottom:var(--tp-bottom);width:clamp(110px,36vmin,210px);height:clamp(110px,36vmin,210px);opacity:.6;pointer-events:none;transition:opacity .12s}
+#touch-layer .t-wheel svg{display:block;width:100%;height:100%;filter:drop-shadow(0 .15em .25em #07163e99);transition:transform .22s ease-out}
+#touch-layer.steering .t-wheel{opacity:.85}
+#touch-layer.steering .t-wheel svg{transition:none}
+#touch-layer {
+  --tp-left: max(var(--tp-pad), env(safe-area-inset-left));
+  --tp-right: max(var(--tp-pad), env(safe-area-inset-right));
+  --tp-bottom: max(var(--tp-pad), env(safe-area-inset-bottom));
+  -webkit-touch-callout: none;
+}
+#touch-layer.runout>* { display:none !important }
+#touch-layer .t-gas {border-bottom-color:#71ffab}
+#touch-layer .t-brake {border-bottom-color:#ff725c}
+#touch-layer .t-shift {min-height:44px}
+body.touch-ui:not(.gamepad) .pit-menu footer {display:none}
+body.touch-ui:not(.gamepad) .pit-actions button {touch-action:manipulation}
+.liner small {margin-top:.8em}
+@media (max-height:480px) and (orientation:landscape) {
+  body.touch-ui:not(.gamepad) .hud-tach-panel {width:22vh}
+}
+@media (aspect-ratio > 11/10) {
+  body.touch-ui:not(.gamepad) .hud-bottom {justify-content:flex-start;padding-left:min(39vmin,220px)}
+  body.touch-ui:not(.gamepad) .hud-tach-panel {width:min(22vmin,145px)}
+  #touch-layer .t-cam, #touch-layer .t-pause {
+    left:auto;right:calc(var(--tp-right) + 2 * var(--tp-w) + 2 * var(--tp-pad))
+  }
+  #touch-layer .t-retry {right:auto;left:var(--tp-left);bottom:calc(var(--tp-bottom) + clamp(114px,38vmin,220px))}
+}
+@media (max-aspect-ratio:11/10){
+  /* Keep the instrument between thumbs, below the car's rear bumper. */
+  #touch-layer {--tp-w:clamp(52px,16vw,120px)}
+  #touch-layer .t-wheel {width:min(30vw,210px);height:min(30vw,210px)}
+  body.touch-ui:not(.gamepad) .hud-bottom {justify-content:flex-start;padding-left:32vw}
+  body.touch-ui:not(.gamepad) .hud-tach-panel {width:min(24vw,180px)}
+}
+/* On tablets the pedal stack sits beside the car. Keep both shortcuts
+   against the outside edge, away from the bumper and the gear buttons. */
+@media (min-height:550px) and (aspect-ratio > 11/10) and (max-aspect-ratio:3/2) {
+  #touch-layer .t-pause, #touch-layer .t-cam {
+    right:var(--tp-right);
+    bottom:calc(var(--tp-bottom) + var(--tp-h) + var(--tp-btn) + 2 * var(--tp-pad));
+  }
+  #touch-layer .t-cam {right:calc(var(--tp-right) + var(--tp-w) + var(--tp-pad))}
+}

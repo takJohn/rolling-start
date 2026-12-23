@@ -1,0 +1,50 @@
+#attack-clock{display:none}
+/* Timing standard: display numerals, sans instructions, gold current time,
+   cyan reference, signed green/red differences. Never rely on colour alone. */
+:root{--gain:#6bffbc;--loss:#ff968b;--panel:linear-gradient(110deg,#051435f5,#071d52e8 70%,#092963c9)}
+#hud,#scores time,.finish-card .stat-row,.ta-sheet td,.ta-summary strong,.lap-list span{
+  font-family:var(--display);font-variant-numeric:tabular-nums
+}
+#hud #lap-board[data-pace=ahead]::after,.ta-sheet td.gain,#hud .gain{color:var(--gain)}
+#hud #lap-board[data-pace=behind]::after,.ta-sheet td.loss,#hud .loss{color:var(--loss)}
+#hud #lap-board{background:var(--panel);border-radius:0;border-top-color:var(--gold)}
+#hud .hud-label{font-family:var(--sans);letter-spacing:.095em}
+.attack #attack-clock,.practising #practice-readout{
+  display:block;justify-self:start;text-align:left;color:white;max-width:67vw;
+  font:italic 900 clamp(11px,2.25vmin,25px)/1.1 var(--display);
+  font-variant-numeric:tabular-nums;text-transform:uppercase;
+  filter:drop-shadow(.1em .15em .06em #020a24a0)
+}
+#attack-clock{width:16.4em}
+#attack-clock .instrument-title,.practising #practice-readout strong{
+  display:flex;align-items:center;justify-content:space-between;
+  background:linear-gradient(112deg,#ea1539 58%,#b80326 58% 62%,#071947 62%);
+  color:white;letter-spacing:.045em;clip-path:polygon(0 0,100% 0,calc(100% - .55em) 100%,0 100%);
+  padding:.21em 1em .21em .55em;font:italic 900 1.14em/1.1 var(--display);text-shadow:.06em .08em #06143d
+}
+.instrument-title b{color:var(--gold);font-size:.85em}
+#attack-clock>div:not(.instrument-title),#practice-cue,#practice-last,#practice-split,#balance{
+  background:var(--panel);border-left:.18em solid var(--ice);padding:.35em .6em
+}
+#attack-clock>div:not([hidden]){display:flex;align-items:center;justify-content:space-between}
+#attack-clock .attack-primary b:last-child,.attack-split b:last-child{text-transform:none}
+#attack-clock .attack-primary{font-size:1.18em;padding:.1em .45em}
+.attack-primary b:first-child{font-size:2em;letter-spacing:.012em;color:var(--gold);text-shadow:0 .06em #ce3017,.055em .105em #031032}
+.attack-reference,.attack-split{font:900 .83em/1.2 var(--sans);color:var(--ice);letter-spacing:.045em}
+.attack-reference b,.attack-split b{font:italic 900 1.33em/1 var(--display);letter-spacing:.02em;color:white;font-variant-numeric:tabular-nums}
+.attack-reference b:nth-child(2){font:inherit;color:var(--ice);margin-left:.65em}
+.attack-split{border-top:1px solid #71c3ff66}
+.practising #practice-readout{width:18.8em}
+.practising #practice-readout strong{background:linear-gradient(110deg,#ed1633,#b80326);padding-right:.5em}
+#practice-cue,#practice-last,#practice-split{display:block}
+#practice-cue{font:900 .85em/1.3 var(--sans);text-transform:none}
+#practice-readout #balance{width:100%;font:900 .7em/1.2 var(--sans);padding:.6em .8em}
+#practice-readout #balance i{background:repeating-linear-gradient(90deg,#6195ce 0 4%,transparent 4% 5%)}
+#practice-readout small{font:italic 900 .85em/1.3 var(--display);font-variant-numeric:tabular-nums}
+#practice-readout small:empty{display:none}
+#practice-split b{font-size:1.45em;color:var(--gold);margin-right:.55em}
+@media(max-width:540px) and (orientation:portrait){
+  #hud #attack-clock,#hud #practice-readout{font-size:clamp(10px,3.35vw,15px)}
+}
+.practising #practice-split:not(:empty){display:flex;align-items:center;justify-content:space-between;min-height:3em}
+#practice-split span{white-space:pre-line;text-align:right}

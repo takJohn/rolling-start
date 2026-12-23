@@ -1,0 +1,36 @@
+kbd {
+  color:white;
+  background:#101827;
+  border:1px solid #b8d5fb;
+  border-bottom-width:2px;
+  border-radius:.26em;
+  padding:.15em .35em;
+  text-shadow:none;
+  -webkit-text-stroke:0;
+  vertical-align:middle;
+  font: 900 1em/1 var(--sans);
+  text-transform: uppercase;
+  letter-spacing: .02em;
+  white-space: nowrap;
+}
+body:not(.gamepad) .pad-controls, body.gamepad .key-controls { display: none; }
+.action-key {display:inline-flex;align-items:center;vertical-align:middle;font-size:.88em;transform:skewX(9deg)}
+.action-key kbd.key-controls, #scores .pedal {font:900 .8em/1 var(--sans);padding:.32em .45em;text-shadow:none;letter-spacing:0}
+
+body.touch-ui:not(.gamepad) .action-key {display:none}
+:is(#app,#controls,.pit-menu,#scores,#world) kbd[data-shape][data-button] {
+  display:inline-flex; align-items:center; justify-content:center; flex:none;
+  color:white; font-family:var(--sans); font-style:normal; font-weight:900;
+  line-height:1; letter-spacing:0; -webkit-text-stroke:0; text-shadow:none;
+  vertical-align:middle; white-space:nowrap; min-width:0;
+  background:#101827; border:1px solid white; border-radius:1em;
+  padding:0 .46em; height:1.7em; box-shadow:0 .1em .1em #0006;
+}
+:is(#app,#controls,.pit-menu,#scores,#world) kbd[data-shape="trigger"][data-button] {border-radius:.75em .75em .25em .25em;min-width:2.2em}
+:is(#app,#controls,.pit-menu,#scores,#world) kbd[data-shape="bumper"][data-button] {border-radius:.36em;min-width:2.35em;height:1.5em}
+:is(#app,#controls,.pit-menu,#scores,#world) kbd[data-shape="round"][data-button] {
+  width:1.72em;height:1.72em;padding:0;border:0;border-radius:50%;background:none;
+}
+kbd[data-shape="round"] svg {display:block;width:100%;height:100%;overflow:visible}
+
+body:not(.gamepad) :is(#app,#scores,.pit-menu,#world) kbd.pad-controls[data-shape] {display:none}

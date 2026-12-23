@@ -1,0 +1,93 @@
+#title-screen.overlay-screen{padding:0}
+#front{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding-left:5vw;gap:2.4vh;color:white;text-align:left;font-weight:1000;font-style:italic;text-transform:uppercase;--w:min(50vw,87vh,820px);--gold:#ffe425}
+#front [hidden]{display:none!important}
+#front .game-title{width:var(--w);margin:0;animation:launch .46s cubic-bezier(.2,.9,.24,1.25)}
+#front h2,#front small{margin:0;text-shadow:0 .09em #081946,0 0 .4em #071435;font-size:calc(var(--w)*.092);line-height:1;letter-spacing:-.03em}
+#front small{color:var(--gold);font-size:calc(var(--w)*.034);letter-spacing:.03em}
+#front small:empty,#front h2:empty{display:none}
+#front .choices{width:calc(var(--w)*.84);display:grid;gap:1.5vh;margin-left:1vw}
+#front .choices button,:is(#front,#world,#scores) button.menu-back{background:linear-gradient(170deg,#20488d,#071945 70%);color:white;border:2px solid #8db8f4;transform:skew(-11deg);font:inherit;font-size:calc(var(--w)*.052);text-align:left;padding:.24em .65em;min-height:40px;text-transform:uppercase;box-shadow:0 .14em #041130;transition:transform .12s}
+#front .choices button[aria-pressed=true],#front .choices button:hover{color:#081944;background:linear-gradient(#fff891,#ffda06 52%,#ffad00);border-color:white;transform:skew(-11deg) translateX(4%);box-shadow:-.22em 0 #f52740,0 .13em #091740}
+/* Top-level Back buttons use the viewport, independent of each page's type scale. */
+:is(#front,#world,#scores) button.menu-back{
+ font:italic 1000 clamp(15px,min(2vw,3.5vh),23px)/1.15 var(--sans);
+ box-sizing:border-box;flex:none;width:6.8em;height:max(40px,2.1em);padding:0 .25em;
+ letter-spacing:normal;text-shadow:none;text-align:center;white-space:nowrap;cursor:pointer
+}
+:is(#front,#world) button.menu-back{position:absolute;top:max(4%,env(safe-area-inset-top));right:max(4%,env(safe-area-inset-right))}
+:is(#front,#world,#scores) button.menu-back:focus-visible{outline:2px solid #ffe425;outline-offset:3px}
+:is(#front,#world,#scores) button.menu-back:hover{filter:brightness(1.2)}
+:is(#front,#world,#scores) button.menu-back [data-shape=pill]{font-size:.8em}
+#title-screen:has(#front[data-page=title]){background:linear-gradient(0deg,#03133499,transparent 26%)}
+#front[data-page=title]{align-items:center;justify-content:flex-end;padding:0 0 max(6vh,env(safe-area-inset-bottom))}
+#front[data-page=title] .game-title{position:absolute;top:max(7vh,env(safe-area-inset-top));animation-name:titleLaunch}
+#front[data-page=title] .choices{width:var(--w);margin:0}
+#front[data-page=title] .choices button{background:none;color:var(--gold);text-align:center;text-shadow:0 .08em #de1934,0 .16em #041539,0 0 .25em #041539;border:none;box-shadow:none;letter-spacing:.05em;transform:none;font-size:calc(var(--w)*.076);animation:flashStart 1.1s steps(1) infinite}
+#front #circuits{container-type:inline-size;width:var(--w);gap:1vh}
+#front .front-guide{position:absolute;bottom:0;left:0;right:0;text-align:center;background:#031439ea;padding:1.5vh;font-size:clamp(12px,2vh,24px);border-top:2px solid #72cbff}
+#front.demo .game-title{display:none}
+#front.loading small{background:#041440;padding:.5em 1em}
+@keyframes flashStart{75%{opacity:.38}}
+@keyframes titleLaunch{from{opacity:0;transform:scale(.5)}}
+@media(max-aspect-ratio:1/1){#front{--w:min(91vw,67vh);padding:0 4vw;justify-content:flex-end;padding-bottom:14vh}#front .choices{width:85vw}}
+@media(max-height:480px) and (orientation:landscape){#front{--w:54vw;gap:1.4vh}#front h2{font-size:7vh}#front .choices button{font-size:5vh}#front .circuit-choice{min-height:38px;height:12vh!important}}
+@media(prefers-reduced-motion:reduce){#front *{animation:none!important;transition:none!important}}
+#front .circuit-choice small{font-size:2.55cqw;color:inherit;text-shadow:none;white-space:nowrap}
+.attack .hud-time,.attack .hud-center-stats,.attack #lap-board,.attack #lap-results,.attack .finish-stats .stat-row:nth-child(n+4){display:none!important}
+.attack .hud-top{grid-template-columns:1fr auto}
+#front .choices button span{float:right;font:italic 900 .58em var(--sans);padding-top:.45em}
+body.touch-ui:not(.gamepad) #front .front-guide{display:none}
+#front .choices button:active{filter:brightness(1.3)}
+@media(max-width:600px){
+ #front .circuit-choice small{font-size:max(8px,2.3cqw)}
+ #front .circuit-choice strong{font-size:max(10px,3.1cqw)}
+}
+@media(max-height:360px) and (orientation:landscape){
+ #front{gap:1vh}
+ #front .choices{gap:1vh}
+ #front .choices button{min-height:36px}
+ #front .front-guide{padding:1vh}
+}
+
+#front[data-page=section]{background:linear-gradient(100deg,#031339e6,#07194065)}
+#front[data-page=section] .choices button{font-size:min(2.32vw,4.45vh,38px)}
+#front[data-page=section] .choices button span{font-family:var(--sans);letter-spacing:.02em}
+.section-chart{position:absolute;right:5vw;top:50%;transform:translateY(-50%);width:min(43vw,74vh);
+ background:repeating-linear-gradient(0deg,#99dfff10 0 1px,transparent 1px 24px),repeating-linear-gradient(90deg,#99dfff10 0 1px,transparent 1px 24px),#041538e8;
+ border-block:3px solid #76bcff;box-shadow:0 6px #020b24;text-align:center}
+.section-chart svg{display:block;width:100%}
+.section-chart div{font:italic 900 clamp(12px,2.2vh,22px) var(--sans);padding:.55em;background:#02102d}
+.section-chart b{color:#ffdc16}.section-chart i{color:#ff3657}
+@media(prefers-reduced-motion:no-preference){.sector-flow{animation:sector-flow 1s linear infinite}}
+@keyframes sector-flow{to{stroke-dashoffset:-40}}
+@media(max-aspect-ratio:1/1){
+ #front[data-page=section]{justify-content:center;padding:6vh 6vw;gap:1.4vh;--w:min(85vw,55vh)}
+ #front[data-page=section] .section-chart{position:static;transform:none;width:min(86vw,43vh);order:1;align-self:center}
+ #front[data-page=section] .choices{order:2;width:82vw}
+ #front[data-page=section] .choices button{font-size:min(4.6vw,3.2vh);min-height:40px}
+}
+
+/* Cover course construction, keeping the Start prompt above the cut. */
+#front.demo::before{content:"";position:absolute;inset:0;background:#020a22;opacity:0;pointer-events:none}
+#front.demo.cut::before{opacity:1}
+#front.demo .choices{position:relative}
+@media(prefers-reduced-motion:no-preference){
+  #front.demo::before{transition:opacity .18s ease-in-out}
+}
+
+#front.confirmed .choices{pointer-events:none}
+#front.confirmed .choices button[aria-pressed=false]{opacity:.32}
+#front.confirmed .choices button[aria-pressed=true]{filter:brightness(1.14)}
+#front.confirmed .front-guide,#front.confirmed>button{visibility:hidden}
+
+/* Keep the circuit map fixed while long section lists scroll. */
+#front[data-page=section] .choices{
+ position:relative;max-height:57vh;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+ padding:.55em 2.6vw .55em 1.5vw;margin-left:0;scrollbar-color:#ffdc16 #081c42;
+ grid-auto-rows:max-content;touch-action:pan-y
+}
+#front[data-page=section] .choices button{font-size:min(2vw,4vh,34px)}
+@media(max-aspect-ratio:1/1){
+ #front[data-page=section] .choices{max-height:35vh;padding-inline:4vw 6vw}
+ #front[data-page=section] .choices button{font-size:min(4.2vw,3vh)}
+}

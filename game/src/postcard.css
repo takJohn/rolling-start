@@ -1,0 +1,26 @@
+.poster-view{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none}
+.stage-wipe{font:italic 900 min(3.3vh,4vw) / 1 var(--display);color:white;text-transform:uppercase;text-align:center}
+#hud .course-intro{z-index:5}
+.stage-wipe:has(svg){background:#061739}
+.stage-wipe:has(svg):after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#06183a14,transparent 36%,#02153611 61%,#031536cc 88%,#020e2d)}
+.poster-mark,.poster-wait{position:absolute;left:50%;translate:-50% -50%;z-index:1}
+.poster-mark{top:42%;width:min(72vw,68vh);filter:drop-shadow(0 .19em .13em #04163499)}
+.poster-mark svg{display:block;width:100%;overflow:visible}
+.poster-wait{top:82%;letter-spacing:.12em;text-shadow:0 .12em #041332}
+.poster-wait i{display:inline-block;width:.38em;height:.73em;background:#ffdf32;margin-left:.13em;transform:skew(-15deg);animation:posterBars .7s ease-in-out infinite alternate}
+.poster-wait i+i{animation-delay:.14s}
+.poster-wait i+i+i{animation-delay:.28s}
+@keyframes posterBars{from{opacity:.28}to{opacity:1}}
+@keyframes posterTravel{to{transform:translateX(var(--drift,90px))}}
+@keyframes posterTurn{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:no-preference){
+ .poster-wheel{animation:posterTurn 28s linear infinite}
+ .poster-flight,.poster-rail,.poster-dust,.poster-clouds{animation:posterTravel 2s linear both}
+ .poster-clouds{--drift:42px}
+ .poster-rail{--drift:940px}
+ .poster-dust{--drift:158px}
+ .poster-glitter{animation:posterBars .47s infinite alternate}
+}
+@media(prefers-reduced-motion:reduce){
+ .poster-view *,.poster-wait i{animation:none!important}
+}

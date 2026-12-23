@@ -1,0 +1,117 @@
+// Open boundaries in the existing car UV charts. The body shop fills below
+// the side profile and outside each half-panel. Piping follows the same path.
+type Panels = {
+  side:string; tail:string; top:string;
+  trim:number; ribbon?:number;
+};
+export const teamPanels:Partial<Record<string,Panels>> = {
+  // The ear and cheek angles recur on the sill and rear shoulders.
+  LYNX: {
+    side:'M-10 540L370 526L655 465L614 508L907 423L869 468L1034 441',
+    tail:'M-10 206L190 284L145 237L270 342',top:'M56 590L17 749L51 715L12 950',trim:0
+  },
+  CINDER: {
+    side:'M-10 550C254 487 478 595 783 434L731 496Q860 443 1034 462',
+    tail:'M-10 213Q152 298 202 258L183 292L289 340',top:'M19 590Q13 734 57 808L29 782L52 950',trim:7
+  },
+  QUARTZ: {
+    side:'M-10 532H539L747 438H898L1034 506',
+    tail:'M-10 207H116L246 340',top:'M29 590V703L56 756V801L29 854V950',trim:10
+  },
+  RUSH: {
+    side:'M-10 553L605 474L544 530L1034 427',
+    tail:'M-10 208L169 252L117 270L267 340',top:'M56 590L14 778L50 743L9 950',trim:13,ribbon:34
+  },
+  MAXX: {
+    side:'M-10 449Q186 561 498 561T1034 432',
+    tail:'M-10 203Q7 314 261 340',top:'M57 590Q-24 773 57 950',trim:8
+  },
+  FROST: {
+    side:'M-10 518H550L630 438H711L793 520H1034',
+    tail:'M-10 251H104L189 336',top:'M16 590V676L48 708V826L16 858V950',trim:9,ribbon:33
+  },
+  SURGE: {
+    side:'M-10 537C243 466 367 619 642 496S876 509 1034 443',
+    tail:'M-10 253C74 162 140 351 271 340',top:'M28 590C99 718 -36 794 38 950',trim:11
+  },
+  ZINORBI: {
+    side:'M-10 536H548C680 536 647 442 782 442H1034',
+    tail:'M-10 224H74C166 224 126 342 229 342',top:'M51 590V653C51 712 12 704 12 767S51 821 51 884V950',trim:16,ribbon:39
+  },
+  RALLY: {
+    side:'M-10 546L639 517L734 431L1034 431',
+    tail:'M-10 214H74L208 340',top:'M39 590V950',trim:14
+  },
+  ION: {
+    side:'M-10 545H608L718 435H1034',
+    tail:'M-10 208L124 342',top:'M17 590V714L49 746V950',trim:9,ribbon:25
+  },
+  EMBER: {
+    side:'M-10 521C398 576 653 553 868 425Q799 491 1034 449',
+    tail:'M-10 194Q43 325 284 340',top:'M46 590C-27 737 73 819 36 950',trim:8
+  },
+  NEON: {
+    side:'M-10 530H444Q505 530 553 510L730 444Q775 427 825 445L1034 518',
+    tail:'M-10 220H52Q82 220 105 248L179 342',top:'M41 590V950',trim:13,ribbon:20
+  },
+  BEXOLT: {
+    side:'M-10 536L589 512L689 442H1034',
+    tail:'M-10 218L231 342',top:'M46 590L13 800L45 950',trim:12
+  },
+  FERROZIK: {
+    side:'M-10 528H337L375 552H665L786 445H1034',
+    tail:'M-10 228H103L207 306V341',top:'M46 590V668L22 692V842L46 866V950',trim:12,ribbon:32
+  },
+  VEKZIN: {
+    side:'M-10 486L553 561L939 420L869 484L1034 440',
+    tail:'M-10 198L206 340',top:'M55 590L12 868L35 950',trim:16
+  },
+  ALPYROX: {
+    side:'M-10 540L596 518L716 435L771 481L890 429L1034 524',
+    tail:'M-10 271L90 211L250 340',top:'M15 590L50 744L16 895V950',trim:11
+  },
+  MOTOX: {
+    side:'M-10 443L338 554H576L1034 422',
+    tail:'M-10 201L209 340',top:'M52 590L12 770L52 950',trim:17
+  },
+  TIDAL: {
+    side:'M-10 555C300 472 536 617 747 476Q858 402 1034 481',
+    tail:'M-10 213C114 195 90 327 298 341',top:'M48 590C-36 789 79 754 20 950',trim:13
+  },
+  POMZIK: {
+    side:'M-10 542Q136 457 285 529T594 507Q735 383 904 467T1060 465',
+    tail:'M-10 252Q99 164 220 343',top:'M24 590Q90 685 34 768T28 950',trim:12
+  },
+  POLAR: {
+    side:'M-10 515H335Q394 515 435 541H586Q623 541 664 515H1034',
+    tail:'M-10 230H113Q180 230 180 299V342',top:'M35 590V950',trim:10,ribbon:31
+  },
+  TORQUE: {
+    side:'M-10 544H573L617 500H711L770 441H1034',
+    tail:'M-10 227H73L116 270H169L241 342',top:'M20 590V718L45 743V950',trim:10
+  },
+  NITRO: {
+    side:'M-10 548L535 520Q609 516 698 472T877 430H1034',
+    tail:'M-10 202Q84 212 169 342',top:'M56 590L12 950',trim:12
+  },
+  AXOVIK: {
+    side:'M-10 542H573L745 432H1034',
+    tail:'M-10 195H168L91 342',top:'M52 590L9 950',trim:7
+  },
+  VOLTA: {
+    side:'M-10 546L594 472L542 549L1034 431',
+    tail:'M-10 205L162 282L130 228L259 342',top:'M13 590L49 737L14 714L51 950',trim:9
+  },
+  OCTANE: {
+    side:'M-10 504H290L354 553H634L763 439H928L1034 521',
+    tail:'M-10 232H97L167 302V342',top:'M46 590V694L15 725V809L46 840V950',trim:9
+  },
+  SUNJET: {
+    side:'M-10 531Q594 589 1034 424',
+    tail:'M-10 198Q122 323 289 342',top:'M51 590Q4 722 17 950',trim:14,ribbon:40
+  },
+  VECTOR: {
+    side:'M-10 443L490 556L1034 430',
+    tail:'M-10 219L259 342',top:'M54 590L12 950',trim:12,ribbon:31
+  }
+};
