@@ -1994,3 +1994,5 @@ class RollingStartGame {
 }
 
 new RollingStartGame();
+document.getElementById('boot')?.remove();
+performance.mark('rolling-start-ready');

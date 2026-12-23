@@ -35,10 +35,10 @@ import { BayAmbience, baySamples } from './bayAudio';
 import { SPIN_SECONDS } from './physics';
 import { reports, reportLength } from './cannon';
 import gatehouse from './gatehouse.mp3';
-import finishLineUrl from './finish_line.wav';
-import voiceBank from './booth.wav';
+import finishLineUrl from './finish_line.mp3';
+import voiceBank from './booth.flac';
 import { calls } from './calls';
-import timeOverUrl from './time_over.wav';
+import timeOverUrl from './time_over.mp3';
 import oneMoreRun from './one_more_run.mp3';
 import championshipTrack from './what_a_ride.mp3';
 import victoryMusic from './victory_lane.mp3';
@@ -1050,7 +1050,9 @@ export class ArcadeAudio {
   }
   private syncMenuMusic(){
     const active=this.menuWanted && !document.hidden && !this.muted && this.musicOn && this.musicVolume>0;
-    if(!active&&!this.menuTrack)return;
+    // The initial title needs no audio download or suspended context.
+    if(!this.menuTrack && (!active || (typeof navigator!=='undefined' &&
+      navigator.userActivation?.hasBeenActive===false && !this.menu)))return;
     try {
       const ctx=this.menuContext();
       if(!this.menuTrack){

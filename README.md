@@ -232,7 +232,9 @@ npm run dev
 
 Open the local URL printed by Vite. Start with `src/main.ts` for the race loop, `src/physics.ts` for handling and `src/ai.ts` for rivals. Run `npm test` for the championship, ghost, section and final-lap music checks.
 
-Use `npm run build` for a web build in `game/dist`. Use `npm run offline` to generate a self-contained `game/RollingStart.html`. Copy that file to the repository root as `index.html` to update your own Pages build. Keep the screenshots alongside it for social previews.
+Use `npm run pages` to build the web version and copy `index.html` and `assets/` to the repository root. Commit both together. The browser loads the game first, then requests music and radio when needed. Keep the screenshots alongside the page for social previews.
+
+For a standalone copy, run `npm run offline` and open `game/RollingStart.html`. This embeds every recording for offline play. Keep it separate from the Pages build. Each build replaces `game/dist`.
 
 The MIT licence covers original game code. Check the asset terms below before distributing a fork.
 

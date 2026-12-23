@@ -23,7 +23,18 @@ html, body, #app {
   font: 800 16px/1 var(--display);
   font-synthesis: none;
 }
-#app { height: 100dvh; }
+#app { position: relative; height: 100dvh; }
+#boot {
+  position:fixed; inset:0; z-index:1000; display:grid; justify-items:center;
+  align-content:center; gap:5vh; background:radial-gradient(ellipse at 50% 35%,#174a90,#07163e 75%);
+  color:var(--gold); letter-spacing:.22em; font:italic 900 clamp(14px,2.7vmin,26px) var(--sans);
+}
+#boot .game-title { width:min(50vw,87vh,820px); margin:0; }
+#boot span::after { content:""; display:block; margin-top:.45em; height:.15em; background:currentColor; }
+@media(prefers-reduced-motion:no-preference) {
+  #boot span::after {animation:bootPulse .8s ease-in-out infinite alternate}
+  @keyframes bootPulse { from {transform:scaleX(.24)} to {transform:scaleX(1)} }
+}
 /* Keep the pointer off the track until a menu opens. */
 body:not(:has(dialog[open])) #app:has(> #title-screen.hidden):has(> #finish-screen.hidden) {
   cursor: none;
@@ -216,7 +227,9 @@ button:focus-visible { outline: 3px solid white; outline-offset: 5px; }
 
 /* Race instruments */
 #hud {
-  position: fixed;
+  /* Let the HUD follow the app's viewport even during a WebGL buffer resize. */
+  position: absolute;
+  isolation: isolate;
   inset: 0;
   pointer-events: none;
   display: flex;
@@ -233,7 +246,19 @@ button:focus-visible { outline: 3px solid white; outline-offset: 5px; }
   align-items: flex-start;
   gap: 1.4vw;
 }
-.hud-top { display: grid; grid-template-columns: 1fr auto 1fr; }
+.hud-top {
+  display: grid;
+  /* Keep the readouts centred independently of canvas and timer intrinsic widths. */
+  grid-template-columns: minmax(0,1fr) max-content minmax(0,1fr);
+  min-width: 0;
+}
+.hud-center-stats > div { flex: none; }
+@media (min-width:521px) and (max-aspect-ratio: 7/5) {
+  #hud .hud-center-stats { gap: 2.6vw; }
+  #hud .hud-pos-block, #hud .hud-lap-block { font-size:min(4.35vw,5.9vh,68px); }
+  #hud .hud-laptime-block { font-size:min(3.2vw,4.4vh,50px); }
+  #hud .hud-time { font-size:min(5.3vw,7.2vh,80px); }
+}
 .hud-center-stats { gap: min(4.5vw, 7vh); }
 .hud-time, .hud-center-stats > div, .callout-banner, .finish-header, .finish-position {
   -webkit-text-stroke: .095em var(--ink);
