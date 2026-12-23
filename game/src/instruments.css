@@ -23,12 +23,15 @@
   padding:.21em 1em .21em .55em;font:italic 900 1.14em/1.1 var(--display);text-shadow:.06em .08em #06143d
 }
 .instrument-title b{color:var(--gold);font-size:.85em}
-#attack-clock>div:not(.instrument-title),#practice-cue,#practice-last,#practice-split,#balance{
-  background:var(--panel);border-left:.18em solid var(--ice);padding:.35em .6em
+/* One edge for the full stack, independent of row type size and split visibility. */
+.practice-readings,#attack-clock .attack-readings{
+  background:var(--panel);border-left:.18em solid var(--ice);padding-inline:.52em
 }
-#attack-clock>div:not([hidden]){display:flex;align-items:center;justify-content:space-between}
+.attack-readings>div:not([hidden]){
+  display:flex;align-items:center;justify-content:space-between;padding-block:.35em
+}
 #attack-clock .attack-primary b:last-child,.attack-split b:last-child{text-transform:none}
-#attack-clock .attack-primary{font-size:1.18em;padding:.1em .45em}
+#attack-clock .attack-primary{font-size:1.18em;padding-block:.1em}
 .attack-primary b:first-child{font-size:2em;letter-spacing:.012em;color:var(--gold);text-shadow:0 .06em #ce3017,.055em .105em #031032}
 .attack-reference,.attack-split{font:900 .83em/1.2 var(--sans);color:var(--ice);letter-spacing:.045em}
 .attack-reference b,.attack-split b{font:italic 900 1.33em/1 var(--display);letter-spacing:.02em;color:white;font-variant-numeric:tabular-nums}
@@ -36,9 +39,9 @@
 .attack-split{border-top:1px solid #71c3ff66}
 .practising #practice-readout{width:18.8em}
 .practising #practice-readout strong{background:linear-gradient(110deg,#ed1633,#b80326);padding-right:.5em}
-#practice-cue,#practice-last,#practice-split{display:block}
+#practice-cue,#practice-last,#practice-split{display:block;padding-block:.35em}
 #practice-cue{font:900 .85em/1.3 var(--sans);text-transform:none}
-#practice-readout #balance{width:100%;font:900 .7em/1.2 var(--sans);padding:.6em .8em}
+#practice-readout #balance{width:100%;font:900 .7em/1.2 var(--sans);padding:.6em 0;background:none}
 #practice-readout #balance i{background:repeating-linear-gradient(90deg,#6195ce 0 4%,transparent 4% 5%)}
 #practice-readout small{font:italic 900 .85em/1.3 var(--display);font-variant-numeric:tabular-nums}
 #practice-readout small:empty{display:none}

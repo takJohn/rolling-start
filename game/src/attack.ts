@@ -140,12 +140,18 @@ export class Attack {
     const [lap,time,delta,best,sector,sectorTime,split,gap]=this.fields;
     const row=(kind:string,...items:(string|HTMLElement)[])=>{
       const el=document.createElement('div');
-      el.className=kind;el.append(...items);this.panel.append(el);
+      el.className=kind;
+      el.append(...items);
+      return el;
     };
-    row('instrument-title','Time Attack',lap);
-    row('attack-primary',time,delta);
-    row('attack-reference','Best',best,sector,sectorTime);
-    row('attack-split','Split',split,gap);
+    const readings=document.createElement('div');
+    readings.className='attack-readings';
+    readings.append(
+      row('attack-primary',time,delta),
+      row('attack-reference','Best',best,sector,sectorTime),
+      row('attack-split','Split',split,gap)
+    );
+    this.panel.append(row('instrument-title','Time Attack',lap),readings);
     split.parentElement!.hidden=true;
     document.querySelector('.hud-top')!.prepend(this.panel);
   }

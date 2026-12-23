@@ -2,6 +2,18 @@ const assert=require('node:assert/strict'),ts=require('typescript'),fs=require('
 const api={},document={createElement:()=>({append(...items){for(const el of items)if(typeof el==='object')el.parentElement=this}}),querySelector:()=>({prepend(){}}),body:{classList:{add(){},remove(){}}}};
 new Function('exports','require','document',ts.transpileModule(fs.readFileSync('src/attack.ts','utf8')+'\nexport {valid,sectionTime};',{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(api,id=>id==='three'?three:{formatTime:String,formatDelta:String},document);
 const a=new api.Attack(),car=new three.Group(),p={totalDistance:0,worldPos:new three.Vector3(),worldQuat:new three.Quaternion()};
+// The blue edge belongs to one stack, including when a split appears.
+const stack=a.fields[1].parentElement.parentElement;
+assert.equal(stack.className,'attack-readings');
+assert.equal(stack.parentElement,a.panel);
+assert.equal(a.fields[0].parentElement.parentElement,a.panel);
+for(const field of a.fields.slice(1))assert.equal(field.parentElement.parentElement,stack);
+const splitRow=a.fields[6].parentElement;
+assert.equal(splitRow.hidden,true);
+a.setField(6,'0:21.42');
+assert.equal(splitRow.hidden,false);
+a.setField(6,'');
+assert.equal(splitRow.hidden,true);
 new three.Scene().add(car);
 const shell=new three.Mesh(new three.BoxGeometry(),new three.MeshPhongMaterial({map:new three.Texture(),color:0xcd1227}));
 car.add(shell,new three.Mesh(new three.PlaneGeometry()));
