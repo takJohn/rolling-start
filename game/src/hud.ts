@@ -126,7 +126,6 @@ export class ArcadeHUD {
   // Include adjacent lanes across the lap seam, even when lapping a car.
   private readonly wrongWay = document.getElementById('wrong-way')!;
 
-  private timerText = '';
   private lapText = '';
 
   private updateTraffic(player: PlayerCarPhysics, cars: readonly AICar[], length: number) {
@@ -255,7 +254,7 @@ export class ArcadeHUD {
     // Time Attack and Section Practice have their own timing panels.
     if (aiCars.length) {
       const clampedTime = Math.max(0, timeLeft);
-      this.timerText = setClock(this.timerEl, clampedTime.toFixed(2), this.timerText);
+      setReadout(this.timerEl, String(Math.ceil(clampedTime)));
       this.timerEl.classList.toggle('low-time', clampedTime <= 10);
       setReadout(this.lapEl, `${Math.min(player.lap, player.totalLaps)}/${player.totalLaps}`);
       this.lapEl.classList.toggle('final-lap', (track.course.id === 'redrock' || track.coast) && player.lap === player.totalLaps);

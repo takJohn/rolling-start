@@ -240,26 +240,18 @@ button:focus-visible { outline: 3px solid white; outline-offset: 5px; }
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
-.hud-top, .hud-center-stats {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 1.4vw;
-}
 .hud-top {
   display: grid;
-  /* Keep the readouts centred independently of canvas and timer intrinsic widths. */
-  grid-template-columns: minmax(0,1fr) max-content minmax(0,1fr);
+  align-items: start;
+  /* Equal space either side keeps TIME centred as digits change. */
+  grid-template-columns: 19% 21% 20% 21% 19%;
   min-width: 0;
 }
-.hud-center-stats > div { flex: none; }
-@media (min-width:521px) and (max-aspect-ratio: 7/5) {
-  #hud .hud-center-stats { gap: 2.6vw; }
-  #hud .hud-pos-block, #hud .hud-lap-block { font-size:min(4.35vw,5.9vh,68px); }
-  #hud .hud-laptime-block { font-size:min(3.2vw,4.4vh,50px); }
-  #hud .hud-time { font-size:min(5.3vw,7.2vh,80px); }
-}
-.hud-center-stats { gap: min(4.5vw, 7vh); }
+.hud-center-stats { display: contents; }
+.hud-pos-block { grid-area: 1 / 1; justify-self: start; }
+.hud-lap-block { grid-area: 1 / 2; }
+.hud-time { grid-area: 1 / 3; }
+.hud-laptime-block { grid-area: 1 / 4; }
 .hud-time, .hud-center-stats > div, .callout-banner, .finish-header, .finish-position {
   -webkit-text-stroke: .095em var(--ink);
   paint-order: stroke fill;
@@ -274,21 +266,31 @@ button:focus-visible { outline: 3px solid white; outline-offset: 5px; }
   margin-bottom: .18em;
   -webkit-text-stroke-width: .17em;
   text-shadow: .06em .09em var(--ink);
+  width: fit-content;
+  margin-inline: auto;
+  background: linear-gradient(105deg, #102e68, #06143bee);
+  padding: .12em .65em .15em;
+  border-bottom: .12em solid var(--ice);
+  box-shadow: .1em .12em var(--ink);
 }
-.hud-time { font-size: min(7.2vmin, 80px); justify-self: start; }
+.hud-time { font-size: min(8.2vmin, 92px); }
 .clock-digit { display: inline-block; width: 1ch; }
 .hud-timer-value {
   color: var(--gold);
   text-shadow: 0 .055em #e92711, .05em .09em var(--ink);
 }
-.hud-timer-value.low-time { animation: pulseWarn .42s infinite alternate; }
+.hud-timer-value.low-time {
+  color: #ff442e;
+  text-shadow: 0 .055em #a50921, .05em .09em var(--ink), 0 0 .18em #ff201588;
+  animation: pulseWarn .42s infinite alternate;
+}
 .hud-pos-block, .hud-lap-block { font-size: min(5.9vmin, 68px); }
 .hud-pos-value { min-width: 3.75ch; }
 .hud-pos-total { font-size: .6em; color: var(--gold); }
 .hud-lap-value { color: var(--ice); }
-.hud-laptime-block { font-size: min(4.4vmin, 50px); }
+.hud-laptime-block { font-size: min(3.6vw, 4.4vh, 50px); }
 .hud-laptime-value { padding-top: .14em; }
-#minimap { display: block; width: min(19vw, 21vh, 242px); height: auto; justify-self: end; }
+#minimap { display: block; width: min(17vw, 21vh, 242px); height: auto; justify-self: end; }
 .callout-banner {
   position: absolute;
   top: 22.5%;
@@ -311,7 +313,29 @@ button:focus-visible { outline: 3px solid white; outline-offset: 5px; }
   z-index:-1;
 }
 .callout-main { paint-order:stroke fill; -webkit-text-stroke: .125em #060f29; }
-.callout-banner.countdown { font-size: min(10.7vmin, 120px); }
+.callout-banner.countdown {
+  top: 35%;
+  font-size: min(12vmin, 136px);
+}
+/* Anchor the digits and GO! at the same height even when the gas hint disappears. */
+.countdown .callout-sub:not(:empty) {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  translate: -50% 0;
+  width: fit-content;
+  padding: .12em .55em;
+  background: linear-gradient(105deg,#04183bed,#092861e6);
+  border-bottom: .1em solid var(--gold);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .callout-banner.countdown { animation: startPop .24s ease-out; }
+}
+@keyframes startPop {
+  from { scale: 1.28; }
+  65% { scale: .96; }
+  to { scale: 1; }
+}
 .callout-banner.countdown::before { content: none; }
 .countdown .callout-main { text-shadow: .025em .065em #e82614, .045em .095em var(--ink); }
 .callout-sub {
@@ -405,11 +429,6 @@ button:focus-visible { outline: 3px solid white; outline-offset: 5px; }
   color: #e6f9ff;
   text-shadow: .035em .06em #062d91, .05em .08em var(--ink);
 }
-.countdown .callout-sub:not(:empty) {
-  width:fit-content; margin-inline:auto; padding:.12em .55em;
-  background:linear-gradient(105deg,#04183bed,#092861e6);
-  border-bottom:.1em solid var(--gold);
-}
 .callout-sub:empty { display: none; }
 @keyframes calloutPop { from { scale: 1.14; } }
 @keyframes calloutTimeFlash {
@@ -425,7 +444,7 @@ button:focus-visible { outline: 3px solid white; outline-offset: 5px; }
   .callout-banner.fast .callout-sub { animation: none; color: #ff9a2e; }
   .callout-banner.fast .callout-sub { color: #56ff9b; }
 }
-@keyframes pulseWarn { to { color: #ff391d; scale: 1.04; } }
+@keyframes pulseWarn { to { scale: 1.04; } }
 /* Dial faces are painted once at high resolution. Only the needle rotates. */
 .hud-bottom { display: flex; justify-content: flex-end; }
 .hud-tach-panel {
@@ -506,13 +525,15 @@ button:focus-visible { outline: 3px solid white; outline-offset: 5px; }
 .speed-unit { font-size: 9cqw; color: var(--ice); align-self: flex-end; margin-bottom: 4cqw; }
 
 @media (max-width: 520px) {
-  .hud-center-stats { gap: 4vw; }
-  .hud-laptime-block { position: absolute; left: 4vw; top: 16vw; }
-  .hud-laptime-block .hud-label { font-size: 9px; }
   .hud-tach-panel { width: min(30vw, 25vh); }
-  .hud-time { font-size: 8vw; }
-  .hud-pos-block, .hud-lap-block { font-size: 7.4vw; }
-  #minimap { width: 22vw; }
+  .hud-label { font-size: min(2.1vw, 10px); }
+}
+@media (max-width:520px) and (orientation:portrait) {
+  .hud-laptime-block { position: absolute; grid-area: auto; left: 4vw; top: 16vw; font-size: 4.4vw; }
+  .hud-label { font-size: 9px; }
+  .hud-time { font-size: 9vw; }
+  .hud-pos-block, .hud-lap-block { font-size: 6.5vw; }
+  body:not(.attack, .practising) #hud #minimap { grid-column: 4 / 6; width: 24vw; }
 }
 
 /* Results */
@@ -548,7 +569,6 @@ button:focus-visible { outline: 3px solid white; outline-offset: 5px; }
 .stat-row span:last-child { color: var(--gold); }
 @media (prefers-reduced-motion: reduce) {
   .callout-banner, .hud-timer-value.low-time { animation: none; }
-  .hud-timer-value.low-time { color: #ff482d; }
 }
 
 .track-subtitle {
@@ -1071,7 +1091,7 @@ body.touch-ui:not(.gamepad) .pit-menu {height:min(max(30em,400px),94dvh)}
 }
 
 /* Redrock's taller route needs room for the hairpin and crossover. */
-#hud.ridge #minimap { width:min(22vw,23vh,260px); }
+#hud.ridge #minimap { width:min(17vw,23vh,260px); }
 .hud-lap-value.final-lap { color:var(--gold); }
 #lap-board[data-split]::after {
   display:block;
@@ -1085,7 +1105,7 @@ body.touch-ui:not(.gamepad) .pit-menu {height:min(max(30em,400px),94dvh)}
   padding:.16em 0;
 }
 
-/* The narrow layout moves the lap clock below TIME. Keep the split
+/* The narrow layout moves the lap clock below POS. Keep the split
    banner in the remaining space to the right of the lap board. */
 @media (max-aspect-ratio:11/10) {
   #hud.ridge .callout-banner.flash {
@@ -1094,12 +1114,7 @@ body.touch-ui:not(.gamepad) .pit-menu {height:min(max(30em,400px),94dvh)}
   }
   #hud.ridge .callout-banner.flash .callout-sub { font-size:2.95vw; }
 }
-@media (max-width:520px) and (orientation:landscape) {
-  #hud.ridge .hud-laptime-block { position:static; }
-  #hud.ridge .hud-time { font-size:7vmin; }
-  #hud.ridge .hud-pos-block, #hud.ridge .hud-lap-block { font-size:5.7vmin; }
-  #hud.ridge .hud-center-stats { gap:2vw; }
-}
+
 
 /* Shared title and pit audio mixer. */
 .pit-menu.mixing[open]{height:min(36em,96dvh)}

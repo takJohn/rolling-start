@@ -836,6 +836,8 @@ class RollingStartGame {
       if (this.ending.open || this.scores.open || this.controls.open || this.pause.open || e.metaKey || e.altKey || e.ctrlKey) return;
       if(this.phase==='title' && (code.startsWith('Arrow')||['Enter','NumpadEnter','Space','Escape'].includes(code))){
         e.preventDefault();
+        // Keep held throttle through confirmation, without carrying menu steering or braking into the race.
+        if (!e.repeat && code === layout.gas) this.keys.add(code);
         if(!e.repeat)this.front.input(+(code==='ArrowRight')-+(code==='ArrowLeft'),+(code==='ArrowDown')-+(code==='ArrowUp'),
           ['Enter','Space','NumpadEnter'].includes(code),code==='Escape',code);
         return;
