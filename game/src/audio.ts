@@ -1,4 +1,4 @@
-import {stretchLap} from './lapTempo';
+import {stretchLap,LAP_TEMPO} from './lapTempo';
 import championshipCall from '../voice/announcer/A28.mp3';
 import championCall from '../voice/announcer/A29.mp3';
 import gameOverCall from '../voice/announcer/A25.mp3';
@@ -878,6 +878,7 @@ export class ArcadeAudio {
   // Gate both outputs independently of user preferences and pause state.
   syncVisibility(){
     const level = this.effectiveMaster();
+    if(!this.paused)this.raceStream?.resume();
     if (this.menuOut && this.menu) {
       this.menuOut.gain.setTargetAtTime(this.outputVolume, this.menu.currentTime, .005);
     }
@@ -954,17 +955,36 @@ export class ArcadeAudio {
     this.song?.request.abort();
     this.song=undefined;
   }
-  private loadSong(ctx:AudioContext,url:string){
+  private loadSong(ctx:AudioContext,url:string,opening?:(buffer:AudioBuffer)=>void){
     if(this.song?.url===url)return this.song;
     this.releaseSong();
     const request=new AbortController();
-    const decoded=this.decodeMusic(ctx,url,request.signal);
+    const decoded=this.decodeMusic(ctx,url,request.signal,opening);
     return this.song={url,decoded,request};
   }
-  private async decodeMusic(ctx:AudioContext,url:string,signal:AbortSignal){
+  private async decodeMusic(ctx:AudioContext,url:string,signal:AbortSignal,opening?:(buffer:AudioBuffer)=>void){
     const response=await fetch(url,{signal});
     if(response.ok===false)throw new Error('Music load failed ('+response.status+')');
-    const data=await response.arrayBuffer();
+    // Tap the opening bytes of the same download the race will reuse.
+    // Some decoders require a complete MP3. The normal decode still runs.
+    let body=response;
+    if(opening && response.body && !url.startsWith('data:') && typeof TransformStream!=='undefined'){
+      const head=new Uint8Array(192*1024);
+      let used=0;
+      body=new Response(response.body.pipeThrough(new TransformStream<Uint8Array,Uint8Array>({
+        transform(chunk,controller){
+          controller.enqueue(chunk);
+          if(used===head.length)return;
+          const part=chunk.subarray(0,head.length-used);
+          head.set(part,used);
+          used+=part.length;
+          if(used===head.length && !signal.aborted){
+            void ctx.decodeAudioData(head.slice().buffer).then(opening).catch(()=>{});
+          }
+        }
+      })));
+    }
+    const data=await body.arrayBuffer();
     // Web Audio cannot cancel a decode once it has started.
     if(signal.aborted)throw new DOMException('Music cancelled','AbortError');
     return ctx.decodeAudioData(data);
@@ -1151,10 +1171,33 @@ export class ArcadeAudio {
     } catch { /* Menu controls remain usable without Web Audio. */ }
   }
 
+  // Some browsers can stream an MP3 even when decodeAudioData rejects it.
+  // Keep the same gain, limiter and speech ducking as the buffered path.
+  private stream(ctx:AudioContext,url:string,out:GainNode){
+    const track=new Audio(url);
+    track.loop=true;
+    track.preservesPitch=true;
+    const input=ctx.createMediaElementSource(track);
+    input.connect(out);
+    let stopped=false;
+    const resume=()=>{
+      if(!stopped && track.paused && !document.hidden)
+        void track.play().catch(error=>{if(!stopped)console.warn('Course stream unavailable',error)});
+    };
+    return {track,resume,stop(){
+      stopped=true;
+      track.pause();
+      input.disconnect();
+      track.removeAttribute('src');
+      track.load();
+    }};
+  }
+  private raceStream?:ReturnType<ArcadeAudio['stream']>;
+  private menuStream?:ReturnType<ArcadeAudio['stream']>;
   private previewSerial=0;
   private previewWait=0;
   private previewId?:string;
-  private previewSound?:{source:AudioBufferSourceNode,level:GainNode,trim:number};
+  private previewSound?:{source?:AudioBufferSourceNode,level:GainNode,trim:number,started:number};
 
   private syncPreview(){
     if(!this.previewSound){
@@ -1170,13 +1213,25 @@ export class ArcadeAudio {
     this.previewId=undefined;
     this.previewSerial++;
     clearTimeout(this.previewWait);
+    this.previewWait=0;
     if(this.previewSound){
       const {source,level}=this.previewSound,t=level.context.currentTime;
       level.gain.cancelScheduledValues(t);
       level.gain.setTargetAtTime(0,t,.045);
-      source.stop(t+.22);
+      source?.stop(t+.22);
+      if(this.menuStream){this.menuStream.stop();this.menuStream=undefined;level.disconnect()}
       this.previewSound=undefined;
     }
+  }
+
+  resumePreview(){
+    if(!this.previewId || this.muted || !this.musicOn || document.hidden)return;
+    try{
+      const ctx=this.menuContext();
+      if(ctx.state!=='running')void ctx.resume().catch(()=>{});
+    }catch{return}
+    this.menuStream?.resume();
+    if(!this.previewSound && !this.previewWait && !this.song)this.previewCourse(this.previewId);
   }
 
   public previewCourse(id:string){
@@ -1185,36 +1240,67 @@ export class ArcadeAudio {
     const url=courseMusic.get(id)??raceMusic;
     if(this.song && this.song.url!==url)this.releaseSong();
     if(this.muted||!this.musicOn||document.hidden)return;
+    let ctx:AudioContext;
     try{
-      const menu=this.menuContext();
-      if(menu.state!=='running')void menu.resume().catch(()=>{});
+      ctx=this.menuContext();
+      if(ctx.state!=='running')void ctx.resume().catch(()=>{});
     }catch{return}
-    const token=this.previewSerial;
-    const ctx=this.menu,out=this.menuMusicBus;
-    // Wait for the selection to settle before decoding music.
-    this.previewWait=window.setTimeout(()=>{
-      if(this.previewSerial!==token||document.hidden)return;
-      if(!ctx||!out||!this.musicOn||this.musicVolume<=0)return;
-      const song=this.loadSong(ctx,url);
+    const token=this.previewSerial,out=this.menuMusicBus;
+    if(!out)return;
+    const current=()=>token===this.previewSerial && !document.hidden;
+    const trim=COURSE_MENU_LEVELS[id]??COURSE_MENU_LEVELS['777'];
+    const playPreview=(buffer:AudioBuffer,full:boolean)=>{
+      if(!current() || this.muted || !this.musicOn)return;
+      const earlier=this.previewSound;
+      const start=ctx.currentTime+.025;
+      const offset=earlier?Math.max(0,start-earlier.started):0;
+      const source=ctx.createBufferSource(),level=gain(ctx,out,0);
+      source.buffer=buffer;
+      source.loop=full;
+      source.connect(level);
+      level.gain.setValueAtTime(0,start);
+      level.gain.linearRampToValueAtTime(trim*this.musicVolume,start+(earlier ? .04 : .12));
+      source.onended=()=>{
+        level.disconnect();
+        if(this.previewSound?.source===source)this.previewSound=undefined;
+      };
+      source.start(start,offset);
+      // Crossfade at the same playhead, without restarting the intro.
+      if(earlier){
+        const old=earlier.level.gain;
+        old.cancelScheduledValues(start);
+        old.setTargetAtTime(0,start,.02);
+        earlier.source?.stop(start+.1);
+      }
+      this.previewSound={source,level,trim,started:start-offset};
+    };
+    const begin=(retry:boolean)=>{
+      this.previewWait=0;
+      if(!current() || this.muted || !this.musicOn)return;
+      let settled=false;
+      const song=this.loadSong(ctx,url,buffer=>{
+        if(!settled && !this.previewSound && buffer.duration>1)playPreview(buffer,false);
+      });
       song.decoded.then(buffer=>{
-        if(token!==this.previewSerial||document.hidden)return;
-        const source=ctx.createBufferSource(),level=gain(ctx,out,0);
-        source.buffer=buffer;
-        source.connect(level);
-        const levelTrim=COURSE_MENU_LEVELS[id]??COURSE_MENU_LEVELS['777'];
-        const start=ctx.currentTime+.025,volume=levelTrim*this.musicVolume;
-        level.gain.setValueAtTime(0,start);
-        level.gain.linearRampToValueAtTime(volume,start+.12);
-        // Course and transmission share one playhead until the race begins.
-        source.loop=true;
-        this.previewSound={source,level,trim:levelTrim};
-        source.onended=()=>{
-          level.disconnect();
-          if(this.previewSound?.source===source)this.previewSound=undefined;
-        };
-        source.start(start);
-      }).catch(()=>{if(this.song===song)this.song=undefined});
-    },300);
+        settled=true;
+        playPreview(buffer,true);
+      }).catch(error=>{
+        settled=true;
+        if(this.song===song)this.song=undefined;
+        if(!current() || song.request.signal.aborted)return;
+        if(!retry)this.previewWait=window.setTimeout(()=>begin(true),500);
+        else if(!this.muted && this.musicOn){
+          try{
+            this.previewSound?.source?.stop();
+            const level=gain(ctx,out,trim*this.musicVolume);
+            this.menuStream=this.stream(ctx,url,level);
+            this.previewSound={level,trim,started:ctx.currentTime};
+            this.menuStream.resume();
+          }catch{console.warn('Course preview unavailable',id,error)}
+        }
+      });
+    };
+    this.previewWait=window.setTimeout(()=>begin(false),140);
   }
 
   private timeOver?:AudioBuffer;
@@ -1257,6 +1343,7 @@ export class ArcadeAudio {
         this.mix.master.gain.value = this.effectiveMaster();
         this.applyChannels(true);
       }
+      if(!this.paused)this.raceStream?.resume();
       if (!this.paused && this.mix.ctx.state !== 'running') void this.mix.ctx.resume().catch(() => {});
     } catch {
       // Racing still works in browsers that restrict Web Audio.
@@ -1265,6 +1352,8 @@ export class ArcadeAudio {
 
   public setPaused(paused: boolean) {
     this.paused = paused;
+    if(paused)this.raceStream?.track.pause();
+    else this.raceStream?.resume();
     const ctx = this.mix?.ctx;
     if (paused) {
       this.stopVoice();
@@ -1610,13 +1699,20 @@ export class ArcadeAudio {
         if(this.finalLap)this.startFinalLap();
       }).catch(error => {
         if (this.song === song) this.song = undefined;
-        if(!song.request.signal.aborted)console.warn('Unable to decode race music', error);
+        if(id!==this.raceId || song.request.signal.aborted)return;
+        try{
+          this.songLevel=gain(ctx,soundtrack,this.musicOn?this.songGain*this.musicVolume:0);
+          this.raceStream=this.stream(ctx,url,this.songLevel);
+          if(this.finalLap)this.raceStream.track.playbackRate=LAP_TEMPO;
+          if(!this.paused)this.raceStream.resume();
+        }catch{console.warn('Unable to decode race music',error)}
       });
     }
   }
 
   public startFinalLap() {
     this.finalLap = true;
+    if(this.raceStream)this.raceStream.track.playbackRate=LAP_TEMPO;
     if(this.score && this.mix && this.songLevel && !this.stopStretch){
       this.stopStretch=stretchLap(this.mix.ctx,this.score,this.songLevel,this.scoreStarted);
     }
@@ -1716,6 +1812,8 @@ export class ArcadeAudio {
       }else this.score.stop(now+.32);
     }
     this.score = undefined;
+    this.raceStream?.stop();
+    this.raceStream=undefined;
     this.songLevel = undefined;
     if (this.mix) {
       const { ctx, effects, effectsLevel } = this.mix;

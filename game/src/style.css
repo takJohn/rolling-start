@@ -1164,7 +1164,8 @@ body.hide-race-hud #hud{display:none!important}
 }
 .pit-menu:not(.disconnected) .disconnect-help,.pit-menu.mixing .disconnect-help,
 .pit-menu.disconnected .standard-help{display:none}
-.pit-menu .disconnect-help{color:var(--gold);font-weight:900;text-transform:uppercase}
+.pit-menu .disconnect-help svg{width:1.75em;height:1.53em;flex:none}
+.pit-menu .disconnect-help{gap:.6em;padding-block:.84em;color:var(--gold);font-weight:900;text-transform:uppercase}
 .save-warning{
   position:fixed;z-index:10000;top:22%;left:50%;transform:translateX(-50%);
   width:max-content;max-width:90vw;padding:.55em 1em;pointer-events:none;text-align:center;

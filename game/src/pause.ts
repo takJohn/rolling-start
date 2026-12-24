@@ -98,7 +98,20 @@ export class PitMenu {
           <button>Back ${actionKey('back')}</button>
         </div>
       </div>
-      <footer class="disconnect-help" role="status">Controller disconnected</footer>
+      <footer class="disconnect-help" role="status">
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 32 28" fill="currentColor">
+          <g transform="translate(0 3)">
+            <path d="M9 2h14q5 0 6 6l2 9c1 5-4 6-7 3l-4-4h-8l-4 4c-3 3-8 2-7-3l2-9q1-6 6-6Z"/>
+            <path stroke="#030d27" stroke-width="2.4" d="M6 9.5h8M10 5.5v8"/>
+            <g fill="#030d27"><circle cx="21" cy="11" r="1.7"/><circle cx="25" cy="7.5" r="1.7"/></g>
+          </g>
+          <g stroke-linecap="round">
+            <path stroke="#030d27" stroke-width="6" d="M7 2l18 24"/>
+            <path stroke="currentColor" stroke-width="2.8" d="M7 2l18 24"/>
+          </g>
+        </svg>
+        Controller disconnected
+      </footer>
       <footer class="standard-help"><span class="key-controls"><kbd>↑ ↓</kbd> Navigate　 <kbd>Enter</kbd> Select</span>
       <span class="pad-controls"><kbd>↑ ↓</kbd> Navigate　 <kbd data-pad="confirm">✕</kbd> Select</span></footer>
       <footer class="mix-help"><span class="key-controls"><kbd>← →</kbd> Adjust　 <kbd>Enter</kbd> Mute / Select</span>

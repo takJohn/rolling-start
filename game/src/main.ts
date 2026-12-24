@@ -348,7 +348,8 @@ class RollingStartGame {
     // Some browsers need a keyboard or pointer gesture to resume Web Audio.
     const wake = () => {
       if(this.phase==='title'){
-        if(!this.front.courseMusic)this.audio.setMenuMusic(true);
+        if(this.front.courseMusic)this.audio.resumePreview();
+        else this.audio.setMenuMusic(true);
       }else if(!this.pause.open)this.audio.unlock();
     };
     window.addEventListener('pointerdown', wake);
