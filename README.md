@@ -193,7 +193,7 @@ Tap **Ⅱ → Controls → Touch** to change steering sensitivity. Start with **
 Open **Settings → Controls** from mode selection, or **Controls** in the pause menu. Use **L1 / R1** on PlayStation or **LB / RB** on Xbox to switch tabs. If you assign Select, Back or Pause to a shoulder button, that action takes priority. You can always use Left and Right on the tab row. Changes save automatically in this browser. **Reset defaults** applies only to the selected tab.
 
 - **Keyboard** — Use the arrows beside **Keyboard layout** to choose Arrows, WASD or Custom. Select an action and press a new key. If the key is already assigned, the two actions swap. Custom uses one key per action. Enter, Esc, K, T and the 1–8 shortcuts stay fixed.
-- **Controller** — Press a button to connect. Select an action, then press another listed button or trigger to swap their functions. Adjust steering sensitivity and stick deadzone separately. If your browser reports a non-standard layout, use **Calibrate controller** first.
+- **Controller** — Press a button to connect. Select an action, then press another listed button or trigger to swap their functions. Adjust steering sensitivity and stick deadzone separately. Turn **Vibration** on or off for each controller. If your browser reports a non-standard layout, use **Calibrate controller** first.
 - **Touch** — Choose Normal, Quick or Fast steering.
 
 The table shows the default bindings. Press **K** on the title screen to switch keyboard presets. Your custom layout remains available under **Controls → Keyboard**.

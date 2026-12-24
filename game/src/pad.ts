@@ -102,6 +102,7 @@ export class RacePad {
   private order = steps.map((_,i)=>i);
   sensitivity = 100;
   deadzone = 9.5;
+  vibration = true;
   private get prefsKey(){ return this.storageKey+'.preferences' }
   private refreshLabels(){
     const physical = promptsFor(this.deviceId);
@@ -111,21 +112,27 @@ export class RacePad {
   private store(){
     this.refreshLabels();
     try {
-      localStorage.setItem(this.prefsKey, JSON.stringify({order:this.order,sensitivity:this.sensitivity,deadzone:this.deadzone}));
+      localStorage.setItem(this.prefsKey, JSON.stringify({order:this.order,sensitivity:this.sensitivity,deadzone:this.deadzone,vibration:this.vibration}));
     } catch { /* Session only */ }
   }
   private load(){
     this.order=steps.map((_,i)=>i);
     this.deadzone=9.5;
     this.sensitivity=100;
+    this.vibration=true;
     try {
       const cfg=JSON.parse(localStorage.getItem(this.prefsKey)??'null');
       if(cfg && Array.isArray(cfg.order) && cfg.order.length===steps.length &&
           this.order.every(i=>cfg.order.includes(i)))this.order=cfg.order;
+      if(typeof cfg?.vibration==='boolean')this.vibration=cfg.vibration;
       if(Number.isFinite(cfg?.deadzone) && cfg.deadzone>=0 && cfg.deadzone<=40)this.deadzone=cfg.deadzone;
       if(Number.isFinite(cfg?.sensitivity) && cfg.sensitivity>=50 && cfg.sensitivity<=150)this.sensitivity=cfg.sensitivity;
     } catch { /* Session only */ }
     this.refreshLabels();
+  }
+  toggleVibration(){
+    this.vibration=!this.vibration;
+    this.store();
   }
   tune(field:'deadzone'|'sensitivity', n:number){
     this[field]=field==='deadzone'?Math.max(0,Math.min(40,n)):Math.max(50,Math.min(150,n));
@@ -142,7 +149,7 @@ export class RacePad {
   reset(){
     this.save();
     this.order=steps.map((_,i)=>i);
-    this.deadzone=9.5; this.sensitivity=100;
+    this.deadzone=9.5; this.sensitivity=100; this.vibration=true;
     this.store();
   }
   calibrationPrompt(){return this.setup?.prompt(promptsFor(this.deviceId))}

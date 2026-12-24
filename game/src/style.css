@@ -872,6 +872,9 @@ body.touch-ui:not(.gamepad) .pit-menu {height:min(max(30em,400px),94dvh)}
   body.touch-ui .pit-actions[data-page="main"] button {margin:0}
 }
 #controls #bind-touch {grid-column:1/-1}
+@media (min-height:521px), (orientation:portrait) {
+  #controls #bind-vibration {grid-column:1/-1}
+}
 .finish-stats .stat-row {padding:1.2cqw 0;font-size:5.85cqw}
 #course-toggle { -webkit-text-stroke:0; text-shadow:none; letter-spacing:.035em; font:900 .88em/1.15 var(--sans); }
 

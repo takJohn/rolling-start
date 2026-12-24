@@ -1028,7 +1028,7 @@ class RollingStartGame {
     const ready=focused && !this.rearmPad;
     this.rearmPad=!focused;
     const activePad = pad.poll(pads,ready);
-    this.haptics.connect(ready ? activePad : undefined);
+    this.haptics.connect(ready && pad.vibration ? activePad : undefined);
     if (previous !== pad.connected || previousLabels !== pad.labels) {
       this.refreshPad();
     }

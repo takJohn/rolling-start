@@ -236,6 +236,11 @@ export class Controls {
           input.oninput=()=>{this.chime('move');this.pad.tune(field,Number(input.value));out.textContent=input.value+'%'};
           label.append(out,input);this.body.append(label);
         }
+        const vibration=row('vibration','Vibration',this.pad.vibration?'On':'Off',()=>{
+          this.pad.toggleVibration();
+          this.update();
+        });
+        vibration.setAttribute('aria-pressed',String(this.pad.vibration));
       }
       const bind=(action:KeyAction|number,name:string,key:string)=>{
         const selected=action===this.capture;
