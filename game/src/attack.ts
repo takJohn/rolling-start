@@ -50,12 +50,20 @@ function sectionTime(record:Lap|number|undefined){
   return valid(record,true)?record.time:Infinity;
 }
 async function save(key:string,lap:Lap,practice:boolean){
-  const store=(await database()).transaction('laps','readwrite').objectStore('laps');
-  const prior=store.get(key);
-  prior.onsuccess=()=>{
-    const best=practice?sectionTime(prior.result):valid(prior.result,false)?prior.result.time:Infinity;
-    if(lap.time<best || (typeof prior.result==='number'&&lap.time===best))store.put(lap,key);
-  };
+  const transaction=(await database()).transaction('laps','readwrite');
+  // A put can succeed and still be rolled back when the transaction commits.
+  return new Promise<void>((resolve,reject)=>{
+    transaction.oncomplete=()=>resolve();
+    transaction.onabort=()=>reject(transaction.error);
+    const store=transaction.objectStore('laps');
+    const prior=store.get(key);
+    prior.onsuccess=()=>{
+      const best=practice?sectionTime(prior.result):valid(prior.result,false)?prior.result.time:Infinity;
+      if(lap.time<best || (typeof prior.result==='number'&&lap.time===best)){
+        try{store.put(lap,key)}catch(error){reject(error)}
+      }
+    };
+  });
 }
 export function recordKey(course:string,mirror:boolean,gear:string,attack:boolean){
   return ['rollingstart',attack?'attack':'arcade',course,mirror?'mirror':'standard',gear,'v1'].join('.');
@@ -135,7 +143,7 @@ export class Attack {
   private practice=false;
   private timeOnly=Infinity;
   get pb(){return Math.min(this.timeOnly,this.best?.time??Infinity)}
-  constructor(){
+  constructor(private warnSave?:(record:string)=>void){
     this.panel.id='attack-clock';
     const [lap,time,delta,best,sector,sectorTime,split,gap]=this.fields;
     const row=(kind:string,...items:(string|HTMLElement)[])=>{
@@ -154,6 +162,16 @@ export class Attack {
     this.panel.append(row('instrument-title','Time Attack',lap),readings);
     split.parentElement!.hidden=true;
     document.querySelector('.hud-top')!.prepend(this.panel);
+  }
+  async savedTime(key:string){
+    const session=memory.get(key)?.time??Infinity;
+    try{
+      const request=(await database()).transaction('laps').objectStore('laps').get(key);
+      return await new Promise<number>(resolve=>{
+        request.onsuccess=()=>resolve(valid(request.result,false)?Math.min(session,request.result.time):session);
+        request.onerror=()=>resolve(session);
+      });
+    }catch{return session}
   }
   hideGhost(){
     if(this.ghost)this.ghost.visible=false;
@@ -279,7 +297,8 @@ export class Attack {
       const lap={time:this.time,ticks:this.ticks,splits:this.splits,stride:this.stride,frames:this.frames.slice(0,this.used)};
       this.useBest(lap);
       memory.set(this.key,lap);
-      save(this.key,lap,this.practice).catch(()=>{});
+      const label=this.practice?'Section time and ghost':'Time Attack lap and ghost';
+      save(this.key,lap,this.practice).catch(()=>this.warnSave?.(label));
     }
     this.splits=[];this.used=0;this.startDistance=p.totalDistance;this.progress=0;this.stride=4;this.capture(p);
     this.count++;this.ticks=this.time=0;

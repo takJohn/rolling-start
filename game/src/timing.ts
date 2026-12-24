@@ -19,12 +19,22 @@ export class RaceTiming {
   private fastest = -1;
   bestLap = Infinity;
 
-  constructor(private readonly saveRecords = true) {
+  constructor(private readonly saveRecords = true,private warnSave?:(record:string)=>void) {
     this.record.className = 'stat-row';
     this.lapRecord.className = 'stat-row';
     document.querySelector('.finish-stats')!.append(this.record, this.lapRecord);
   }
 
+  savedTime(mode:TransmissionMode,laps:number,mirror:boolean,course:string,gates=1){
+    const key=['rollingstart',course,laps+'laps','v1',mode].join('.')+(mirror?'.mirror':'');
+    const session=this.session.get(key)?.at(-1)??Infinity;
+    try{
+      const times=JSON.parse(localStorage.getItem(key)??'null');
+      if(Array.isArray(times)&&times.length===laps*(gates+1)&&
+          times.every((n,i)=>Number.isFinite(n)&&n>(times[i-1]??0)))return Math.min(times.at(-1),session);
+    }catch{ /* Session only */ }
+    return session;
+  }
   private stride = 2;
   start(mode: TransmissionMode, laps: number, mirror = false, course = "777", gates = 1) {
     this.stride = gates + 1;
@@ -46,7 +56,8 @@ export class RaceTiming {
     try {
       const saved = JSON.parse(localStorage.getItem(this.key) || 'null');
       if (Array.isArray(saved) && saved.length === laps*this.stride &&
-          saved.every((v,i) => Number.isFinite(v) && v > (saved[i-1] || 0))) this.best = saved;
+          saved.every((v,i) => Number.isFinite(v) && v > (saved[i-1] || 0)) &&
+          (!this.best.length || saved.at(-1)<this.best.at(-1)!)) this.best = saved;
     } catch { /* Storage may be disabled for offline games. */ }
     this.previousLap = this.lapsByCourse.get(this.key) ?? Infinity;
     try {
@@ -64,7 +75,7 @@ export class RaceTiming {
     this.lapsByCourse.set(this.key, seconds);
     try {
       if (this.saveRecords) localStorage.setItem(this.key + '.lap', String(seconds));
-    } catch { /* Session only */ }
+    } catch { this.warnSave?.('Lap record') }
   }
 
   live(seconds: number) {
@@ -102,7 +113,7 @@ export class RaceTiming {
       if (this.previousLap <= this.bestLap) this.saveLap(this.previousLap);
       this.best = this.splits;
       this.session.set(this.key, this.best);
-      try { if (this.saveRecords) localStorage.setItem(this.key, JSON.stringify(this.best)); } catch { /* session only */ }
+      try { if (this.saveRecords) localStorage.setItem(this.key, JSON.stringify(this.best)); } catch { this.warnSave?.('Race record') }
     }
     const label = document.createElement('span');
     const value = document.createElement('span');

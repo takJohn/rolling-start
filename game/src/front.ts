@@ -1,3 +1,4 @@
+import {version} from '../package.json';
 import {startScroll,stopScroll} from './menuRepeat';
 import type {MenuLine} from './audio';
 import {practiceSections,sectionMap} from './practice';
@@ -43,12 +44,17 @@ export class Front {
   private footer=document.createElement('div');
   constructor(private game:{
     course:()=>string, mirror:()=>boolean, manual:()=>boolean, ghost:()=>boolean,
+    bestTime:(gear:'AT'|'MT',mode:number)=>Promise<number>,
     track:()=>SpeedwayTrack,stage:()=>number,mirrorCourse:()=>void,resetCourse:()=>void,
     voice:(line?:MenuLine)=>void,
     music:(active:boolean)=>void,enter:(resume:boolean)=>void,leave:()=>void, move:(x:number)=>void,next:()=>void,startDemo:()=>void,stopDemo:()=>void,courseCount:number, sound:(select:boolean)=>void,
-    race:(mode:number,manual:boolean)=>void, toggleGhost:()=>void, credits:()=>void, world:()=>void, records:()=>void
+    race:(mode:number,manual:boolean)=>void, toggleGhost:()=>void, updates:()=>void, credits:()=>void, world:()=>void, records:()=>void
   }){
     this.root.id='front';
+    const build=document.createElement('span');
+    build.className='game-version';
+    build.textContent='v'+version;
+    this.root.append(build);
     this.showcase=new Showcase(x=>this.input(x,0,false,false),()=>this.mirror(),
       ()=>this.input(0,0,true,false),()=>this.input(0,0,false,true));
     this.back.className='menu-back';
@@ -85,7 +91,15 @@ export class Front {
     this.highlight();
   }
   private refreshCourse(){
-    this.showcase.draw(this.game.track(),this.game.stage(),this.mode);
+    this.showcase.draw(this.game.track(),this.game.stage(),this.mode,this.game.bestTime);
+  }
+  private pageCaption(page:Page){
+    if(page==='title'||page==='mode'||page==='settings')return '';
+    if(page==='section'||(page==='gear'&&this.mode===2)){
+      return this.game.track().course.name+(this.game.mirror()?' • Mirror':'')+
+        (page==='gear'?' / '+this.section.name:' / Section Practice');
+    }
+    return modes[this.mode]+'  /  '+this.game.course()+(page==='gear'&&this.game.mirror()?' • Mirror':'');
   }
   show(page:Page){
     stopScroll();
@@ -109,16 +123,13 @@ export class Front {
       this.game.enter(continuing);
     }else this.showcase.root.hidden=true;
     this.back.hidden=this.footer.hidden=page==='title';
-    this.caption.textContent=page==='title'?'':page==='mode'?'ROLLING START':page==='settings'?'PIT MENU':
-      modes[this.mode]+'  /  '+this.game.course()+(page==='gear'&&this.game.mirror()?' • Mirror':'');
+    this.caption.textContent=this.pageCaption(page);
     if(page==='section'||(page==='gear'&&this.mode===2)){
-      this.caption.textContent=this.game.track().course.name+(this.game.mirror()?' • Mirror':'')+
-        (page==='gear'?' / '+this.section.name:' / Section Practice');
       this.footer.querySelector('.key-controls')!.textContent='↑ ↓   Select　 Enter   '+(page==='gear'?'Start':'OK');
     }
     const choices={
       title:['Press Start'],mode:order.map(id=>modes[id]),course:[],section:page==='section'?practiceSections(this.game.track()).map(s=>s.name):[],
-      gear:['Automatic','Manual'],settings:['Audio & units','Controls','Ghost  •  '+(this.game.ghost()?'On':'Off'),'Credits']
+      gear:['Automatic','Manual'],settings:['Audio & display','Controls','Ghost  •  '+(this.game.ghost()?'On':'Off'),"What’s New",'Credits']
     }[page];
     this.index=page==='section'?this.sectionIndex:page==='mode'?order.indexOf(this.mode):page==='gear'?+this.game.manual():0;
     this.list.replaceChildren(...choices.map((label,i)=>{
@@ -181,7 +192,7 @@ export class Front {
       }
       this.loading=false;
       this.root.classList.remove('loading');
-      if(!this.demo)this.caption.textContent=modes[this.mode]+'  /  '+this.game.course();
+      if(!this.demo)this.caption.textContent=this.pageCaption(this.page);
       const queued=this.pending;
       this.pending=undefined;
       queued?.();
@@ -254,7 +265,8 @@ export class Front {
       case 'settings':
         if(this.index===0)return click('btn-settings');
         if(this.index===1)return click('pad-config');
-        if(this.index===3)return this.game.credits();
+        if(this.index===3)return this.game.updates();
+        if(this.index===4)return this.game.credits();
         this.game.toggleGhost();
         this.show('settings');this.index=2;this.highlight();return;
       case 'course':

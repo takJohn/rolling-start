@@ -1,6 +1,6 @@
 # Rolling Start
 
-**[Play on itch.io](https://takjohn.itch.io/rolling-start)** · [Gameplay trailer](https://www.youtube.com/watch?v=Dem9Unt2IKM) · [Fork and build](#fork-and-build)
+**[Play on itch.io](https://takjohn.itch.io/rolling-start)** · [Gameplay trailer](https://www.youtube.com/watch?v=Dem9Unt2IKM) · [Changelog](CHANGELOG.md) · [Fork and build](#fork-and-build)
 
 **[Play on GitHub Pages](https://takjohn.github.io/rolling-start/)** · [Time Attack](#modes-and-records) · [Harbour City](#stage-5--harbour-city) · [Crescent Bay](#stage-4--crescent-bay) · [CPU rivals](#racing-the-cpu) · [Controls](#controls) · [How to drift](#how-to-drift)
 
@@ -214,11 +214,21 @@ The table shows the default bindings. Press **K** on the title screen to switch 
 | Pause | Esc | Esc | Options | II |
 | Retry section practice | D | P | Square | RETRY |
 
-Choose **Settings → Audio & units → Speed units** from mode selection or **Pause → Settings → Speed units** during a race to switch between MPH and KM/H. The game remembers your choice in this browser.
+Choose **Settings → Audio & display → Speed units** from mode selection or **Pause → Settings → Speed units** during a race to switch between MPH and KM/H. The game remembers your choice in this browser.
+
+**Camera shake** changes road vibration and impact movement. Choose Full, Reduced (25%) or Off. Your device’s Reduce Motion setting takes priority. Use **Fullscreen** on supported browsers or press **F** unless you’ve assigned it to a driving control.
+
+The game remembers your driving camera, last confirmed transmission and last saved leaderboard initials in this browser. If a controller disconnects mid-race, reconnect it or switch to another input before resuming. Switching tabs silences the game, including the results and Victory Drive.
 
 The same panel controls Master, Music, Engine, Effects and Voices. Voices controls the menu announcer and team radio. Left and Right adjust the selected level in 5% steps. Confirm mutes or restores it. On touchscreens, tap the meter or the − and + controls. Effects include tyres, impacts, crowds, menu sounds and the finish fanfare. Your browser saves each level locally.
 
-During a race, **R** restarts, **B** toggles music and **M** mutes all audio.
+During a race, **R** requests a restart, **B** toggles music and **M** toggles all audio. Arcade Race and World Championship ask for confirmation. Time Attack and Section Practice restart immediately.
+
+Press **H** while driving or toggle **Race HUD** under **Audio & display** to hide the instruments for recording. Touch controls stay available. The HUD returns at the title screen. Custom driving bindings take priority over H.
+
+Course Select shows your best Arcade race and Time Attack lap in their respective modes, separately for AT and MT and for each layout. Only recorded times appear.
+
+Adjust **Effects** to preview a gear change. Muted channels remember their previous levels between visits. With vibration enabled, use **Controls → Controller → Test vibration** for a short pulse on supported devices.
 
 ## Fork and build
 

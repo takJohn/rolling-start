@@ -13,8 +13,8 @@ const layout = {gas:'ArrowUp',up:[],down:[]};
 const events = {};
 const game = {keys:new Set(),world:{},ending:{},scores:{resetControls(){}},controls:{},pause:{},
   touch:{},pad:{gas:0},pauseRace(){},front:{input(x,y,confirm){if(confirm)game.phase='countdown'}}};
-new Function('window','layout','stopScroll',compile(listeners)).call(game,
-  {addEventListener(name,fn){events[name]=fn}},layout,()=>{});
+new Function('window','layout','stopScroll','document',compile(listeners)).call(game,
+  {addEventListener(name,fn){events[name]=fn}},layout,()=>{},{fullscreenEnabled:true});
 const readGas = new Function('layout',compile('class Controls { '+gas+' }')+
   ';return Object.getOwnPropertyDescriptor(Controls.prototype,"gas").get')(layout);
 const send = (code,type='keydown') => events[type]({code,preventDefault(){}});
@@ -42,6 +42,38 @@ game.phase='title';
 send('ArrowRight'); send('Enter');
 assert.equal(readGas.call(game),1);
 console.log('Held throttle, release before GO, menu navigation, blur and custom gas passed.');
+
+let toggles=0;
+game.pause.toggleFullscreen=()=>toggles++;
+game.phase='title';
+send('KeyF');
+events.keydown({code:'KeyF',repeat:true,preventDefault(){}});
+events.keydown({code:'KeyF',ctrlKey:true,preventDefault(){}});
+assert.equal(toggles,1);
+layout.gas='KeyF';
+send('KeyF');
+assert(game.keys.has('KeyF'));
+assert.equal(toggles,1);
+console.log('Fullscreen shortcut, key repeat, browser modifiers and custom F binding passed.');
+
+let hidden=0,paused=0,prompts=0,retries=0;
+game.phase='racing';
+game.pause.toggleHud=()=>hidden++;
+game.pause.confirmRestart=()=>prompts++;
+game.pauseRace=()=>paused++;
+game.restart=()=>retries++;
+layout.restart='KeyR';
+send('KeyH');
+assert.equal(hidden,1);
+layout.gas='KeyH';
+send('KeyH');
+assert.equal(hidden,1);
+assert(game.keys.has('KeyH'));
+send('KeyR');
+game.attack=true;send('KeyR');
+game.attack=false;game.practice=true;send('KeyR');
+assert.deepEqual([paused,prompts,retries],[1,1,2]);
+console.log('HUD shortcut, custom bindings and mode-specific restart behaviour passed.');
 
 const api = {};
 new Function('exports','require','document',compile(fs.readFileSync('src/hud.ts','utf8')))(

@@ -14,6 +14,7 @@ const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 
 export class Scores{
   private panel=document.createElement('dialog');
+  private initials='AAA';
   private letters=[0,0,0];
   private cursor=0;
   private save?:()=>void;
@@ -29,7 +30,11 @@ export class Scores{
   private heldSince=0;
   get open(){return this.panel.open}
   private get(selector:string){return this.panel.querySelector<HTMLElement>(selector)!}
-  constructor(private sound:(ok:boolean)=>void){
+  constructor(private sound:(ok:boolean)=>void,private warnSave?:(record:string)=>void){
+    try{
+      const name=localStorage.getItem('rollingstart.initials');
+      if(name && /^[A-Z0-9]{3}$/.test(name))this.initials=name;
+    }catch{ /* Session only */ }
     this.panel.id='scores';
     this.panel.setAttribute('aria-labelledby','score-heading');
     this.panel.innerHTML=`
@@ -373,7 +378,7 @@ export class Scores{
     this.get('ol').setAttribute('aria-label','Local top five');
     this.done=done;
     this.resetControls();
-    this.cursor=0;this.letters=[0,0,0];
+    this.cursor=0;this.letters=Array.from(this.initials,c=>alphabet.indexOf(c));
     let rows=this.read(key);
     const row={name:'',time};
     const rank=rows.filter(r=>r.time<=time).length+1;
@@ -397,7 +402,9 @@ export class Scores{
       row.name=this.letters.map(n=>alphabet[n]).join('');
       rows=[...rows.slice(0,rank-1),row,...rows.slice(rank-1)].slice(0,5);
       tables.set(key,rows);
-      try{localStorage.setItem(key,JSON.stringify(rows))}catch{}
+      try{localStorage.setItem(key,JSON.stringify(rows))}catch{this.warnSave?.('Leaderboard entry')}
+      this.initials=row.name;
+      try{localStorage.setItem('rollingstart.initials',this.initials)}catch{ /* Session only */ }
       this.board();
     }:undefined;
     this.panel.dataset.controls='';

@@ -21,6 +21,11 @@
 @keyframes traceRoute{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes raceRoute{to{stroke-dashoffset:-1}}
 .stage-facts{position:absolute;left:var(--safe);bottom:calc(var(--bar) + 3.2vh);font-size:1.24em;display:flex;align-items:center;gap:.6em;text-shadow:0 .08em .05em #030e31,0 0 .2em #021332;letter-spacing:.015em}
+.stage-best:not([hidden]){position:absolute;left:var(--safe);bottom:calc(var(--bar) + 3.2vh + 2.9em);display:flex;gap:1em;padding:.47em .72em;background:#031333ed;border-left:.25em solid var(--accent);color:#ffdd42;font-size:.86em;white-space:nowrap}
+.stage-best span{color:white;font-variant-numeric:tabular-nums}
+@media(max-aspect-ratio:1/1){.stage-best:not([hidden]){left:50%;translate:-50% 0;font-size:clamp(11px,3.4vw,21px);bottom:calc(var(--bar) + 3.2vh + clamp(28px,8.4vw,52px))}
+ #showcase:has(.stage-best:not([hidden])) :is(.stage-steps,.stage-chart){bottom:calc(var(--bar) + 4vh + clamp(56px,16vw,105px))}
+}
 .stage-facts strong{background:var(--accent);color:var(--shade);padding:.22em .52em;transform:skew(-9deg);border-bottom:.1em solid white;text-shadow:none;box-shadow:0 .1em var(--shade)}
 .stage-facts span+span{border-left:2px solid #ffffffab;padding-left:.65em}
 #showcase nav{position:absolute;inset:auto 0 0;height:var(--bar);display:flex;padding:0 var(--safe);gap:2vw;align-items:center;background:linear-gradient(100deg,var(--shade),#041537 60%);border-top:.15em solid var(--accent)}

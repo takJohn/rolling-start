@@ -826,6 +826,13 @@ export class ArcadeAudio {
 
 
   constructor() {
+    try{
+      for(const channel of Object.keys(this.restore) as Channel[]){
+        const level=Number(localStorage.getItem('rollingstart.restore.'+channel));
+        if(level>0 && level<=1)this.restore[channel]=level;
+      }
+      this.lastMusicVolume=this.restore.music;
+    }catch{ /* Storage is optional. */ }
     try { if(localStorage.getItem('rollingstart.announcer')==='off')this.announcerOn=false; } catch {}
     try {
       const rawVol = localStorage.getItem('rollingstart.volume');
@@ -855,16 +862,24 @@ export class ArcadeAudio {
       }
     } catch { /* private mode */ }
   }
+  private get outputVolume(){
+    return this.muted || (typeof document !== 'undefined' && document.hidden) ? 0 : this.masterVolume;
+  }
   private effectiveMaster() {
-    return this.muted ? 0 : 0.87 * this.masterVolume;
+    return 0.87 * this.outputVolume;
   }
   private applyMasterGain() {
     if(this.muted)this.stopMenuVoice();
     this.syncMenuMusic();
     this.syncPreview();
+    this.syncVisibility();
+  }
+
+  // Gate both outputs independently of user preferences and pause state.
+  syncVisibility(){
     const level = this.effectiveMaster();
     if (this.menuOut && this.menu) {
-      this.menuOut.gain.setTargetAtTime(this.muted ? 0 : this.masterVolume, this.menu.currentTime, .005);
+      this.menuOut.gain.setTargetAtTime(this.outputVolume, this.menu.currentTime, .005);
     }
     if (this.mix) {
       this.mix.master.gain.setTargetAtTime(level, this.mix.ctx.currentTime, 0.018);
@@ -919,6 +934,7 @@ export class ArcadeAudio {
     try{
       const key=channel==='master'?'volume':channel+'Level';
       localStorage.setItem('rollingstart.'+key,String(level));
+      if(!level && old>0)localStorage.setItem('rollingstart.restore.'+channel,String(old));
       if(channel==='music')localStorage.setItem('rollingstart.music',level?'on':'off');
       if(channel==='voice')localStorage.setItem('rollingstart.announcer',level?'on':'off');
     }catch{}
@@ -979,7 +995,7 @@ export class ArcadeAudio {
         const AudioCtx = window.AudioContext ||
           (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
         this.menu = new AudioCtx({ latencyHint: 'interactive' });
-        this.menuOut = gain(this.menu, this.menu.destination, this.muted ? 0 : this.masterVolume);
+        this.menuOut = gain(this.menu, this.menu.destination, this.outputVolume);
         this.menuEffects=gain(this.menu,this.menuOut,this.levels.effects);
         this.menuMusicBus=musicLimiter(this.menu);
         this.speechDuck=gain(this.menu,this.menuOut,1);
@@ -1259,10 +1275,7 @@ export class ArcadeAudio {
   }
 
   public toggleMute() {
-    this.muted = !this.muted;
-    if (!this.muted && this.masterVolume === 0) this.masterVolume = 1;
-    if (this.muted) this.stopVoice();
-    this.applyMasterGain();
+    this.toggleChannel('master');
     return this.muted;
   }
 

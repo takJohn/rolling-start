@@ -1,0 +1,45 @@
+# Rolling Start changelog
+
+## v1.0.2 — 24 December 2026
+
+### New in this build
+
+- Course Select shows your best Arcade race or Time Attack lap for the selected layout, split by transmission.
+- Press **H** or toggle **Race HUD** for clean recordings.
+- Confirm before restarting in Arcade Race and World Championship. Practice and Time Attack retries stay instant.
+- Adjust Effects to hear a gear change. Muting now preserves each volume level across visits.
+- Test controller vibration from the Controller tab.
+- Your last saved initials are filled in next time you qualify for the leaderboard. You can still edit them.
+- Your driving camera carries over between visits. Tapping CAM during a race shows the view name.
+- The pause menu explains when a controller disconnects.
+- If the browser cannot save a new time, ghost or leaderboard entry, the game warns you and keeps it for the session.
+- The game remembers your last transmission choice between visits.
+- Choose Full, Reduced or Off for camera shake in **Settings → Audio & display**.
+- Toggle fullscreen from the same menu or press **F** on supported browsers. Custom key bindings take priority.
+- Switching tabs now silences post-race and championship audio too.
+- Open **Settings → What’s New** to see the latest changes. The notes only open when you select them.
+- Find the version number in the bottom-right corner of the title screen.
+- Removed the extra captions under Select Mode and Settings.
+
+### Already shipped since v1.0.1
+
+- The race clock now shows whole seconds at the top centre. It stays red for the last 10 seconds. Lap times still show hundredths.
+- The larger **3–2–1–GO!** countdown appears lower on the screen. Position, lap and lap time have clearer labels.
+- Fixed a missed start when holding ↑ before confirming the transmission. Both ↑ and Z carry through to GO on the default keyboard layout.
+- Aligned the timing panels in Time Attack and Section Practice.
+- **Quick** is now the default touch steering sensitivity. Existing choices are preserved.
+- Added a vibration switch under **Settings → Controls → Controller**, saved per controller profile.
+- Adjusted the mobile layout around screen cutouts and changed how the game fills the screen when launched in landscape.
+- The [direct browser version](https://takjohn.github.io/rolling-start/) now supports Home Screen installation with an RS icon, a shorter bookmark title and fullscreen launch on supported devices.
+
+## [v1.0.1](https://github.com/takJohn/rolling-start/commit/0402ec7) — 23 December 2026
+
+- Moved audio out of the initial web page. Menu and circuit audio now load as needed.
+- Compressed the remaining WAV recordings and added a loading screen.
+- Updated the race HUD to respond to viewport changes and added a browser icon.
+
+## [v1.0.0](https://github.com/takJohn/rolling-start/commit/2a33a57) — 23 December 2026
+
+- Released five circuits with Standard and Mirror layouts.
+- Added the five-round World Championship, Time Attack ghost replays and 38 timed Section Practice challenges alongside Arcade Race.
+- Included keyboard, controller and touchscreen support, plus instructions for building the game from source.

@@ -41,7 +41,7 @@ export class Controls {
   private tabButtons:HTMLButtonElement[];
   private reset:HTMLButtonElement;
   get open(){return this.dialog.open}
-  constructor(private pad:RacePad,private changed:()=>void,private chime:(kind:'move'|'select')=>void){
+  constructor(private pad:RacePad,private changed:()=>void,private chime:(kind:'move'|'select')=>void,private testMotor?:()=>Promise<boolean>){
     const d=this.dialog;
     d.id='controls';
     d.setAttribute('aria-labelledby','controls-heading');
@@ -241,6 +241,13 @@ export class Controls {
           this.update();
         });
         vibration.setAttribute('aria-pressed',String(this.pad.vibration));
+        if(this.pad.vibration && this.testMotor){
+          const test=row('test-rumble','Test vibration','Test',async()=>{
+            this.message.textContent='Testing vibration…';
+            const ok=await this.testMotor!();
+            if(test.isConnected)this.message.textContent=ok?'Vibration test complete.':'Vibration unavailable on this controller or browser.';
+          });
+        }
       }
       const bind=(action:KeyAction|number,name:string,key:string)=>{
         const selected=action===this.capture;

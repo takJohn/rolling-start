@@ -1,3 +1,4 @@
+import {formatTime} from './hud';
 import {backLabel} from './buttons';
 import {mark,paints} from './courseMarks';
 import {routeDrawing,loadingPoster} from './postcard';
@@ -21,6 +22,7 @@ export class Showcase {
       <button class="stage-prev" aria-label="Previous course">❮</button>
       <button class="stage-next" aria-label="Next course">❯</button>
       <div class="stage-chart"><div class="outline"></div></div>
+      <div class="stage-best" hidden></div>
       <div class="stage-facts"></div>
       <nav aria-label="Course actions">
         <div class="stage-steps"></div>
@@ -51,7 +53,24 @@ export class Showcase {
     this.root.classList.add('switching');
     this.root.style.setProperty('--slide',direction*7+'vw');
   }
-  draw(track:SpeedwayTrack,index:number,mode:number){
+  private request=0;
+  draw(track:SpeedwayTrack,index:number,mode:number,bestTime:(gear:'AT'|'MT',mode:number)=>Promise<number>){
+    const request=++this.request;
+    const best=this.get('stage-best');
+    best.hidden=true;
+    if(mode===0||mode===1){
+      void Promise.all([bestTime('AT',mode),bestTime('MT',mode)]).then(times=>{
+        if(request!==this.request||!times.some(Number.isFinite))return;
+        best.textContent=mode===1?'Best lap':'Best race';
+        times.forEach((time,i)=>{
+          if(!Number.isFinite(time))return;
+          const label=document.createElement('span');
+          label.textContent=(i?'MT  ':'AT  ')+formatTime(time);
+          best.append(label);
+        });
+        best.hidden=false;
+      });
+    }
     const {course:c}=track;
     const flip=track.direction<0;
     const [accent,mid,ink]=paints[c.id];

@@ -47,6 +47,18 @@ const CAMERA_NAMES = ['CHASE CAM', 'WIDE CHASE', 'BUMPER CAM', 'HOOD CAM'] as co
 
 
 import { TouchControls } from './touch';
+// Keep save errors separate from lap, countdown and finish announcements.
+function warnSave(record:string){
+  const host=document.querySelector('dialog[open]')??document.body;
+  const message=document.createElement('div');
+  message.className='save-warning';
+  message.setAttribute('role','status');
+  message.textContent=record+' • Session only. Browser storage unavailable.';
+  document.querySelector('.save-warning')?.remove();
+  host.append(message);
+  window.setTimeout(()=>message.remove(),5000);
+}
+
 class RollingStartGame {
   private readonly touch = new TouchControls(code=>{
     if (this.pause.open) return;
@@ -58,7 +70,7 @@ class RollingStartGame {
       case 'KeyS': this.shiftUpQueued=true; break;
       case 'Escape': this.pauseRace(); break;
       case 'KeyD': if(this.attack)this.restart();else if(this.practice) this.resetCorner(); break;
-      case 'KeyC': this.cameraMode=((this.cameraMode+1)%4) as CameraMode; break;
+      case 'KeyC': this.changeCamera(); break;
     }
   });
   private readonly daylight: Daylight;
@@ -85,13 +97,19 @@ class RollingStartGame {
   private rearGap=Infinity;
   private rearGain=0;
   private sampleTrafficAt=0;
-  private readonly timing = new RaceTiming();
+  private readonly timing = new RaceTiming(true,warnSave);
   private readonly finish = new FinishSequence();
   private completedRace = false;
   private phase: GamePhase = 'title';
   private transmission: TransmissionMode = 'AT';
   private lookingBack = false;
   private cameraMode: CameraMode = 0;
+  private drivingCamera: CameraMode = 0;
+  private changeCamera(mode = ((this.cameraMode+1)%4) as CameraMode){
+    this.drivingCamera=this.cameraMode=mode;
+    try{localStorage.setItem('rollingstart.camera',String(mode))}catch{ /* Session only */ }
+    if(this.phase==='racing')this.hud.showCallout(CAMERA_NAMES[mode],'',850,'subtle');
+  }
 
   private countdownTimer = 0;
   private needsFourth = false;
@@ -138,7 +156,7 @@ class RollingStartGame {
   private readonly controls = new Controls(this.pad,()=>{
     this.refreshKeyboard();
     this.refreshPad();
-  },kind=>this.audio.menuChime(kind));
+  },kind=>this.audio.menuChime(kind),()=>this.haptics.test());
   private showControls(){
     if(!this.pause.open)this.audio.menuChime('select');
     this.keys.clear();
@@ -194,7 +212,7 @@ class RollingStartGame {
 
   private front!:Front;
   private attack=false;
-  private solo=new Attack();
+  private solo=new Attack(warnSave);
   private cup=new Championship();
   private world=new World(this.cup,circuits,ok=>this.audio.menuChime(ok?'select':'move'),()=>({renderer:this.renderer,scene:this.scene,track:this.track,daylight:this.daylight}));
   private championshipMenu(){
@@ -231,7 +249,7 @@ class RollingStartGame {
       if(me===0||gap<=6*(5-s.rounds.length))this.audio.announce(me===0?'R15':s.rounds.length===4?'R39':'R40',false);
     }
   }
-  private scores=new Scores(ok=>this.audio.menuChime(ok?'select':'move'));
+  private scores=new Scores(ok=>this.audio.menuChime(ok?'select':'move'),warnSave);
   private get recordId(){return recordKey(this.track.course.id,this.track.direction===-1,this.transmission,this.attack)}
   private endAttack(){
     this.resumeRace();
@@ -276,10 +294,22 @@ class RollingStartGame {
 
     this.showCircuit(false);
     this.bindEvents();
+    try{
+      if(localStorage.getItem('rollingstart.transmission')==='MT')this.setTransmission('MT');
+    }catch{ /* Storage can be disabled in embedded games. */ }
+    try{
+      const camera=localStorage.getItem('rollingstart.camera');
+      if(camera && /^[0-3]$/.test(camera))this.drivingCamera=Number(camera) as CameraMode;
+    }catch{ /* Session only */ }
     try{this.ghostOn=localStorage.getItem('rollingstart.ghost')!=='off'}catch{}
     this.front=new Front({
       course:()=>this.track.course.name+' • '+(this.front?.mode===1?'∞':this.track.course.laps)+' LAP'+(this.front?.mode!==1&&this.track.course.laps===1?'':'S'),
       mirror:()=>this.track.direction===-1,manual:()=>this.transmission==='MT',
+      bestTime:(gear,mode)=>{
+        const c=this.track.course,mirror=this.track.direction===-1;
+        return mode===1?this.solo.savedTime(recordKey(c.id,mirror,gear,true)):
+          Promise.resolve(this.timing.savedTime(gear,c.laps,mirror,c.recordId??c.id,c.checkpoints?.length));
+      },
       track:()=>this.track,stage:()=>circuits.indexOf(this.track.course),
       mirrorCourse:()=>this.toggleCourse(),
       resetCourse:()=>this.selectCircuit(bluewater),
@@ -303,11 +333,13 @@ class RollingStartGame {
         this.ghostOn=!this.ghostOn;
         try{localStorage.setItem('rollingstart.ghost',this.ghostOn?'on':'off')}catch{}
       },
+      updates:()=>this.pause.updates(),
       credits:()=>this.pause.credits(),
       world:()=>this.championshipMenu(),
       records:()=>this.scores.browse(circuits,circuits.indexOf(this.track.course),this.track.direction===-1,this.transmission),
       race:(mode,manual)=>{
         this.setTransmission(manual?'MT':'AT');
+        try{localStorage.setItem('rollingstart.transmission',this.transmission)}catch{ /* Session only */ }
         this.attack=mode===1;
         if(mode===5)this.cup.start(this.transmission,this.track.direction===-1);
         this.startRace(mode===2);
@@ -475,7 +507,7 @@ class RollingStartGame {
     this.pause.show(true);
   }
 
-  private pauseRace(): void {
+  private pauseRace(disconnected=false): void {
     if (this.pause.open || (this.phase !== 'racing' && this.phase !== 'countdown')) return;
     this.keys.clear();
     this.selectedGear = undefined;
@@ -483,7 +515,7 @@ class RollingStartGame {
     this.haptics.stop();
     this.audio.setPaused(true);
     this.touch.clear();
-    this.pause.show(false,!!this.cup.active);
+    this.pause.show(false,!!this.cup.active,disconnected);
   }
 
   private resumeRace(): void {
@@ -503,6 +535,7 @@ class RollingStartGame {
     this.finish.hide();
     this.finishScreen.classList.add('hidden');
     this.phase = 'title';
+    this.pause.restoreHud();
     this.cameraMode = 0;
     this.resetWorld();
     this.hud.setVisible(false);
@@ -642,6 +675,7 @@ class RollingStartGame {
   }
 
   private startRace(practice = false): void {
+    this.cameraMode=this.drivingCamera;
     if ((this.phase === 'title' && this.front.page!=='gear') || this.phase === 'finished')
       this.audio.menuChime('select');
     this.audio.stopMenuVoice();
@@ -819,6 +853,13 @@ class RollingStartGame {
 
     window.addEventListener('keydown', (e) => {
       const code = e.code;
+      if(code==='KeyF' && !e.metaKey && !e.altKey && !e.ctrlKey && !e.shiftKey &&
+          !this.controls.open && !this.scores.open && !this.ending.open && document.fullscreenEnabled &&
+          !Object.values(layout).flat().includes(code)){
+        e.preventDefault();
+        if(!e.repeat)void this.pause.toggleFullscreen();
+        return;
+      }
       if(code==='F8'&&!e.metaKey&&!e.altKey&&!e.ctrlKey){
         e.preventDefault();
         if(!e.repeat){
@@ -864,6 +905,12 @@ class RollingStartGame {
         }
         if (code !== layout.music && code !== layout.mute) return;
       }
+      if(code==='KeyH' && !e.shiftKey && (this.phase==='racing'||this.phase==='countdown') &&
+          !Object.values(layout).flat().includes(code)){
+        e.preventDefault();
+        if(!e.repeat)this.pause.toggleHud();
+        return;
+      }
       if (code === 'Escape' && !e.repeat) {
         e.preventDefault();
         this.pauseRace();
@@ -902,11 +949,9 @@ class RollingStartGame {
       } else if (/^Digit[1-4]$/.test(code) && (this.phase === 'racing' || this.phase === 'countdown') && this.transmission === 'MT') {
         this.selectedGear = Number(code.slice(-1));
       } else if (/^Digit[5-8]$/.test(code) && (this.phase === 'racing' || this.phase === 'countdown')) {
-        this.cameraMode = ((Number(code.slice(-1)) - 3) % 4) as CameraMode;
-        if (this.phase === 'racing') this.hud.showCallout(CAMERA_NAMES[this.cameraMode], '', 850, 'subtle');
+        this.changeCamera(((Number(code.slice(-1)) - 3) % 4) as CameraMode);
       } else if (code === layout.camera && (this.phase === 'racing' || this.phase === 'countdown')) {
-        this.cameraMode = ((this.cameraMode + 1) % 4) as CameraMode;
-        if (this.phase === 'racing') this.hud.showCallout(CAMERA_NAMES[this.cameraMode], '', 850, 'subtle');
+        this.changeCamera();
       } else if (code === layout.music && this.phase !== 'title') {
         const on = this.audio.toggleMusic();
         if (this.phase === 'racing') this.hud.showCallout(on ? 'MUSIC ON' : 'MUSIC OFF', '', 850, 'subtle');
@@ -914,7 +959,8 @@ class RollingStartGame {
         const muted = this.audio.toggleMute();
         if (this.phase === 'racing') this.hud.showCallout(muted ? 'AUDIO MUTED' : 'AUDIO ON', '', 850, 'subtle');
       } else if (code === layout.restart && (this.phase === 'racing' || this.phase === 'countdown')) {
-        this.restart();
+        if(this.practice||this.attack)this.restart();
+        else {this.pauseRace();this.pause.confirmRestart()}
       } else if (layout.up.includes(code)) {
         this.shiftUpQueued = true;
       } else if (layout.down.includes(code)) {
@@ -939,6 +985,7 @@ class RollingStartGame {
     });
 
     document.addEventListener('visibilitychange', () => {
+      this.audio.syncVisibility();
       if(document.hidden){stopScroll();this.audio.stopMenuVoice();this.rearmPad=true;this.audio.setMenuMusic(false);this.audio.stopPreview();this.pauseRace()}
       else if(this.phase==='title'){
         if(this.front.courseMusic)this.audio.previewCourse(this.track.course.id);
@@ -1031,6 +1078,7 @@ class RollingStartGame {
     this.haptics.connect(ready && pad.vibration ? activePad : undefined);
     if (previous !== pad.connected || previousLabels !== pad.labels) {
       this.refreshPad();
+      if(pad.connected)this.pause.clearDisconnect();
     }
     const active=ready&&pad.connected&&!pad.deviceChanged;
     stopScroll('pad',active?+pad.held(13)-+pad.held(12):0);
@@ -1041,7 +1089,7 @@ class RollingStartGame {
     if(pad.deviceChanged||!ready)this.resultsGasReady=false;
     if(this.scores.open&&(pad.deviceChanged||!ready))this.scores.resetControls();
     if (pad.deviceChanged && this.phase !== 'title') {
-      if (previous) this.pauseRace();
+      if (previous) this.pauseRace(!pad.connected);
       pad.steer = pad.gas = pad.brake = 0;
       return;
     }
@@ -1096,8 +1144,7 @@ class RollingStartGame {
     if (pad.pressed(9)) return this.pauseRace();
     if ((this.attack||this.practice) && pad.pressed(2)) return this.restart();
     if (pad.pressed(3)) {
-      this.cameraMode = ((this.cameraMode + 1) % 4) as CameraMode;
-      if (this.phase === 'racing') this.hud.showCallout(CAMERA_NAMES[this.cameraMode], '', 850, 'subtle');
+      this.changeCamera();
     }
     if (pad.pressed(4)) this.shiftDownQueued = true;
     if (pad.pressed(5)) this.shiftUpQueued = true;
@@ -1164,7 +1211,8 @@ class RollingStartGame {
     // Short chassis tremor. Integrate distance in physics, sample here so
     // frame rate and changing engine speed cannot reset the phase.
     const d = this.player.totalDistance;
-    const strength = this.reducedMotion.matches || this.phase === 'title' ? 0 :
+    const shake = this.reducedMotion.matches ? 0 : this.pause.shakeScale;
+    const strength = this.phase === 'title' ? 0 : shake *
       THREE.MathUtils.smoothstep(this.player.speed, 23, 90) *
       (1 + .45 * THREE.MathUtils.smoothstep(Math.abs(this.player.lateral),12.65,13.9));
     const ripple = d*1.17 + .55*Math.sin(d*.19);
@@ -1390,7 +1438,7 @@ class RollingStartGame {
     lookTarget.addScaledVector(sample.up, rise);
     // Damped impact in the road frame. Translate the eye and target equally
     // so even overlapping contacts cannot introduce camera yaw or pitch.
-    if (this.reducedMotion.matches) {
+    if (!shake) {
       this.bump.setScalar(0);
       this.bumpVelocity.setScalar(0);
     } else if (this.bumpVelocity.lengthSq() + this.bump.lengthSq() > 1e-8) {
@@ -1401,8 +1449,8 @@ class RollingStartGame {
       this.bumpVelocity.multiplyScalar(c - 22 * s).addScaledVector(old, -2084 * s);
       const offset = sample.right.clone().multiplyScalar(this.bump.x)
         .addScaledVector(sample.up, this.bump.y).addScaledVector(sample.tangent, this.bump.z);
-      desiredPos.add(offset);
-      lookTarget.add(offset);
+      desiredPos.addScaledVector(offset,shake);
+      lookTarget.addScaledVector(offset,shake);
     }
 
     // Keep wide chase and the incident pullback below the toll signs.

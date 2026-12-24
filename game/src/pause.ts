@@ -1,4 +1,5 @@
 import {startScroll,stopScroll} from './menuRepeat';
+import {version} from '../package.json';
 import {booklet} from './credits';
 import {actionKey} from './buttons';
 import { speedUnit } from './units';
@@ -6,12 +7,30 @@ import { speedUnit } from './units';
 import type {ArcadeAudio,Channel} from './audio';
 
 const channels:Channel[]=['master','music','engine','effects','voice'];
+const shakeLevels=[1,.25,0];
 const names=['Master','Music','Engine','Effects','Voices'];
+type PitPage = 'main'|'settings'|'credits'|'updates'|'retire'|'restart';
 export class PitMenu {
   private panel = document.createElement('dialog');
   private fromTitle = false;
+  private shake=0;
+  get shakeScale(){return shakeLevels[this.shake]}
+  private changeShake(direction:number){
+    this.shake=(this.shake+direction+3)%3;
+    try{localStorage.setItem('rollingstart.shake',String(this.shake))}catch{ /* Session only */ }
+    this.labels();
+  }
+  async toggleFullscreen(){
+    try{
+      if(document.fullscreenElement)await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    }catch{
+      // Embedded hosts can deny fullscreen even when the browser supports it.
+      this.settings[7].querySelector('b')!.textContent='Unavailable';
+    }
+  }
   private championship=false;
-  private page: 'main'|'settings'|'credits'|'retire' = 'main';
+  private page: PitPage = 'main';
   private main: HTMLButtonElement[];
   private settings: HTMLButtonElement[];
   private actions: HTMLButtonElement[];
@@ -29,12 +48,16 @@ export class PitMenu {
     this.panel.className='pit-menu';
     this.panel.setAttribute('aria-labelledby','pit-heading');
     this.panel.innerHTML = `
-      <header><h2 id="pit-heading">Race paused</h2><span>Bluewater Park</span><i class="checker"></i></header>
+      <header><h2 id="pit-heading">Race paused</h2><span>Bluewater Park</span><span class="release-version">v${version}</span><i class="checker"></i></header>
       <div class="pit-body">
         <div class="pit-actions" data-page="main">
           <button>Resume ${actionKey('back')}</button><button>Restart race</button>
           <button>Controls <b>›</b></button><button>Settings <b>›</b></button>
           <button>Credits <b>›</b></button><button>Return to title</button>
+        </div>
+        <div class="pit-actions" data-page="restart" hidden>
+          <p>Your progress in this race will be lost.</p>
+          <button>Cancel</button><button>Restart race</button>
         </div>
         <div class="pit-actions" data-page="retire" hidden>
           <p>You’ll lose this run. Your personal bests will stay.</p>
@@ -43,10 +66,39 @@ export class PitMenu {
         <div class="pit-actions" data-page="settings" hidden>
           ${names.map(name=>`<button class="mix-row"><span>${name}</span><i data-step="-1">−</i><em></em><i data-step="1">+</i><b></b></button>`).join('')}
           <button>Speed units <b></b></button>
+          <button>Camera shake <b></b></button>
+          <button>Fullscreen <b></b></button>
+          <button>Race HUD <b></b></button>
           <button>Back ${actionKey('back')}</button>
         </div>
         <div class="pit-actions" data-page="credits" hidden>${booklet(courses)}<button>Back ${actionKey('back')}</button></div>
+        <div class="pit-actions" data-page="updates" hidden>
+          <div class="liner release-notes">
+            <small>Settings</small>
+            <p>Your last transmission is preselected. Audio &amp; display now lets you reduce camera shake or turn it off. Press F for fullscreen on supported browsers.</p>
+            <small>Race controls</small>
+            <p>Press H or use Race HUD in Audio &amp; display to hide the instruments. Arcade and Championship now ask before restarting a race.</p>
+            <small>Course records</small>
+            <p>Course Select shows your best Arcade race or Time Attack lap for each transmission and layout.</p>
+            <small>Sound and vibration</small>
+            <p>Adjust Effects to hear a preview. Muted channels remember their levels between visits. Try Test vibration under Controls → Controller.</p>
+            <small>Driver preferences</small>
+            <p>The game remembers your driving view and last saved initials. Tap CAM to see the new view’s name. A warning appears if your browser can’t save a best time.</p>
+            <small>Race HUD</small>
+            <p>Time left is now front and centre, in whole seconds. It turns red at 10. Lap times still show hundredths.</p>
+            <small>Race starts</small>
+            <p>Hold ↑ or Z as you select your transmission to accelerate from GO! The starting countdown now sits lower on screen.</p>
+            <small>Touch steering</small>
+            <p>Quick is the new default. Your saved choice stays the same. Try Normal or Fast under Controls → Touch.</p>
+            <small>Mobile display</small>
+            <p>The game now uses more of the screen in landscape and keeps the HUD clear of camera cutouts.</p>
+            <small>Controller vibration</small>
+            <p>Switch vibration on or off under Controls → Controller. The game remembers your choice for each controller profile.</p>
+          </div>
+          <button>Back ${actionKey('back')}</button>
+        </div>
       </div>
+      <footer class="disconnect-help" role="status">Controller disconnected</footer>
       <footer class="standard-help"><span class="key-controls"><kbd>↑ ↓</kbd> Navigate　 <kbd>Enter</kbd> Select</span>
       <span class="pad-controls"><kbd>↑ ↓</kbd> Navigate　 <kbd data-pad="confirm">✕</kbd> Select</span></footer>
       <footer class="mix-help"><span class="key-controls"><kbd>← →</kbd> Adjust　 <kbd>Enter</kbd> Mute / Select</span>
@@ -69,11 +121,14 @@ export class PitMenu {
     this.main=[...this.panel.querySelectorAll<HTMLButtonElement>('[data-page="main"] button')];
     this.settings=[...this.panel.querySelectorAll<HTMLButtonElement>('[data-page="settings"] button')];
     this.actions=this.main;
-    [resume,restart,controls,()=>this.pageTo('settings'),()=>document.body.classList.contains('practising')?changeSection():this.pageTo('credits'),()=>this.championship?this.pageTo('retire'):quit()]
+    [resume,()=>document.body.classList.contains('attack')||document.body.classList.contains('practising')?restart():this.confirmRestart(),controls,()=>this.pageTo('settings'),()=>document.body.classList.contains('practising')?changeSection():this.pageTo('credits'),()=>this.championship?this.pageTo('retire'):quit()]
       .forEach((action,i)=>this.main[i].onclick=action);
     const retire=this.panel.querySelectorAll<HTMLButtonElement>('[data-page="retire"] button');
     retire[0].onclick=()=>this.goBack();
     retire[1].onclick=quit;
+    const retry=this.panel.querySelectorAll<HTMLButtonElement>('[data-page="restart"] button');
+    retry[0].onclick=()=>this.goBack();
+    retry[1].onclick=restart;
     channels.forEach((channel,i)=>{
       this.settings[i].onclick=e=>{
         const target=e.target as HTMLElement;
@@ -82,12 +137,23 @@ export class PitMenu {
           const rect=target.getBoundingClientRect();
           this.audio.setVolume(channel,Math.round(20*(e.clientX-rect.left)/rect.width)/20);
         }else this.audio.toggleChannel(channel);
+        if(channel==='effects')this.previewEffects();
         this.labels();
       };
     });
     this.settings[5].onclick=()=>{units();this.labels()};
-    this.settings[6].onclick=()=>this.goBack();
+    try{
+      const saved=Number(localStorage.getItem('rollingstart.shake'));
+      if(saved===1||saved===2)this.shake=saved;
+    }catch{ /* Session only */ }
+    this.settings[6].onclick=()=>this.changeShake(1);
+    this.settings[7].hidden=!document.fullscreenEnabled;
+    this.settings[7].onclick=()=>void this.toggleFullscreen();
+    if(document.fullscreenEnabled)document.addEventListener('fullscreenchange',()=>this.labels());
+    this.settings[8].onclick=()=>this.toggleHud();
+    this.settings[9].onclick=()=>this.goBack();
     this.panel.querySelector<HTMLButtonElement>('[data-page="credits"] button')!.onclick=()=>this.goBack();
+    this.panel.querySelector<HTMLButtonElement>('[data-page="updates"] button')!.onclick=()=>this.goBack();
     this.panel.oncancel=e=>{e.preventDefault();this.back()};
     this.panel.addEventListener('click',e=>{
       if(e.target instanceof Element && e.target.closest('button,a'))this.chime('select');
@@ -108,33 +174,49 @@ export class PitMenu {
     };
     document.body.appendChild(this.panel);
   }
-  private pageTo(page:'main'|'settings'|'credits'|'retire',focus=0){
+  private previewTimer?:number;
+  private previewEffects(){
+    window.clearTimeout(this.previewTimer);
+    if(this.audio.volume('effects')>0)this.previewTimer=window.setTimeout(()=>{
+      if(this.open && this.page==='settings')this.audio.menuChime('shift');
+    },250);
+  }
+  private hudHidden=false;
+  toggleHud(){
+    this.hudHidden=!this.hudHidden;
+    document.body.classList.toggle('hide-race-hud',this.hudHidden);
+    this.labels();
+  }
+  restoreHud(){if(this.hudHidden)this.toggleHud()}
+  confirmRestart(){this.pageTo('restart')}
+  private pageTo(page:PitPage,focus=0){
     stopScroll();
     this.page=page;
     this.panel.classList.toggle('mixing',page==='settings');
+    this.panel.classList.toggle('reading-updates',page==='updates');
     const practice=document.body.classList.contains('practising');
     const attack=document.body.classList.contains('attack');
-    this.panel.querySelector('h2')!.textContent=page==='main'?(attack?'Time Attack':practice?'Practice paused':'Race paused'):page==='retire'?'Retire from championship?':page;
+    this.panel.querySelector('h2')!.textContent=page==='main'?(attack?'Time Attack':practice?'Practice paused':'Race paused'):page==='restart'?'Restart race?':page==='retire'?'Retire from championship?':page==='updates'?'What’s New':page;
     this.main[4].innerHTML=practice?'Change section <b>›</b>':'Credits <b>›</b>';
     this.main[5].textContent=attack?'End session':this.championship?'Retire':'Return to title';
     this.main[1].textContent=attack?'Restart session':practice?'Retry corner':'Restart race';
     this.panel.querySelectorAll<HTMLElement>('[data-page]').forEach(el=>el.hidden=el.dataset.page!==page);
-    this.actions=page==='main'?this.main:page==='settings'?this.settings:
+    this.actions=page==='main'?this.main:page==='settings'?this.settings.filter(row=>!row.hidden):
       [...this.panel.querySelectorAll<HTMLButtonElement>(`[data-page="${page}"] button`)];
     if(page==='settings')this.labels();
     if(this.open)this.actions[focus].focus({preventScroll:true});
     this.panel.querySelector('.pit-body')!.scrollTop=0;
-    this.panel.querySelector('.liner')!.scrollTop=0;
+    if(page==='credits'||page==='updates')this.panel.querySelector(`[data-page="${page}"] .liner`)!.scrollTop=0;
   }
   private goBack(){
     if(this.fromTitle)this.hide();
     else if(this.page==='main')this.resume();
-    else this.pageTo('main',this.page==='settings'?3:this.page==='retire'?5:4);
+    else this.pageTo('main',this.page==='settings'?3:this.page==='restart'?1:this.page==='retire'?5:4);
   }
   back(){this.chime('select');this.goBack()}
   navigate(direction:number,select:boolean,horizontal=0,source?:string){
-    if(this.page==='credits' && direction){
-      this.panel.querySelector('.liner')!.scrollBy(0,direction*100);
+    if((this.page==='credits'||this.page==='updates') && direction){
+      this.panel.querySelector(`[data-page="${this.page}"] .liner`)!.scrollBy(0,direction*100);
       return;
     }
     const i=this.actions.indexOf(document.activeElement as HTMLButtonElement);
@@ -146,9 +228,12 @@ export class PitMenu {
       },true);
       if(i<channels.length){
         this.adjust(i,horizontal);
+        if(channels[i]==='effects')this.previewEffects();
         this.labels();
         this.chime('move');
       }else if(i===5)this.settings[i].click();
+      else if(i===6)this.changeShake(horizontal);
+      else if(this.actions[i]===this.settings[7]||this.actions[i]===this.settings[8])this.actions[i].click();
     }else if(direction){
       this.chime('move');
       this.actions[i<0?0:(i+direction+this.actions.length)%this.actions.length].focus();
@@ -170,9 +255,15 @@ export class PitMenu {
       row.querySelector('b')!.textContent=text;
     });
     this.settings[5].querySelector('b')!.textContent=speedUnit();
+    this.settings[6].querySelector('b')!.textContent=['Full','Reduced','Off'][this.shake];
+    this.settings[7].querySelector('b')!.textContent=document.fullscreenElement?'On':'Off';
+    this.settings[8].querySelector('b')!.textContent=this.hudHidden?'Off':'On';
   }
+  updates(){this.show(true);this.pageTo('updates')}
   credits(){this.show(true);this.pageTo('credits')}
-  show(fromTitle=false,championship=false){
+  clearDisconnect(){this.panel.classList.toggle('disconnected',false)}
+  show(fromTitle=false,championship=false,disconnected=false){
+    this.panel.classList.toggle('disconnected',disconnected);
     this.championship=championship;
     this.fromTitle=fromTitle;
     this.pageTo(fromTitle?'settings':'main');

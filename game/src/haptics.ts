@@ -33,6 +33,19 @@ export class RaceHaptics {
     this.device = pad && motor ? { index: pad.index, id: pad.id, motor, failed: false } : undefined;
   }
 
+  async test(){
+    const device=this.device;
+    if(!device || device.failed)return false;
+    this.stop();
+    this.remaining=240;
+    try{
+      const result=await device.motor.playEffect('dual-rumble',{
+        duration:240,startDelay:0,strongMagnitude:.48,weakMagnitude:.28
+      });
+      return this.device===device && result!=='preempted';
+    }catch{return false}
+  }
+
   stop() {
     const motor = this.device?.motor;
     if (motor && this.remaining > 0) {

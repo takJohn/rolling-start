@@ -37,7 +37,7 @@ body:not(.touch-ui) .touch-controls,body.gamepad .touch-controls,body.touch-ui:n
 #touch-layer .t-gas {border-bottom-color:#71ffab}
 #touch-layer .t-brake {border-bottom-color:#ff725c}
 #touch-layer .t-shift {min-height:44px}
-body.touch-ui:not(.gamepad) .pit-menu footer {display:none}
+body.touch-ui:not(.gamepad) .pit-menu footer:not(.disconnect-help) {display:none}
 body.touch-ui:not(.gamepad) .pit-actions button {touch-action:manipulation}
 .liner small {margin-top:.8em}
 @media (max-height:480px) and (orientation:landscape) {

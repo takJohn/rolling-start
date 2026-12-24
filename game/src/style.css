@@ -774,9 +774,14 @@ body:has(.pit-menu[open]) #airflow i { animation-play-state:paused; }
 .pit-menu header i {transform:skew(-12deg)}
 .pit-body {display:grid;grid-template-rows:minmax(0,1fr);padding:1.25em 1.65em;overflow:auto}
 .pit-actions {align-self:start}
-.pit-actions[data-page="credits"] {align-self:stretch}
+.pit-menu:not(.reading-updates) .release-version,
+.pit-menu.reading-updates header span:first-of-type {display:none}
+.pit-actions:is([data-page="credits"],[data-page="updates"]) {align-self:stretch;min-height:0}
+.pit-actions .release-notes {text-align:left;text-transform:none;touch-action:pan-y}
+.release-notes small:not(:first-child) {margin-top:1em}
+.release-notes small + p {margin:.25em 0 .6em}
 .pit-actions .liner {overflow:auto;overscroll-behavior:contain}
-.pit-actions[data-page="credits"] button {flex:none;margin-top:auto}
+.pit-actions:is([data-page="credits"],[data-page="updates"]) button {flex:none;margin-top:auto}
 .pit-actions[hidden]{display:none}
 .pit-actions {display:flex;flex-direction:column;gap:.5em}
 .pit-actions button {display:flex;align-items:center;justify-content:space-between;background:#19356a;border:1px solid #496693;padding:0 .85em;height:2.5em;font:italic 800 1.18em var(--display);letter-spacing:.035em;transform:skew(-6deg)}
@@ -873,7 +878,7 @@ body.touch-ui:not(.gamepad) .pit-menu {height:min(max(30em,400px),94dvh)}
 }
 #controls #bind-touch {grid-column:1/-1}
 @media (min-height:521px), (orientation:portrait) {
-  #controls #bind-vibration {grid-column:1/-1}
+  #controls #bind-vibration:not(:has(+ #bind-test-rumble)) {grid-column:1/-1}
 }
 .finish-stats .stat-row {padding:1.2cqw 0;font-size:5.85cqw}
 #course-toggle { -webkit-text-stroke:0; text-shadow:none; letter-spacing:.035em; font:900 .88em/1.15 var(--sans); }
@@ -1129,7 +1134,11 @@ body.touch-ui:not(.gamepad) .pit-menu {height:min(max(30em,400px),94dvh)}
 
 
 /* Shared title and pit audio mixer. */
-.pit-menu.mixing[open]{height:min(36em,96dvh)}
+body.hide-race-hud #hud{display:none!important}
+.pit-menu.mixing[open]{height:min(41em,96dvh)}
+.pit-menu.mixing .pit-actions button[hidden]{display:none}
+.pit-menu.mixing .pit-actions{gap:.3em}
+.pit-menu.mixing .pit-actions button{height:2.24em}
 .pit-actions .mix-row{
   display:grid;grid-template-columns:30% 11% 32% 11% 16%;touch-action:manipulation;
   padding-inline:.65em;text-align:left;align-items:center;
@@ -1151,6 +1160,15 @@ body.touch-ui:not(.gamepad) .pit-menu {height:min(max(30em,400px),94dvh)}
   .pit-menu.mixing :is(header,footer){padding-block:.38em}
   .pit-menu.mixing .pit-body{padding-block:.5em}
   .pit-menu.mixing .pit-actions{gap:.28em}
-  .pit-menu.mixing .pit-actions button{height:clamp(29px,10dvh,44px);min-height:0;margin:0}
+  .pit-menu.mixing .pit-actions button{height:clamp(29px,7.3dvh,44px);min-height:0;margin:0}
+}
+.pit-menu:not(.disconnected) .disconnect-help,.pit-menu.mixing .disconnect-help,
+.pit-menu.disconnected .standard-help{display:none}
+.pit-menu .disconnect-help{color:var(--gold);font-weight:900;text-transform:uppercase}
+.save-warning{
+  position:fixed;z-index:10000;top:22%;left:50%;transform:translateX(-50%);
+  width:max-content;max-width:90vw;padding:.55em 1em;pointer-events:none;text-align:center;
+  background:#031333f5;color:var(--gold);border-left:4px solid currentColor;
+  font:800 clamp(12px,1.8vmin,18px)/1.3 var(--sans);text-transform:none;
 }
 .pit-menu:not(.mixing) .mix-help,.pit-menu.mixing .standard-help{display:none}
