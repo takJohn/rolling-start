@@ -14,6 +14,7 @@
   padding: 0;
   user-select: none;
 }
+html, body { overscroll-behavior: none; }
 html, body, #app {
   height: 100%;
   width: 100%;
@@ -235,7 +236,10 @@ button:focus-visible { outline: 3px solid white; outline-offset: 5px; }
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: min(2.5vmin, 30px) min(3.2vmin, 42px);
+  /* The track fills the screen. Equal side insets keep the timer centred in either orientation. */
+  --hud-side: max(min(3.2vmin, 42px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  --hud-top: max(min(2.5vmin, 30px), env(safe-area-inset-top, 0px));
+  padding: var(--hud-top) var(--hud-side) max(min(2.5vmin, 30px), env(safe-area-inset-bottom, 0px));
   background: linear-gradient(#0011495c, transparent 17%);
   font-variant-numeric: tabular-nums;
   text-align: center;
@@ -529,7 +533,7 @@ button:focus-visible { outline: 3px solid white; outline-offset: 5px; }
   .hud-label { font-size: min(2.1vw, 10px); }
 }
 @media (max-width:520px) and (orientation:portrait) {
-  .hud-laptime-block { position: absolute; grid-area: auto; left: 4vw; top: 16vw; font-size: 4.4vw; }
+  .hud-laptime-block { position: absolute; grid-area: auto; left: 4vw; top: calc(13.5vw + var(--hud-top)); font-size: 4.4vw; }
   .hud-label { font-size: 9px; }
   .hud-time { font-size: 9vw; }
   .hud-pos-block, .hud-lap-block { font-size: 6.5vw; }
@@ -576,7 +580,7 @@ button:focus-visible { outline: 3px solid white; outline-offset: 5px; }
   background: linear-gradient(90deg,transparent,#021333ce 12% 88%,transparent);
 }
 #lap-board {
-  position:absolute; top:14vmin; left:3vmin;
+  position:absolute; top:calc(11.5vmin + var(--hud-top)); left:max(3vmin, env(safe-area-inset-left, 0px));
   font-size:clamp(11px,2.32vmin,24px);
   width:7.35em; padding:.18em;
   background:linear-gradient(105deg,#071a45ea,#02112aae);
@@ -605,7 +609,7 @@ button:focus-visible { outline: 3px solid white; outline-offset: 5px; }
 #lap-results li { height:1.32em; grid-template-columns:2em 1fr 1.8em; }
 .finish-card:has(#lap-results:not(:empty)) { width:min(85vw,61vh,548px); }
 .finish-card:has(#lap-results:not(:empty)) .finish-stats { margin:3cqw 0; }
-@media(max-width:520px) and (orientation:portrait) { #lap-board { top:29vw; } }
+@media(max-width:520px) and (orientation:portrait) { #lap-board { top:calc(26.5vw + var(--hud-top)); } }
 @media(max-height:440px) and (orientation:landscape) {
   #lap-board { font-size:2.98vh; }
 }
