@@ -14,10 +14,19 @@ for(const name of files)copyFileSync('dist/assets/'+name,'../assets/'+name);
 const icon=html.match(/<link rel="icon" href="data:image\/svg\+xml,([^"]+)"\s*\/>/);
 assert(icon, 'Expected the embedded game favicon');
 for(const name of ['favicon.ico','apple-touch-icon.png'])assert(statSync('../'+name).size>0);
+const manifest=JSON.parse(readFileSync('../manifest.webmanifest','utf8'));
+assert.equal(manifest.start_url,'./');
+for(const icon of manifest.icons){
+  const png=readFileSync('../'+icon.src);
+  assert.equal(png.readUInt32BE(0),0x89504e47);
+  assert.equal(png.readUInt32BE(16)+'x'+png.readUInt32BE(20),icon.sizes);
+}
 writeFileSync('../favicon.svg',decodeURIComponent(icon[1])+'\n');
 writeFileSync('../index.html',html.replace(icon[0],[
-  '<link rel="icon" href="./favicon.ico" sizes="16x16 32x32 48x48" />',
-  '<link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg" />',
-  '<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />'
+  '<link rel="icon" href="./favicon.ico?v=rs1" sizes="16x16 32x32 48x48" />',
+  '<link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg?v=rs1" />',
+  '<link rel="manifest" href="./manifest.webmanifest" />',
+  '<meta name="apple-mobile-web-app-title" content="Rolling Start" />',
+  '<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=rs1" />'
 ].join('\n    ')));
 console.log('Pages build ready. Review the root index.html and assets before committing.');

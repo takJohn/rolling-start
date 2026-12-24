@@ -1,0 +1,14 @@
+{
+  "name": "Rolling Start",
+  "short_name": "Rolling Start",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#07163e",
+  "theme_color": "#081e54",
+  "icons": [
+    { "src": "./rs-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./rs-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
