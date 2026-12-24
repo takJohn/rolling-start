@@ -1,11 +1,17 @@
 // Adapted from @creativedrewy's touch wheel and pedals (rolling-start#1).
-let level=0;
-try { level = [0,1,2].includes(Number(localStorage.getItem('rollingstart.touch'))) ? Number(localStorage.getItem('rollingstart.touch')) : 0; } catch {}
+const defaultLevel=1; // Quick
+let level=defaultLevel;
+try {
+  const saved=localStorage.getItem('rollingstart.touch');
+  if(saved==='0'||saved==='1'||saved==='2')level=Number(saved);
+} catch {}
 export function touchLevel(){return level}
-export function cycleTouchLevel(){
-  level=(level+1)%3;
+function setTouchLevel(value:number){
+  level=value;
   try {localStorage.setItem('rollingstart.touch',String(level))} catch {}
 }
+export function cycleTouchLevel(){setTouchLevel((level+1)%3)}
+export function resetTouchLevel(){setTouchLevel(defaultLevel)}
 
 export function steering(origin:number,x:number,width:number,height:number,setting=level){
   // Reserve space for a thumb at the screen edge. Use the same travel in

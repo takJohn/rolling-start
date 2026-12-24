@@ -9,7 +9,7 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "offline": "tsc && vite build --mode offline && node tests/package.mjs",
-    "test": "node tests/race-start.cjs && node tests/championship.cjs && node tests/attack.cjs && node tests/practice.cjs && node tests/lap-tempo.cjs"
+    "test": "node tests/touch-steering.cjs && node tests/race-start.cjs && node tests/championship.cjs && node tests/attack.cjs && node tests/practice.cjs && node tests/lap-tempo.cjs"
   },
   "dependencies": {
     "three": "^0.170.0"

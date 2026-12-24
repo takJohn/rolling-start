@@ -2,7 +2,7 @@ import {startScroll,stopScroll} from './menuRepeat';
 import { setButton } from './buttons';
 import { layout, keyActions, type KeyAction, keyLabel, useLayout, bindKey, resetKeyboard } from './keyboard';
 import { RacePad, PadSetup, steps, type PadPrompts } from './pad';
-import { touchLevel, cycleTouchLevel } from './touch';
+import { touchLevel, cycleTouchLevel, resetTouchLevel } from './touch';
 
 function controller(keys: PadPrompts) {
   const xbox = keys.family === 'xbox';
@@ -62,7 +62,7 @@ export class Controls {
       this.cancel();
       if(this.tab===0)resetKeyboard();
       else if(this.tab===1)this.pad.reset();
-      else while(touchLevel())cycleTouchLevel();
+      else resetTouchLevel();
       this.update();
       this.message.textContent=tabs[this.tab]+' defaults restored.';
     };
