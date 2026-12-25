@@ -1,3 +1,4 @@
+import {Wheel} from './wheel';
 import {startScroll,stopScroll} from './menuRepeat';
 import {EndCredits} from './endCredits';
 import {Attract} from './attract';
@@ -162,10 +163,11 @@ class RollingStartGame {
 
   private readonly haptics = new RaceHaptics();
   private readonly pad = new RacePad();
+  private readonly wheel = new Wheel();
   private readonly controls = new Controls(this.pad,()=>{
     this.refreshKeyboard();
     this.refreshPad();
-  },kind=>this.audio.menuChime(kind),()=>this.haptics.test());
+  },kind=>this.audio.menuChime(kind),()=>this.haptics.test(),this.wheel);
   private showControls(){
     if(!this.pause.open)this.audio.menuChime('select');
     this.keys.clear();
@@ -383,6 +385,7 @@ class RollingStartGame {
     this.track.salute?.(true);
     this.track.roadside?.reset();
     this.haptics.stop();
+    this.wheel.stop();
     this.bump.setScalar(0);
     this.bumpVelocity.setScalar(0);
     this.flightView = this.flightSide = this.incidentView = 0;
@@ -530,6 +533,7 @@ class RollingStartGame {
     this.selectedGear = undefined;
     this.brakeTap = this.shiftUpQueued = this.shiftDownQueued = false;
     this.haptics.stop();
+    this.wheel.stop();
     this.audio.setPaused(true);
     this.touch.clear();
     this.pause.show(false,!!this.cup.active,disconnected);
@@ -763,6 +767,7 @@ class RollingStartGame {
 
   private finishRace(timedOut: boolean): void {
     this.haptics.stop();
+    this.wheel.stop();
     this.completedRace = !timedOut;
     this.phase = timedOut ? 'finished' : 'runout';
     this.selectedGear = undefined;
@@ -1094,7 +1099,9 @@ class RollingStartGame {
     const focused=!document.hidden && document.hasFocus();
     const ready=focused && !this.rearmPad;
     this.rearmPad=!focused;
-    const activePad = pad.poll(pads,ready);
+    const inputs=this.wheel.poll(pads,ready);
+
+    const activePad = pad.poll(inputs,ready,this.wheel.open);
     this.haptics.connect(ready && pad.vibration ? activePad : undefined);
     if (previous !== pad.connected || previousLabels !== pad.labels) {
       this.refreshPad();
@@ -1553,6 +1560,7 @@ class RollingStartGame {
     requestAnimationFrame(this.loop);
 
     this.pollController();
+    if(this.wheel.armed && (this.phase!=='racing'||this.pause.open||this.controls.open))this.wheel.stop();
     if(this.scores.open)this.scores.repeatLetter(performance.now());
     this.touch.sync(this.phase, this.pause.open || this.pad.connected, this.transmission==='MT', this.practice||this.attack);
     const elapsed = Math.max(0, Math.min(.1, (now-this.lastFrameTime)/1000));
@@ -1882,6 +1890,12 @@ class RollingStartGame {
         this.playerVisual.damage.contact(wallSide*this.player.direction,0,physEvents.wallHitIntensity,corner);
       }
       const perfectShift = physEvents.perfectShift && hitIntensity <= .1;
+      if(this.wheel.armed){
+        const car=this.player;
+        this.wheel.drive(this.pad.steer,car.crash.flying?0:car.speed,Math.max(car.frontScrub,car.rearSlip),
+          Math.abs(car.lateral)>this.track.halfWidthAt(car.s),
+          hitIntensity*(physEvents.wallHitIntensity?-wallSide:Math.sign(sideHit)));
+      }
       this.haptics.update(dt, this.player, hitIntensity, perfectShift);
       if (perfectShift) {
         this.audio.playPerfectShift(this.player.gear);

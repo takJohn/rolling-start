@@ -1,0 +1,64 @@
+#controls.wheel-tab{width:min(96vw,930px);height:min(740px,96dvh);grid-template-rows:auto auto minmax(0,1fr)}
+#controls.wheel-tab > :is(.controls-content,footer){display:none}
+#controls #wheel-settings{min-height:0;text-align:left;color-scheme:dark;font:600 15px/1.4 var(--sans)}
+#controls #wheel-settings:not([hidden]){display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#controls #wheel-settings p{padding:0}
+#wheel-settings :is(footer,.wdevice,nav){display:flex;align-items:center;justify-content:space-between;gap:.6em;padding:.8em 1.3em}
+#wheel-settings small,#wsignal{color:var(--ice);font-size:.8em;letter-spacing:.13em;text-transform:uppercase}
+#wheel-settings :is(h2,h3){font:italic 900 2em/1.15 var(--display);text-transform:uppercase;letter-spacing:.025em}
+#wheel-settings h3{font-size:1.34em;margin:.6em 0}
+#wheel-settings button,#wdevice{background:#133465;border:1px solid #44669e;border-radius:4px;font:800 .92em/1.25 var(--sans);padding:.75em 1em}
+#wheel-settings button:hover{background:#265699}
+#wheel-settings :focus-visible{outline:2px solid white;outline-offset:-2px}
+#wheel-settings .wprimary,#wheel-settings #wdone{background:var(--gold);color:var(--ink)}
+#wheel-settings .wprimary:hover,#wheel-settings #wdone:hover{background:#fff493}
+#wheel-settings .wdevice{background:#061531}
+#wdevice{min-width:0;flex:1;text-overflow:ellipsis;color:white}
+#wsignal{white-space:nowrap;margin-left:.6em}
+.wgrid{display:grid;grid-template-columns:32% minmax(0,1fr);min-height:0}
+#wheel-settings aside{padding:1em 1.4em;overflow:auto;background:radial-gradient(ellipse at 50% 32%,#245598,#0b2045 67%);border-right:1px solid #45669a}
+#wheel-settings aside svg{display:block;width:100%;height:46%;min-height:90px}
+#wheel-settings output,.wgauge,#wraw{font-variant-numeric:tabular-nums}
+#wheel-settings output{float:right;color:var(--ice)}
+.wgauge{margin:.8em 0}
+.wgauge>div{background:#041433;height:10px;margin-top:.35em;position:relative}
+.wgauge i{position:absolute;height:100%;background:#6ae8ff}
+.wgauge:first-of-type>div:after{content:'';position:absolute;left:50%;height:100%;border-left:1px solid white}
+.wgauge:nth-of-type(2) i{background:#44edb1}
+.wgauge:nth-of-type(3) i{background:#ff5568}
+#wraw{font:12px/1.6 monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+#wheel-settings main{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}
+#wheel-settings nav{padding:.8em .95em 0;gap:.25em}
+#wheel-settings nav button{flex:auto;padding:.8em .35em;border:0;border-bottom:3px solid #3b5c96;border-radius:0}
+#wheel-settings .wpreset[aria-pressed=true],#wheel-settings nav button[aria-pressed=true]{color:var(--gold);border-color:var(--gold);background:#234785}
+#wbody{padding:.6em 1.4em 1.4em;overflow:auto;overscroll-behavior:contain}
+#wheel-settings p,#wstatus{color:#c4dafa}
+#wbody p{margin:.55em 0 1em;line-height:1.5}
+#wbody button{margin:.25em .45em .25em 0}
+#wbody .wbind{display:flex;width:100%;justify-content:space-between;text-transform:none}
+#wbody .wbind b{font-variant-numeric:tabular-nums}
+#wbody label{display:block;padding:.6em 0}
+#wbody input,#wbody progress{display:block;width:100%;accent-color:var(--gold);margin-top:.55em}
+#wbody progress{height:.65em;margin-bottom:1.4em}
+.wcurve{display:block;width:100%;height:106px;background:repeating-linear-gradient(#31517c50 0 1px,transparent 1px 25%),repeating-linear-gradient(90deg,#31517c50 0 1px,transparent 1px 10%),#041631}
+#wheel-settings footer{background:#06132f;border-top:1px solid #345787;min-height:4em;font-size:.93em}
+#woff{flex:none}
+@media(max-height:550px),(max-width:680px){
+  #controls #wheel-settings{font-size:13px}
+  #wheel-settings :is(footer,.wdevice,nav){padding:.45em .7em}
+  #wheel-settings .wdevice small{display:none}
+  #wheel-settings :is(button,select),#wheel-settings nav button{padding:.55em .4em}
+  #wheel-settings footer{min-height:2.8em}
+  #wheel-settings aside,#wbody{padding:.5em .8em}
+}
+@media(max-width:580px){
+  .wgrid{grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr)}
+  #wheel-settings aside{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6em}
+  #wheel-settings aside svg{display:none}
+  .wgauge{margin:0;font-size:.88em}
+  .wgauge output{float:none!important;display:block}
+  #wraw{grid-column:1/-1;max-height:3.2em;overflow:auto}
+  #wsignal{letter-spacing:0}
+}
+#controls #wheel-settings button{letter-spacing:normal}
+#controls #wheel-settings #wdone{background:var(--gold);color:var(--ink)}

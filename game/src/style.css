@@ -1,3 +1,4 @@
+@import "./wheel.css";
 @import "./keycaps.css";
 @import "./touch.css";
 @import "./instruments.css";
@@ -933,16 +934,16 @@ body.touch-ui:not(.gamepad) .pit-menu {height:min(max(30em,400px),94dvh)}
 }
 #controls .controls-content {overflow:auto;overscroll-behavior:contain}
 #controls::backdrop {background:#020b29ba}
-#controls header,#controls footer,#controls nav,#controls .presets{display:flex;align-items:center;gap:.5em}
-#controls header,#controls footer{justify-content:space-between;padding:.8em 1.3em;background:repeating-linear-gradient(115deg,#163979 0 12px,#12326c 12px 24px)}
+#controls header,#controls > footer,#controls > nav,#controls .presets{display:flex;align-items:center;gap:.5em}
+#controls header,#controls > footer{justify-content:space-between;padding:.8em 1.3em;background:repeating-linear-gradient(115deg,#163979 0 12px,#12326c 12px 24px)}
 #controls h2{font:italic 900 2em/1 var(--display);text-transform:uppercase;text-shadow:0 3px #061633}
-#controls nav {padding:.8em 1em 0}
-#controls nav button{flex:1;padding:.65em .15em;border:0;border-bottom:3px solid #5477ac;background:#0b214d}
-#controls nav button {
+#controls > nav {padding:.8em 1em 0}
+#controls > nav button{flex:1;padding:.65em .15em;border:0;border-bottom:3px solid #5477ac;background:#0b214d}
+#controls > nav button {
   min-height:3em; font:italic 900 1.24em/1.1 var(--display);
   letter-spacing:.045em; border-bottom-width:4px;
 }
-#controls nav kbd[hidden] {display:none}
+#controls > nav kbd[hidden] {display:none}
 #controls button[aria-pressed=true]{color:var(--gold);border-color:var(--gold);background:#1b438c}
 #controls section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45em;padding:1em}
 #controls .presets {
@@ -965,10 +966,10 @@ body.touch-ui:not(.gamepad) .pit-menu {height:min(max(30em,400px),94dvh)}
 #controls button:disabled{opacity:.5}
 #controls button:hover,#controls button:focus-visible,#pad-config:hover{background:#2156ac}
 #controls button:focus-visible{outline:2px solid white;outline-offset:0}
-#controls button.listening,#controls footer button:last-child{background:var(--gold);color:var(--ink)}
-#controls footer button:last-child{min-width:7em}
-@media(max-width:480px){#controls section{padding:.65em;gap:.35em}#controls section>button{padding:.45em}#controls nav{padding:.65em}#controls label{font-size:.95em}}
-@media(max-height:520px) and (orientation:landscape){#controls section{grid-template-columns:repeat(3,minmax(0,1fr));padding:.5em}#controls header,#controls footer{padding:.4em .7em}#controls h2{font-size:1.4em}#controls section>button{padding:.3em}#controls p{padding-bottom:.4em}}
+#controls button.listening,#controls > footer button:last-child{background:var(--gold);color:var(--ink)}
+#controls > footer button:last-child{min-width:7em}
+@media(max-width:480px){#controls section{padding:.65em;gap:.35em}#controls section>button{padding:.45em}#controls > nav{padding:.65em}#controls label{font-size:.95em}}
+@media(max-height:520px) and (orientation:landscape){#controls section{grid-template-columns:repeat(3,minmax(0,1fr));padding:.5em}#controls header,#controls > footer{padding:.4em .7em}#controls h2{font-size:1.4em}#controls section>button{padding:.3em}#controls p{padding-bottom:.4em}}
 
 /* Controller legends stay upright on the angled menu panels. */
 #pad-config kbd[data-shape] {transform:skewX(7deg);margin:-.24em 0}
@@ -978,14 +979,15 @@ body.touch-ui:not(.gamepad) .pit-menu {height:min(max(30em,400px),94dvh)}
 #controls kbd[data-shape] {font-size:1.05em}
 
 @media(max-width:540px){
-  #controls nav {gap:.28em;padding:.6em .45em 0}
-  #controls nav button {font-size:clamp(13px,3.9vw,17px);letter-spacing:.015em;min-height:44px}
-  #controls nav button:nth-of-type(2){flex:1.28}
-  #controls nav button:last-of-type {flex:.72}
-  #controls nav kbd[data-shape] {font-size:.88em}
+  #controls > nav {gap:.28em;padding:.6em .45em 0}
+  #controls > nav button {font-size:clamp(11px,3.35vw,17px);letter-spacing:.015em;min-height:44px}
+  #controls > nav button:nth-of-type(2){flex:1.28}
+  #controls > nav button:nth-of-type(n+3) {flex:.72}
+  #controls > nav kbd {display:none}
+  #controls > nav kbd[data-shape] {font-size:.88em}
 }
 @media(max-height:520px) and (orientation:landscape){
-  #controls nav button {min-height:38px;padding:.4em}
+  #controls > nav button {min-height:38px;padding:.4em .15em}
 }
 @media(max-width:375px){
   #controls label output {display:block;float:none;color:var(--ice)}

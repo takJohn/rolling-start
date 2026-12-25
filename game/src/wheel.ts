@@ -1,0 +1,322 @@
+import {actions,capture,defaults,identity,mapped,read,response,sample,valid,type Profile,type Tune} from './wheelInput';
+import {Force,chooseBase,hid} from './wheelForce';
+
+const steps=['Centre the wheel and release both pedals','Hold the wheel at full left lock','Hold the wheel at full right lock','Centre the wheel and fully press the accelerator','Release the accelerator and fully press the brake'];
+const names=['Steering','Accelerator','Brake'];
+const tuning:[keyof Tune,string,number,number][]=[
+  ['dead','Centre dead zone',0,20],['lock','Full lock at',40,100],['curve','Sensitivity',50,150],
+  ['gasDead','Accelerator dead zone',0,20],['gasMax','Full throttle at',40,100],
+  ['brakeDead','Brake dead zone',0,20],['brakeMax','Full braking at',40,100],
+  ['strength','Maximum force',0,8],['texture','Kerbs & impacts',0,100]
+];
+const presets=[['Precise',80,100],['Linear',100,100],['Arcade',115,70]] as const;
+const key='rolling-start.wheel.';
+const wheelID=/wheel|driving force|ffboard|g(25|27|29|920|923)|thrustmaster|fanatec|moza|simagic|t150|t300/i;
+const label=(p:Gamepad)=>p.id||'Device '+(p.index+1);
+const percent=(v:number)=>Math.round(v*100)+'%';
+const markup=`
+<div class="wdevice"><small>Experimental</small><select aria-label="Input device" id="wdevice"></select><strong id="wsignal"></strong></div>
+<div class="wgrid"><aside>
+<svg viewBox="-112 -110 224 211" aria-label="Steering preview">
+ <path d="M-99 12 A100 100 0 1 1 99 12" fill="none" stroke="#4571ac" stroke-width="6" stroke-dasharray="2 7"/>
+ <g id="wrim"><circle r="77" fill="none" stroke="#638aba" stroke-width="21"/><circle r="77" fill="none" stroke="#122b50" stroke-width="17"/>
+ <path d="M-74 -9L-20 -2L0 15L20 -2L74 -9L72 9L20 23L8 74H-8L-20 23L-72 9Z" fill="#8ca9cf"/>
+ <circle r="28" fill="#102750" stroke="#bfd6ef" stroke-width="3"/><path d="M-8 -88H8V-66H-8Z" fill="#ffdf14"/>
+ <path d="M-14 8L-5 -8H5L-4 8ZM0 8L9 -8H18L9 8Z" fill="#ffdf14"/></g>
+</svg>
+${names.map(n=>'<div class="wgauge">'+n+'<output>0%</output><div><i></i></div></div>').join('')}
+<p id="wraw"></p></aside>
+<main><nav>${['Setup','Response','Buttons','Force'].map(n=>'<button>'+n+'</button>').join('')}</nav>
+<div id="wbody"></div></main></div>
+<footer><span id="wstatus" role="status"></span><button id="woff">Disable wheel</button><button id="wdone">Done</button></footer>`;
+
+export class Wheel {
+  readonly panel=document.createElement('div');
+  private consumed=false;
+  private el=<T extends HTMLElement=HTMLElement>(id:string)=>this.panel.querySelector<T>('#w'+id)!;
+  private get body(){return this.el('body')}
+  private get selector(){return this.el<HTMLSelectElement>('device')}
+  private devices:Gamepad[]=[];
+  private refresh=true;
+  private selected?:Gamepad;
+  private enabled='';
+  private config?:Profile;
+  private tab=0;
+  private rest?:number[];
+  private ranges:Profile['left'][]=[];
+  private binding=-1;
+  private released=false;
+  private generation=0;
+  private pairing=false;
+  private tested=false;
+  private message='';
+  private temporary=false;
+  private memory=new Map<string,Profile>();
+  private force?:Force;
+  get open(){return !this.panel.hidden}
+  get capturing(){return this.open&&(this.consumed||this.binding>=0||!!this.rest)}
+  show(visible:boolean){
+    if(this.open===visible)return;
+    this.panel.hidden=!visible;
+    if(visible){this.tab=0;this.render();return}
+    this.cancel();
+    if(!this.force?.direction)this.disconnect();
+    if(this.selected&&!this.active){this.refresh=true;this.selected=undefined}
+  }
+  get active(){return !!this.config&&!!this.selected&&this.enabled===identity(this.selected)}
+  constructor(){
+    const d=this.panel;
+    d.id='wheel-settings';
+    d.setAttribute('aria-label','Experimental wheel setup');
+    d.innerHTML=markup;
+    d.hidden=true;
+    try{this.enabled=localStorage.getItem(key+'active')??''}catch{}
+    this.selector.onchange=()=>{
+      this.disable();
+      this.select(this.devices.find(p=>p.index===+this.selector.value));
+    };
+    this.el('off').onclick=()=>this.disable();
+    d.querySelectorAll('nav button').forEach((b,i)=>b.addEventListener('click',()=>{
+      if(this.tab===3&&!this.force?.direction)this.disconnect();
+      this.cancel();this.tab=i;this.render();
+    }));
+    window.addEventListener('keydown',e=>{if(e.code==='F8')this.disconnect()});
+    window.addEventListener('blur',()=>{if(!this.pairing)this.disconnect()});
+    window.addEventListener('pagehide',()=>this.disconnect());
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)this.disconnect()});
+    window.addEventListener('gamepaddisconnected',e=>{
+      if(e.gamepad.index===this.selected?.index)this.disconnect();
+    });
+    hid()?.addEventListener('disconnect',e=>{
+      if(this.force&&(e as Event & {device:unknown}).device===this.force.base)this.disconnect('Base disconnected.');
+    });
+  }
+  private cancel(){this.rest=undefined;this.ranges=[];this.binding=-1}
+  private save(){
+    try{
+      if(this.selected&&this.config){
+        this.memory.set(identity(this.selected),this.config);
+        localStorage.setItem(key+identity(this.selected),JSON.stringify(this.config));
+      }
+      localStorage.setItem(key+'active',this.enabled);
+    }catch{this.temporary=true}
+  }
+  private disable(){
+    this.enabled='';this.cancel();this.disconnect();this.save();this.render();
+  }
+  private select(p?:Gamepad){
+    this.cancel();this.disconnect();this.selected=p;this.config=undefined;this.tab=0;
+    if(p){
+      this.selector.value=String(p.index);
+      try{
+        const profile=this.memory.get(identity(p))??JSON.parse(localStorage.getItem(key+identity(p))??'null');
+        if(profile&&valid(p,profile))this.config=profile;
+      }catch{}
+    }
+    if(this.open)this.render();
+  }
+  poll(pads:(Gamepad|null)[],ready:boolean){
+    const devices=pads.filter((p):p is Gamepad=>!!p?.connected&&!!p.axes.length);
+    if(this.refresh||devices.length!==this.devices.length||devices.some((p,i)=>{
+      const prev=this.devices[i];
+      return p.index!==prev.index||p.id!==prev.id||p.mapping!==prev.mapping||
+        p.axes.length!==prev.axes.length||p.buttons.length!==prev.buttons.length;
+    })){
+      this.refresh=false;
+      this.selector.replaceChildren(...devices.map(p=>new Option(label(p),String(p.index))));
+      if(!devices.length)this.selector.add(new Option('Connect a wheel and press a button',''));
+      const choice=devices.find(p=>identity(p)===this.enabled)??devices.find(p=>wheelID.test(p.id))??devices[0];
+      if(!this.selected||!devices.some(p=>this.selected!.index===p.index&&identity(this.selected!)===identity(p))||
+        (!this.open&&!this.active&&choice!==this.selected))this.select(choice);
+      else this.selector.value=String(this.selected.index);
+    }
+    this.devices=devices;
+    if(this.selected)this.selected=devices.find(p=>p.index===this.selected!.index);
+    const p=this.selected;
+    this.consumed=this.binding>=0;
+    if(this.open){
+      if(p&&ready&&this.binding>=0&&this.config){
+        const i=p.buttons.findIndex(b=>b.pressed);
+        if(i<0)this.released=true;
+        else if(this.released){
+          const buttons=this.config.buttons;
+          const old=buttons.indexOf(i);
+          if(old>=0)buttons[old]=buttons[this.binding];
+          buttons[this.binding]=i;this.binding=-1;this.save();this.render();
+        }
+      }
+      this.preview();
+    }
+    if(!ready)this.stop();
+    if(this.active&&p)return [mapped(p,this.config!)];
+    return pads;
+  }
+  private preview(){
+    const p=this.selected;
+    const v=p&&this.config?read(p,this.config):undefined;
+    this.el('rim').setAttribute('transform','rotate('+((v?.raw??0)*140)+')');
+    const values=[v?.steer??0,v?.gas??0,v?.brake??0];
+    this.panel.querySelectorAll<HTMLElement>('.wgauge').forEach((g,i)=>{
+      const x=values[i];
+      g.querySelector('output')!.textContent=percent(x);
+      const bar=g.querySelector('i')!;
+      bar.style.width=percent(i?x:Math.abs(x)/2);
+      bar.style.left=percent(i?0:.5+Math.min(0,x)/2);
+    });
+    const raw=p?[...Array.from(p.axes,(a,i)=>'A'+i+' '+a.toFixed(2)),
+      ...p.buttons.flatMap((b,i)=>b.pressed?['B'+(i+1)]:[])].join('   '):'';
+    if(this.el('raw').textContent!==raw)this.el('raw').textContent=raw;
+    const dot=this.body.querySelector('circle');
+    if(dot&&v){dot.setAttribute('cx',String(Math.abs(v.raw)*200));dot.setAttribute('cy',String(80-Math.abs(v.steer)*80))}
+  }
+  private button(name:string,fn:()=>void,primary=false){
+    const b=document.createElement('button');b.textContent=name;b.onclick=fn;
+    if(primary)b.className='wprimary';
+    this.body.append(b);return b;
+  }
+  private note(text:string){this.el('status').textContent=text}
+  private calibrate(){
+    const p=this.selected!;
+    if(!this.rest){
+      if(p.buttons.some(b=>b.pressed)){this.note('Release all wheel buttons and pedals first.');return}
+      this.rest=sample(p);this.render();return;
+    }
+    const r=capture(p,this.rest,this.ranges);
+    if(!r){this.note('No matching movement. Hold the requested control and try again.');return}
+    this.ranges.push(r);
+    if(this.ranges.length===4){
+      const [left,right,gas,brake]=this.ranges;
+      const profile={left,right,gas,brake,buttons:this.config?.buttons??actions.map(()=>-1),tune:this.config?.tune??{...defaults}};
+      if(!valid(p,profile)){this.cancel();this.render();this.note('Invalid range. Please recalibrate.');return}
+      this.config=profile;this.enabled=identity(p);this.save();this.cancel();this.tab=0;
+    }
+    this.render();
+  }
+  private sliders(from:number,to:number){
+    const tune=this.config!.tune;
+    for(const [id,name,min,max] of tuning.slice(from,to)){
+      const l=document.createElement('label');
+      l.innerHTML=name+'<output></output><input type="range" min="'+min+'" max="'+max+'">';
+      const input=l.querySelector('input')!;
+      input.value=String(tune[id]);
+      const update=()=>{
+        l.querySelector('output')!.textContent=input.value+'%';
+        this.body.querySelectorAll('.wpreset').forEach((b,i)=>{
+          b.setAttribute('aria-pressed',String(tune.curve===presets[i][1]&&tune.lock===presets[i][2]));
+        });
+        const line=this.body.querySelector('polyline');
+        if(line)line.setAttribute('points',Array.from({length:101},(_,i)=>[2*i,80-80*response(i/100,tune)].join(',')).join(' '));
+      };
+      input.oninput=()=>{tune[id]=+input.value;update();this.save()};
+      this.body.append(l);update();
+    }
+  }
+  private render(){
+    const p=this.selected,c=this.config;
+    this.el('signal').textContent=this.active?(this.armed?'● Force on':'● Active'):p?'Detected':'Offline';
+    this.el('off').hidden=!this.active;
+    this.panel.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===this.tab)));
+    this.body.replaceChildren();this.body.scrollTop=0;
+    this.note(this.temporary?'Settings are temporary.':this.active?(this.armed?'Feedback on. Press F8 to disconnect.':'Wheel settings saved in this browser.'):'Use the keyboard or mouse to set up your wheel.');
+    if(!p){
+      this.body.innerHTML='<h3>Connect your wheel</h3><p>Plug in the wheel, then press a button on it. If it doesn’t appear, check your system’s controller settings and try opening the game in its own browser tab.</p>';
+      return;
+    }
+    if(!this.tab||!c){
+      if(this.tab&&!c)this.note('Calibrate in Setup to unlock the other settings.');
+      if(this.rest){
+        const n=this.ranges.length+1;
+        this.body.innerHTML='<small>CALIBRATION　'+(n+1)+' / 5</small><progress max="5" value="'+(n+1)+'"></progress><h3>'+steps[n]+'</h3><p>Keep it there while you capture the position.</p>';
+        this.button('Capture position',()=>this.calibrate(),true).focus();
+        this.button('Cancel',()=>{this.cancel();this.render()});
+      }else{
+        this.body.innerHTML='<h3>'+(c?'Check your inputs':'Calibrate your wheel')+'</h3><p>'+(c?'Check that the wheel centres at 0% and both pedals reach 100%. Adjust travel under Response and assign your paddles under Buttons.':'Centre the wheel and release both pedals, then capture each position in turn. Use one device for the wheel and both pedals.')+'</p>';
+        if(c&&!this.active)this.button('Use saved setup',()=>{this.enabled=identity(p);this.save();this.render()},true);
+        this.button(c?'Recalibrate':'Capture centre · 1 / 5',()=>{this.disconnect();this.calibrate()},!c);
+        if(c)this.button('Tune response',()=>{this.tab=1;this.render()},this.active);
+      }
+    }else if(this.tab===1){
+      this.body.innerHTML='<h3>Steering response</h3><svg class="wcurve" preserveAspectRatio="none" viewBox="-4 -4 208 88" aria-label="Steering input versus output"><path d="M0 80L200 0" stroke="#7894b9" stroke-dasharray="4 4"/><polyline fill="none" stroke="#72e8ff" stroke-width="2" vector-effect="non-scaling-stroke"/><circle r="3" fill="#ffdf14"/></svg><p>Higher sensitivity turns in faster. Lower full lock to use less wheel travel.</p>';
+      for(const [name,curve,lock] of presets){
+        const b=this.button(name,()=>{
+          Object.assign(c.tune,{curve,lock});this.save();this.render();
+        });
+        b.classList.add('wpreset');
+      }
+      this.sliders(0,3);
+      this.body.insertAdjacentHTML('beforeend','<h3>Pedal travel</h3>');
+      this.sliders(3,7);
+      this.button('Reset response',()=>{Object.assign(c.tune,defaults,{strength:c.tune.strength,texture:c.tune.texture});this.save();this.render()});
+    }else if(this.tab===2){
+      this.body.innerHTML='<h3>Wheel buttons</h3><p>Select an action, then press a wheel button. Existing assignments swap.</p>';
+      actions.forEach((a,i)=>{
+        const b=this.button(a,()=>{this.binding=this.binding===i?-1:i;this.released=false;this.render()},this.binding===i);
+        b.classList.add('wbind');
+        b.append(Object.assign(document.createElement('b'),{textContent:this.binding===i?'Listening…':c.buttons[i]<0?'—':'B'+(c.buttons[i]+1)}));
+      });
+      this.button('Clear buttons',()=>{c.buttons.fill(-1);this.cancel();this.save();this.render()});
+    }else this.forcePanel(p);
+  }
+  private forcePanel(p:Gamepad){
+    const f=this.force;
+    this.body.innerHTML='<h3>Force feedback · '+(f?.direction?'On':'Off')+'</h3><p>Experimental · Single-axis OpenFFBoard only. Secure the wheel, set a low hardware torque limit and close other driving apps. Keep the emergency stop within reach.</p>';
+    if(this.message)this.note(this.message);
+    if(!this.active)this.note('Activate your wheel in Setup first.');
+    else if(!hid())this.note('WebHID unavailable. Try Chrome or Edge in a secure top-level tab.');
+    else if(!/ffboard|1209.*ffb0/i.test(p.id))this.note('Input only. This device is not recognised as OpenFFBoard.');
+    else if(this.pairing)this.note('Connecting…');
+    else if(!f)this.button('Connect OpenFFBoard',()=>void this.pair(),true);
+    else {
+      if(!f.direction){
+        this.body.insertAdjacentHTML('beforeend','<p>Hold the centred wheel. Test sends one brief 1.5% pulse. Only confirm if you clearly feel the direction.</p>');
+        this.button('Test direction',async()=>{
+          this.tested=false;this.render();
+          const ok=await f.test();
+          if(this.force===f){this.tested=ok;this.render()}
+        },true);
+        if(this.tested){
+          for(const side of [-1,1])this.button(side<0?'Pulled left':'Pulled right',()=>{
+            f.direction=side;this.render();
+          });
+        }
+      }
+      this.button('Disconnect',()=>this.disconnect());
+    }
+    if(this.active&&hid()&&/ffboard|1209.*ffb0/i.test(p.id))this.sliders(7,9);
+    this.body.insertAdjacentHTML('beforeend','<p>Force is capped at 8%. F8, loss of focus or unplugging disarms feedback. Reconnect to enable it again.</p>');
+  }
+  private async pair(){
+    const token=++this.generation;
+    this.pairing=true;this.message='';this.render();
+    let f:Force|undefined;
+    try{
+      const base=await chooseBase();
+      if(token!==this.generation||!this.open||this.tab!==3||document.hidden)return;
+      f=new Force(base,()=>this.disconnect('Feedback stopped. Check the USB connection.'));
+      await f.init();
+      if(token!==this.generation||!this.open||this.tab!==3||document.hidden||!document.hasFocus()){
+        await f.close();return;
+      }
+      this.force=f;
+    }catch{
+      if(f)await f.close();
+      if(token===this.generation)this.message='Could not connect. Check permissions and the base firmware.';
+    }finally{
+      if(token===this.generation){this.pairing=false;if(this.open)this.render()}
+    }
+  }
+  private disconnect(reason=''){
+    this.generation++;this.pairing=false;this.tested=false;this.message=reason;
+    const f=this.force;this.force=undefined;
+    if(f)void f.close();
+    if(this.open&&this.tab===3)this.render();
+    else if(this.open&&this.active)this.el('signal').textContent='● Active';
+  }
+  stop(){this.force?.stop()}
+  drive(steer:number,speed:number,slip:number,kerb:boolean,hit:number){
+    if(!this.force?.direction||!this.active||this.open||document.hidden||!document.hasFocus())return;
+    const {strength,texture}=this.config!.tune;
+    this.force.drive(performance.now(),steer,speed,slip,kerb,hit,strength,texture);
+  }
+  get armed(){return !!this.force?.direction}
+}

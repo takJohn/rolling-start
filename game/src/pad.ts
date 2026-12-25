@@ -169,6 +169,7 @@ export class RacePad {
   tabAvailable(side:4|5){
     return this.order[0]!==side && this.order[1]!==side && this.order[8]!==side;
   }
+  get wheel(){return this.deviceId==='Rolling Start wheel'}
   get shoulderLabels(){return promptsFor(this.deviceId)}
   private previous = 0;
   private edges = 0;
@@ -177,7 +178,7 @@ export class RacePad {
   held(button: number) { return Boolean(this.previous & (1 << button)); }
   pressed(button: number) { return Boolean(this.edges & (1 << button)); }
 
-  poll(pads: (Gamepad | null)[], focused=true) {
+  poll(pads: (Gamepad | null)[], focused=true, wheelPreview=false) {
     const pad = pads.find(p => p?.connected && p.mapping === 'standard' && p.index === this.index)
       ?? pads.find(p => p?.connected && p.mapping === 'standard')
       ?? pads.find(p => raw(p) && this.fallback && p.index === this.index && p.id === this.deviceId)
@@ -196,7 +197,11 @@ export class RacePad {
       if (pad) {
         this.storageKey = JSON.stringify([fallback?'rolling-start-pad-v1':'rolling-start-standard-v1',id,pad.axes.length,pad.buttons.length]);
         if(fallback)this.bindings = readBindings(this.storageKey,pad);
-        this.load();
+        if(this.wheel){
+          this.order=steps.map((_,i)=>i);
+          this.labels={...prompts.generic,gas:'Gas',brake:'Brake',down:'Shift down',up:'Shift up',confirm:'Select',back:'Back',pause:'Pause'};
+          this.vibration=false;
+        }else this.load();
       } else this.labels = prompts.generic;
     }
     this.tabDirection = 0;
@@ -236,17 +241,21 @@ export class RacePad {
     const travel=Math.min(1,Math.max(0,(Math.abs(axis)-dead)/(1-dead)));
     const x=Math.pow(travel,100/this.sensitivity);
     const direction = Number(!!(down & (1<<15))) - Number(!!(down & (1<<14)));
-    this.steer = direction || Math.sign(axis) * x * (.65 + .35 * x);
-    if (axis < -.6) down |= 1<<14;
-    if (axis > .6) down |= 1<<15;
-    if ((pad.axes[1] ?? 0) < -.6) down |= 1<<12;
-    if ((pad.axes[1] ?? 0) > .6) down |= 1<<13;
+    this.steer = this.wheel ? axis : direction || Math.sign(axis) * x * (.65 + .35 * x);
+    // Turning the rim or pressing a pedal during setup must not change tabs.
+    if(!wheelPreview){
+      if (axis < -.6) down |= 1<<14;
+      if (axis > .6) down |= 1<<15;
+      if ((pad.axes[1] ?? 0) < -.6) down |= 1<<12;
+      if ((pad.axes[1] ?? 0) > .6) down |= 1<<13;
+    }
     this.edges = down & ~this.previous;
     this.previous = down;
     if (!focused) {
       this.tabDirection=this.edges=this.steer=this.gas=this.brake=0;
       return pad;
     }
+    if(this.wheel)return pad;
     const pedal = (v:number) => Math.max(0, (v - .025) / .975);
     this.gas = pedal(this.gas);
     this.brake = pedal(this.brake);

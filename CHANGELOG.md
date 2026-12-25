@@ -1,5 +1,10 @@
 # Rolling Start changelog
 
+## v1.0.5 — 25 December 2026
+
+- Added an experimental Wheel tab in Controls. Calibrate steering and pedals, assign paddles and buttons, and tune response using live gauges. Profiles save per device in the browser.
+- Added optional WebHID force feedback for single-axis OpenFFBoard bases. Feedback is off by default and requires a direction check. Hardware compatibility remains unverified.
+
 ## v1.0.4 — 25 December 2026
 
 - Hard side-on wall hits cost more speed on impact. Acceleration now starts at 60% of normal after the hardest hits and recovers fully in a quarter of a second once clear of the wall.

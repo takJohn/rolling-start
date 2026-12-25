@@ -1,7 +1,7 @@
 {
   "name": "rolling-start",
   "private": true,
-  "version": "1.0.4",
+  "version": "1.0.5",
   "type": "module",
   "scripts": {
     "pages": "npm run build && node tests/pages.mjs",
@@ -9,7 +9,7 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "offline": "tsc && vite build --mode offline && node tests/package.mjs",
-    "test": "node tests/vibration.cjs && node tests/touch-steering.cjs && node tests/race-start.cjs && node tests/driver-preferences.cjs && node tests/quality-of-life.cjs && node tests/course-preview.cjs && node tests/records.cjs && node tests/championship.cjs && node tests/attack.cjs && node tests/practice.cjs && node tests/lap-tempo.cjs && node tests/drift.cjs && node tests/slide-bench.cjs --check && node tests/contender-pace.cjs && node tests/driving.cjs"
+    "test": "node tests/wheel.cjs && node tests/vibration.cjs && node tests/touch-steering.cjs && node tests/race-start.cjs && node tests/driver-preferences.cjs && node tests/quality-of-life.cjs && node tests/course-preview.cjs && node tests/records.cjs && node tests/championship.cjs && node tests/attack.cjs && node tests/practice.cjs && node tests/lap-tempo.cjs && node tests/drift.cjs && node tests/slide-bench.cjs --check && node tests/contender-pace.cjs && node tests/driving.cjs"
   },
   "dependencies": {
     "three": "^0.170.0"

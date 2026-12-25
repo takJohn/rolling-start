@@ -1,3 +1,4 @@
+import type {Wheel} from './wheel';
 import {startScroll,stopScroll} from './menuRepeat';
 import { setButton } from './buttons';
 import { layout, keyActions, type KeyAction, keyLabel, useLayout, bindKey, resetKeyboard } from './keyboard';
@@ -27,7 +28,8 @@ function controller(keys: PadPrompts) {
 }
 
 const padNames = ['Start / select','Back / look back','Practice / retry','Camera','Shift down','Shift up','Accelerate','Brake','Pause'];
-const tabs = ['Keyboard','Controller','Touch'];
+const tabs = ['Keyboard','Controller','Touch','Wheel'];
+const wheelTab=tabs.indexOf('Wheel');
 export class Controls {
   private dialog=document.createElement('dialog');
   private content:HTMLElement;
@@ -41,7 +43,7 @@ export class Controls {
   private tabButtons:HTMLButtonElement[];
   private reset:HTMLButtonElement;
   get open(){return this.dialog.open}
-  constructor(private pad:RacePad,private changed:()=>void,private chime:(kind:'move'|'select')=>void,private testMotor?:()=>Promise<boolean>){
+  constructor(private pad:RacePad,private changed:()=>void,private chime:(kind:'move'|'select')=>void,private testMotor:(()=>Promise<boolean>)|undefined,private wheel:Wheel){
     const d=this.dialog;
     d.id='controls';
     d.setAttribute('aria-labelledby','controls-heading');
@@ -55,6 +57,7 @@ export class Controls {
     this.body=d.querySelector('section')!;
     this.message=d.querySelector('p')!;
     this.tabButtons=[...d.querySelectorAll<HTMLButtonElement>('nav button')];
+    this.tabButtons[wheelTab].id="wheel-config";
     this.tabButtons.forEach((b,i)=>b.onclick=()=>this.selectTab(i));
     this.reset=d.querySelector('footer button')!;
     this.reset.onclick=()=>{
@@ -84,11 +87,13 @@ export class Controls {
         this.navigate(Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft'),y,e.key);
       }
     };
+    d.append(wheel.panel);
+    wheel.panel.querySelector<HTMLButtonElement>('#wdone')!.onclick=()=>this.back();
     document.body.append(d);
   }
   show(touch:boolean){
     this.active=this.pad.connected;
-    this.tab=this.active?1:touch?2:0;
+    this.tab=this.pad.wheel?wheelTab:this.active?1:touch?2:0;
     this.render();
     this.dialog.showModal();
     this.content.scrollTop=0;
@@ -131,6 +136,7 @@ export class Controls {
     this.chime('select');
     if(this.capture!==undefined||this.calibrating){this.cancel();this.render();return}
     stopScroll();
+    this.wheel.show(false);
     this.dialog.close();
     this.changed();
   }
@@ -146,6 +152,11 @@ export class Controls {
     const el=document.activeElement as HTMLElement;
     const tabIndex=this.tabButtons.indexOf(el as HTMLButtonElement);
     if(tabIndex>=0 && x){this.stepTab(x,true);return}
+    if(this.wheel.open&&el instanceof HTMLSelectElement&&x){
+      const index=el.selectedIndex+x;
+      if(index>=0&&index<el.options.length){el.selectedIndex=index;el.dispatchEvent(new Event('change'))}
+      return;
+    }
     if(x && el.closest('.presets')){this.cyclePreset(x,true);return}
     if(x && el instanceof HTMLInputElement){
       if(x>0)el.stepUp();else el.stepDown();
@@ -156,14 +167,15 @@ export class Controls {
     // Read the actual grid only on a navigation press. Landscape can have three columns.
     const rows:HTMLElement[][]=[[this.tabButtons[this.tab]]];
     let top=-Infinity;
-    for(const item of this.body.querySelectorAll<HTMLElement>('button:enabled,input')){
+    const panel=this.wheel.open?this.wheel.panel:this.body;
+    for(const item of panel.querySelectorAll<HTMLElement>('button:enabled:not([hidden]),input,select')){
       const cell=item.closest('label,.presets')??item;
       const nextTop=cell.getBoundingClientRect().top;
       if(Math.abs(nextTop-top)>1)rows.push([]);
       rows[rows.length-1].push(item);
       top=nextTop;
     }
-    rows.push([...this.dialog.querySelectorAll<HTMLElement>('footer button:enabled')]);
+    if(!this.wheel.open)rows.push([...this.dialog.querySelectorAll<HTMLElement>(':scope > footer button:enabled')]);
     const current=tabIndex>=0?0:rows.findIndex(row=>row.includes(el));
     if(current<0){this.tabButtons[this.tab].focus();return}
     const column=Math.max(0,rows[current].indexOf(el));
@@ -191,6 +203,10 @@ export class Controls {
       b.setAttribute('aria-pressed',String(this.tab===i));
       b.tabIndex=this.tab===i?0:-1;
     });
+    const isWheel=this.tab===wheelTab;
+    this.dialog.classList.toggle('wheel-tab',isWheel);
+    this.wheel.show(isWheel);
+    if(isWheel)return;
     const isPad=this.tab===1;
     this.reset.disabled=isPad&&!this.pad.connected;
     this.dialog.querySelector('footer button:last-child')!.textContent=this.calibrating||this.capture!==undefined?'Cancel':'Done';
@@ -209,6 +225,10 @@ export class Controls {
     if(this.tab===2){
       row('touch','Steering sensitivity',['Normal','Quick','Fast'][touchLevel()],()=>{cycleTouchLevel();this.update()});
       this.message.textContent='Drag on the left to steer. Tap CAM to change view or hold to look back. In Manual, tap ▼ and slide from gas to brake to drift.';
+    } else if(isPad&&this.pad.wheel){
+      this.reset.disabled=true;
+      row('wheel','Wheel active','Wheel',()=>this.selectTab(wheelTab));
+      this.message.textContent='Experimental wheel profile active. Calibrate inputs and assign wheel buttons on the Wheel tab.';
     } else if(isPad&&!this.pad.connected){
       this.message.textContent='Connect a controller and press a button to begin.';
     } else if(this.calibrating){
@@ -289,6 +309,7 @@ export class Controls {
       else this.message.textContent=p.calibrationPrompt()!;
       return;
     }
+    if(this.wheel.capturing||(this.wheel.open&&p.fallback))return;
     if(!p.connected||!document.hasFocus()||document.hidden)return;
     if(typeof this.capture==='number'){
       if(this.waiting){this.waiting=steps.some(([slot])=>p.held(slot));return}
