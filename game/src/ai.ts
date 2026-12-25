@@ -21,6 +21,23 @@ const RACECRAFT: Record<string, readonly [number, number]> = {
 // Nitro, Rush and Flash pull harder on the straights but turn in slower.
 const LONG_GEAR: Record<string,number> = {99:1.35,44:1.1,4:1.25};
 
+// Driving targets in m/s relative to the player's fourth gear. Preserve the
+// same individual gearing across circuits, regardless of current race rank.
+const CONTENDERS: Record<string,{shortfall:number,cornerTrim:number}> = {
+  1:  {shortfall:0,   cornerTrim:0},    // King
+  21: {shortfall:.55, cornerTrim:.25},  // Nova
+  63: {shortfall:.15, cornerTrim:.35},  // Cobalt
+};
+// Offset the old course-specific straight bonuses in medium/fast bends.
+// The field still uses the existing braking markers and hairpin limits.
+const BEND_PACE: Record<string,{AT:number,MT:number}> = {
+  '777':   {AT:.1,  MT:.2},
+  cairn:   {AT:.65, MT:.2},
+  redrock: {AT:2.95,MT:.35},
+  coast:   {AT:4.25,MT:2.6},
+  harbour: {AT:-.6, MT:-1.1},
+};
+
 // Braking and line preferences travel with the livery, even when the grid changes.
 type Style = 'drift' | 'grip' | 'late' | 'power' | 'balanced';
 const STYLE: Record<string,Style> = {
@@ -776,6 +793,7 @@ export class AIPackManager {
       const offset = PARK_OFFSETS[slotsBack] ?? 0;
       targetSpeed += offset;
     }
+    let bridge=0;
     if (harbour) {
       // Spread the field through fast bends without raising the hairpin targets.
       const boost = player.transmission === 'AT' ? .65 : -.2;
@@ -786,7 +804,7 @@ export class AIPackManager {
       targetSpeed += (boost + spread + commitment)*smoothstep(targetSpeed,55,76);
       // Match fourth gear on the clear bridge deck, then give the final left
       // its full braking zone. Apply traffic limits and slipstream afterwards.
-      const bridge = smoothstep(car.s,10380,10600)*(1-smoothstep(car.s,11760,11940));
+      bridge = smoothstep(car.s,10380,10600)*(1-smoothstep(car.s,11760,11940));
       if (bridge > 0 && qualifying > 30) {
         const cruise = TOP_KPH[player.transmission]/3.6 - slotsBack*1.1;
         targetSpeed += (cruise-targetSpeed)*bridge*smoothstep(qualifying,30,36);
@@ -794,10 +812,28 @@ export class AIPackManager {
       // Ease off behind two or more matched cars. Leave single-car tows and passes intact.
       targetSpeed -= 3*smoothstep(trafficAhead,1,2)*smoothstep(targetSpeed,48,68);
     }
+    let cruiseLimit=Infinity;
+    const bendTuning=BEND_PACE[track.course?.id];
+    if(bendTuning){
+      cruiseLimit=TOP_KPH[player.transmission]/3.6;
+      const driver=CONTENDERS[AI_LIVERIES[i].number];
+      if(driver){
+        // Only open the throttle on clear straights outside braking zones.
+        const straight=1-smoothstep(Math.abs(preview.curvature),.0004,.0025);
+        const open=straight*smoothstep(targetSpeed,80,83);
+        cruiseLimit-=driver.shortfall;
+        const bendPace=bendTuning[player.transmission]-driver.cornerTrim;
+        targetSpeed+=bendPace*(1-straight)*(1-bridge)*smoothstep(targetSpeed,48,68);
+        targetSpeed+=Math.max(0,cruiseLimit-targetSpeed)*open;
+      }
+      // All 39 cars share the player's unassisted ceiling. Add the tow once below.
+      targetSpeed=Math.min(cruiseLimit,targetSpeed);
+    }
     // Same tow as the player. A blocked lane still takes priority.
     car.gear = automaticGear(car.speed, car.gear);
     const wake = this.tow[i] = updateWake(this.tow[i], tow, dt);
-    targetSpeed = Math.min(safeSpeed, targetSpeed + draftHeadroom(wake, car.gear));
+    const towBonus=draftHeadroom(wake,car.gear);
+    targetSpeed=Math.min(safeSpeed,targetSpeed+towBonus);
 
     if (pressure && !occupied && !evading) {
       const inside = entry ? (bend.right ? track.direction : -track.direction) : Math.sign(preview.curvature);
@@ -925,7 +961,10 @@ export class AIPackManager {
     const next = car.lateral + this.lateralSpeed[i]*dt;
     car.lateral = this.contactTimer[i] || car.wallRecovery || Math.abs(car.lateral)>limit ? next : clamp(next,-edge,edge);
     const braking = car.speed - targetSpeed > 2;
-    const speed = damp(car.speed, Math.max(0, targetSpeed), braking ? 2.9 : 1.55, dt);
+    // Full throttle up to the limiter, like the player. Ease into slower
+    // corner and traffic targets, or coast down as a slipstream expires.
+    const speed = targetSpeed===cruiseLimit+towBonus && car.speed<targetSpeed
+      ? targetSpeed : damp(car.speed, Math.max(0, targetSpeed), braking ? 2.9 : 1.55, dt);
     // Rivals shift automatically, with the same available power as the player.
     const pull = (enginePull(car.speed, car.gear, player.transmission) + draftPull(wake)) * recoveryGrip(car.wallScrub);
     car.speed = Math.max(evading ? car.speed - 26*dt : 0, Math.min(car.speed + pull * dt, speed));

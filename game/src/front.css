@@ -104,3 +104,6 @@ body.touch-ui:not(.gamepad) #front .front-guide{display:none}
  #front[data-page=section] .choices{max-height:35vh;padding-inline:4vw 6vw}
  #front[data-page=section] .choices button{font-size:min(4.2vw,3vh)}
 }
+
+#front[data-page=section] .choices button{display:flex;align-items:center;justify-content:space-between;gap:.5em;white-space:normal}
+#front[data-page=section] .choices button span{flex:none;white-space:pre;text-align:right;line-height:1.1;min-height:2.2em;display:grid;align-items:center;font-variant-numeric:tabular-nums;padding-top:0}

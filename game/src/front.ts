@@ -18,12 +18,23 @@ export class Front {
   get courseMusic(){return this.page==='course'||this.page==='section'||this.page==='gear'}
   mode=0;
   private sectionIndex=0;
+  private readonly lastSections=new Map<string,number>();
+  private sectionPreference(){
+    return 'rollingstart.lastSection.'+this.game.track().course.id;
+  }
+  private restoreSection(){
+    const key=this.sectionPreference();
+    let index=this.lastSections.get(key);
+    if(index===undefined)try{index=Number(localStorage.getItem(key))}catch{}
+    return index!==undefined && Number.isInteger(index) && index>=0 &&
+      index<practiceSections(this.game.track()).length?index:0;
+  }
   private chart=document.createElement('div');
   get section(){return practiceSections(this.game.track())[this.sectionIndex]}
   chooseSection(reset=false){
     if(this.loading){this.pending=()=>this.chooseSection(reset);return}
     this.mode=2;
-    if(reset)this.sectionIndex=0;
+    if(reset)this.sectionIndex=this.restoreSection();
     this.show('section');
   }
   private index=0;
@@ -44,6 +55,7 @@ export class Front {
   private footer=document.createElement('div');
   constructor(private game:{
     course:()=>string, mirror:()=>boolean, manual:()=>boolean, ghost:()=>boolean,
+    sectionBest:(section:{entry:number,exit:number})=>Promise<string>,
     bestTime:(gear:'AT'|'MT',mode:number)=>Promise<number>,
     track:()=>SpeedwayTrack,stage:()=>number,mirrorCourse:()=>void,resetCourse:()=>void,
     voice:(line?:MenuLine)=>void,
@@ -141,6 +153,10 @@ export class Front {
         const metres=document.createElement('span');
         metres.textContent=Math.round(section.exit-section.entry)+' m';
         b.append(metres);
+        const distance=metres.textContent;
+        void this.game.sectionBest(section).then(best=>{
+          if(best)metres.textContent='PB '+best+'\n'+distance;
+        });
         b.onpointerenter=e=>{
           if(e.pointerType==='mouse'&&this.index!==i){this.index=i;this.highlight();this.game.sound(false)}
         };
@@ -272,7 +288,14 @@ export class Front {
       case 'course':
         this.game.voice(this.mode===0?'racing':undefined);
         return this.mode===2?this.chooseSection(true):this.show('gear');
-      case 'section':this.game.voice();this.sectionIndex=this.index;return this.show('gear');
+      case 'section':{
+        this.game.voice();
+        this.sectionIndex=this.index;
+        const key=this.sectionPreference();
+        this.lastSections.set(key,this.index);
+        try{localStorage.setItem(key,String(this.index))}catch{}
+        return this.show('gear');
+      }
       case 'gear':
         // Leave time for the longer 1.07s Automatic take and its audio lead-in.
         this.launchDelay=1.2;

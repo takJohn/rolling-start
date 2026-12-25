@@ -128,6 +128,12 @@ for(let i=1;i<=8;i++)a.step(p,false,false);
 a.renderGhost();
 assert(a.ghost.visible);
 assert(Math.abs(a.ghost.position.x-(12+4*4/4.5))<1e-6);
+a.setGhostEnabled(false);assert(!a.ghost.visible);
+a.renderGhost();assert(!a.ghost.visible);
+a.setGhostEnabled(true);a.renderGhost();assert(a.ghost.visible);
+assert.equal(a.pb,8.5/120);
+Promise.all([a.savedTime('section',true),a.savedTime('mirror',true)]).then(
+ times=>assert.deepEqual(times,[8.5/120,Infinity]));
 a.start('section',false,car,p,true);
 a.renderGhost();
 assert(!a.ghost.visible);

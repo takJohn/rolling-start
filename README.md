@@ -158,7 +158,9 @@ Choose **Section Practice**, a course, a section and a transmission. **D** (**P*
 | Crescent Bay | Casino Square · Old Town · Aqueduct Rise · Hilltop Drop · Vineyard Hairpin · Vineyard S · Corkscrew Cove · Lighthouse Run · Bridge Sprint |
 | Harbour City | Waterfront · Neon Strip · Neon Fangs · Upper Loop · Expressway · Midnight Spiral · Market S · Dragon’s Back · Terrace Run · Airport Bend · Toll Plaza · Skyline 360 · Harbour Sprint · Final Chicane |
 
-Keep driving after the split. Retry with **D** (**P** with WASD), **R**, **Square** on PlayStation, **X** on Xbox or **Retry** on touch. Use **Pause → Change section** to switch sections. Clean practice ghosts are saved in this browser separately for each section, layout and gearbox. Turn playback off under **Settings → Ghost**.
+Keep driving after the split. Retry with **D** (**P** with WASD), **R**, **Square** on PlayStation, **X** on Xbox or **Retry** on touch. Use **Pause → Change section** to switch sections. Clean practice ghosts are saved in this browser separately for each section, layout and gearbox. The section list remembers your last confirmed choice on each circuit and shows your personal best for the current layout and transmission.
+
+In Section Practice and Time Attack, use **Pause → Ghost** to switch playback on or off without restarting. You can also change it under **Settings → Ghost**.
 
 ## How to drift
 
@@ -222,13 +224,13 @@ The game remembers your driving camera, last confirmed transmission and last sav
 
 The same panel controls Master, Music, Engine, Effects and Voices. Voices controls the menu announcer and team radio. Left and Right adjust the selected level in 5% steps. Confirm mutes or restores it. On touchscreens, tap the meter or the − and + controls. Effects include tyres, impacts, crowds, menu sounds and the finish fanfare. Your browser saves each level locally.
 
-During a race, **R** requests a restart, **B** toggles music and **M** toggles all audio. Arcade Race and World Championship ask for confirmation. Time Attack and Section Practice restart immediately.
+During a race, **R** requests a restart, **B** toggles music and **M** toggles all audio. Both shortcuts also work during the countdown. Arcade Race and World Championship ask for confirmation. Time Attack and Section Practice restart immediately.
 
 Press **H** while driving or toggle **Race HUD** under **Audio & display** to hide the instruments for recording. Touch controls stay available. The HUD returns at the title screen. Custom driving bindings take priority over H.
 
 Course Select shows your best Arcade race and Time Attack lap in their respective modes, separately for AT and MT and for each layout. Only recorded times appear.
 
-Adjust **Effects** to preview a gear change. Muted channels remember their previous levels between visits. With vibration enabled, use **Controls → Controller → Test vibration** for a short pulse on supported devices.
+Adjust **Engine** to hear a rev, **Effects** to hear a gear change or **Voices** to hear the announcer. Muted channels remember their previous levels between visits. With vibration enabled, use **Controls → Controller → Test vibration** for a short pulse on supported devices.
 
 ## Fork and build
 

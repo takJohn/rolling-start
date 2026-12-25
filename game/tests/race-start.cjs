@@ -89,3 +89,20 @@ for(const [seconds,expected] of [[45,45],[10.01,11],[10,10],[9.01,10],[.01,1],[0
   assert.equal(hud.lapTimeEl.textContent,'1:01.23');
 }
 console.log('Countdown, low-time warning, time extension and lap hundredths passed.');
+
+// Audio shortcuts must leave the central countdown and gas prompt alone.
+{
+ const body={dataset:{}},pending=new Map();
+ let serial=0;
+ const notice=main.slice(main.indexOf('private audioNotice('),main.indexOf('private countdownTimer'));
+ game.audioNotice=new Function('window','document','clearTimeout',
+   compile('class Notice { '+notice+' }')+';return Notice.prototype.audioNotice')(
+   {setTimeout(fn,delay){assert.equal(delay,850);pending.set(++serial,fn);return serial}},
+   {body},id=>pending.delete(id));
+ layout.music='KeyB';layout.mute='KeyM';game.phase='countdown';
+ game.audio={toggleMusic:()=>false,toggleMute:()=>true};
+ send('KeyB');assert.equal(body.dataset.audioNotice,'MUSIC OFF');
+ send('KeyM');assert.equal(body.dataset.audioNotice,'AUDIO MUTED');
+ assert.equal(pending.size,1);pending.get(serial)();assert.equal(body.dataset.audioNotice,undefined);
+ console.log('Independent countdown audio notices and replacement passed.');
+}

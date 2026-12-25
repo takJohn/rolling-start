@@ -111,6 +111,15 @@ class RollingStartGame {
     if(this.phase==='racing')this.hud.showCallout(CAMERA_NAMES[mode],'',850,'subtle');
   }
 
+  private audioNoticeTimer?:number;
+  private audioNotice(message:string){
+    if(this.phase==='racing')this.hud.showCallout(message,'',850,'subtle');
+    if(this.phase!=='countdown')return;
+    // The central callout belongs to the start lights until GO.
+    document.body.dataset.audioNotice=message;
+    clearTimeout(this.audioNoticeTimer);
+    this.audioNoticeTimer=window.setTimeout(()=>{delete document.body.dataset.audioNotice},850);
+  }
   private countdownTimer = 0;
   private needsFourth = false;
   private lastCountdownStep = -1;
@@ -187,7 +196,7 @@ class RollingStartGame {
     () => this.switchUnits(),
     () => this.showControls(),
     kind => this.audio.menuChime(kind),
-    () => this.returnToTitle(true),circuits
+    () => this.returnToTitle(true),circuits,()=>this.ghostOn,()=>this.toggleGhost()
   );
   private meter?:FrameMeter;
   private readonly budget = new RenderBudget();
@@ -262,6 +271,11 @@ class RollingStartGame {
     this.openFinishMenu();
   }
   private ghostOn=true;
+  private toggleGhost(){
+    this.ghostOn=!this.ghostOn;
+    this.solo.setGhostEnabled(this.ghostOn);
+    try{localStorage.setItem('rollingstart.ghost',this.ghostOn?'on':'off')}catch{}
+  }
   private tour=new Tour();
   private preview(next:SpeedwayTrack['course'],direction=1){
     if(next===this.track.course)return;
@@ -305,6 +319,11 @@ class RollingStartGame {
     this.front=new Front({
       course:()=>this.track.course.name+' • '+(this.front?.mode===1?'∞':this.track.course.laps)+' LAP'+(this.front?.mode!==1&&this.track.course.laps===1?'':'S'),
       mirror:()=>this.track.direction===-1,manual:()=>this.transmission==='MT',
+      sectionBest:async section=>{
+        const gear=this.transmission;
+        const time=await this.solo.savedTime(this.sectionKey(section),true);
+        return Number.isFinite(time)?gear+' '+formatTime(time):'';
+      },
       bestTime:(gear,mode)=>{
         const c=this.track.course,mirror=this.track.direction===-1;
         return mode===1?this.solo.savedTime(recordKey(c.id,mirror,gear,true)):
@@ -329,10 +348,7 @@ class RollingStartGame {
       startDemo:()=>this.demoRace.start(this.track,this.aiPack),
       stopDemo:()=>{this.attractAngle=0;this.resetWorld()},
       sound:ok=>this.audio.menuChime(ok?(this.front.confirmingGear?'shift':'select'):'move'),
-      ghost:()=>this.ghostOn,toggleGhost:()=>{
-        this.ghostOn=!this.ghostOn;
-        try{localStorage.setItem('rollingstart.ghost',this.ghostOn?'on':'off')}catch{}
-      },
+      ghost:()=>this.ghostOn,toggleGhost:()=>this.toggleGhost(),
       updates:()=>this.pause.updates(),
       credits:()=>this.pause.credits(),
       world:()=>this.championshipMenu(),
@@ -552,6 +568,9 @@ class RollingStartGame {
     else this.startRace();
   }
 
+  private sectionKey(section:{entry:number,exit:number}){
+    return ['rollingstart','practice',this.track.course.id,this.track.direction,this.transmission,section.entry,section.exit,'v1'].join('.');
+  }
   private resetCorner() {
     const section=this.front.section;
     this.resetWorld(section.start);
@@ -559,7 +578,7 @@ class RollingStartGame {
     car.setPracticeLaunch(this.track,section.speed,section.offset);
     this.totalRaceTime = 0;
     this.syncPlayerVisual();
-    const key=['rollingstart','practice',this.track.course.id,this.track.direction,this.transmission,section.entry,section.exit,'v1'].join('.');
+    const key=this.sectionKey(section);
     this.solo.hide();
     this.solo.start(key,this.ghostOn,this.playerVisual.root,car,true);
     document.querySelector('#practice-readout strong')!.textContent=section.name.toUpperCase();
@@ -955,10 +974,10 @@ class RollingStartGame {
         this.changeCamera();
       } else if (code === layout.music && this.phase !== 'title') {
         const on = this.audio.toggleMusic();
-        if (this.phase === 'racing') this.hud.showCallout(on ? 'MUSIC ON' : 'MUSIC OFF', '', 850, 'subtle');
+        this.audioNotice(on ? 'MUSIC ON' : 'MUSIC OFF');
       } else if (code === layout.mute) {
         const muted = this.audio.toggleMute();
-        if (this.phase === 'racing') this.hud.showCallout(muted ? 'AUDIO MUTED' : 'AUDIO ON', '', 850, 'subtle');
+        this.audioNotice(muted ? 'AUDIO MUTED' : 'AUDIO ON');
       } else if (code === layout.restart && (this.phase === 'racing' || this.phase === 'countdown')) {
         if(this.practice||this.attack)this.restart();
         else {this.pauseRace();this.pause.confirmRestart()}

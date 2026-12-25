@@ -351,6 +351,7 @@ function play(out: AudioNode, buffer: AudioBuffer, at: number, level: number, ra
   src.connect(env).connect(out);
   src.start(at, offset);
   src.stop(end);
+  return src;
 }
 
 function layer(ctx: AudioContext, out: AudioNode, buffer: AudioBuffer,
@@ -1112,6 +1113,22 @@ export class ArcadeAudio {
 
   private menuLatch?:AudioBuffer;
   private menuRev?:AudioBuffer;
+  private enginePreview?:AudioBufferSourceNode;
+  stopEnginePreview(){
+    this.enginePreview?.stop();
+    this.enginePreview=undefined;
+  }
+  previewEngine(){
+    this.stopEnginePreview();
+    if(this.muted||!this.levels.engine||document.hidden)return;
+    try{
+      const ctx=this.menuContext();
+      if(ctx.state!=='running')void ctx.resume().catch(()=>{});
+      // Reuse the transmission rev, bypassing the independent effects fader.
+      this.menuRev??=gearRev(ctx,this.mix?.sounds.pipe??exhaust(ctx));
+      this.enginePreview=play(this.menuOut!,this.menuRev,ctx.currentTime,this.levels.engine);
+    }catch{ /* Settings remain usable without Web Audio. */ }
+  }
   private confirmGear(ctx:AudioContext,t:number){
     const out=this.menuEffects!;
     this.menuLatch??=shiftLatch(ctx,noiseSource(777));

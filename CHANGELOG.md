@@ -1,5 +1,13 @@
 # Rolling Start changelog
 
+## v1.0.3 — 25 December 2026
+
+- King, Nova and Cobalt now have consistent straight-line speed targets across the five circuits. All 39 rivals share the player's unassisted speed ceiling and slipstream allowance.
+- Adjusted cornering pace and Bluewater Park traffic to keep the leaders' race times close to the previous release.
+- Section Practice remembers the last confirmed section on each circuit and shows personal bests for the current layout and transmission. The pause menu now says **Retry section**.
+- Toggle ghost playback from the pause menu in Time Attack and Section Practice without restarting.
+- Preview the engine and announcer when adjusting their volumes. Music and mute notifications leave the starting countdown visible.
+
 ## v1.0.2 — 24 December 2026
 
 ### New in this build

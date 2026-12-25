@@ -1173,3 +1173,11 @@ body.hide-race-hud #hud{display:none!important}
   font:800 clamp(12px,1.8vmin,18px)/1.3 var(--sans);text-transform:none;
 }
 .pit-menu:not(.mixing) .mix-help,.pit-menu.mixing .standard-help{display:none}
+
+.pit-actions button.ghost-toggle[hidden]{display:none}
+body[data-audio-notice]:not(.hide-race-hud)::after{
+ content:attr(data-audio-notice);position:fixed;z-index:50;pointer-events:none;
+ bottom:22%;left:50%;transform:translateX(-50%);padding:.4em .85em;
+ background:#06193dec;color:white;font:italic 900 clamp(13px,2.6vh,28px) var(--sans);
+ border-bottom:.15em solid var(--gold);white-space:nowrap
+}

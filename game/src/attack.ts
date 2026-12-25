@@ -163,15 +163,20 @@ export class Attack {
     split.parentElement!.hidden=true;
     document.querySelector('.hud-top')!.prepend(this.panel);
   }
-  async savedTime(key:string){
+  async savedTime(key:string,practice=false){
     const session=memory.get(key)?.time??Infinity;
     try{
       const request=(await database()).transaction('laps').objectStore('laps').get(key);
       return await new Promise<number>(resolve=>{
-        request.onsuccess=()=>resolve(valid(request.result,false)?Math.min(session,request.result.time):session);
+        request.onsuccess=()=>resolve(practice?Math.min(session,sectionTime(request.result)):
+          valid(request.result,false)?Math.min(session,request.result.time):session);
         request.onerror=()=>resolve(session);
       });
     }catch{return session}
+  }
+  setGhostEnabled(enabled:boolean){
+    this.enabled=enabled;
+    if(!enabled)this.hideGhost();
   }
   hideGhost(){
     if(this.ghost)this.ghost.visible=false;
