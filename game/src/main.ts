@@ -365,16 +365,18 @@ class RollingStartGame {
       }
     });
     // Some browsers need a keyboard or pointer gesture to resume Web Audio.
-    const wake = () => {
+    const wake = (event:Event) => {
+      if(!event.isTrusted)return;
       if(this.phase==='title'){
+        this.audio.primeAudio();
         if(this.front.courseMusic)this.audio.resumePreview();
         else this.audio.setMenuMusic(true);
       }else if(!this.pause.open)this.audio.unlock();
     };
-    window.addEventListener('pointerdown', wake);
+    window.addEventListener('pointerdown', wake, true);
     window.addEventListener('pointerdown',()=>stopScroll(),true);
-    window.addEventListener('pointerup', wake);
-    window.addEventListener('keydown', wake);
+    window.addEventListener('pointerup', wake, true);
+    window.addEventListener('keydown', wake, true);
     // World construction time is not a simulation tick.
     this.lastFrameTime = performance.now();
     this.loop(this.lastFrameTime);
@@ -723,6 +725,11 @@ class RollingStartGame {
 
     if (!practice) this.resetWorld(GRID_DISTANCE);
     this.phase = 'countdown';
+    // A gamepad alone may never deliver a browser activation gesture.
+    window.setTimeout(()=>{
+      if((this.phase==='countdown'||this.phase==='racing') && !document.hidden &&
+          this.audio.raceAudioBlocked)this.audioNotice('TAP OR CLICK FOR SOUND');
+    },900);
     if(!practice){
       this.hud.showCallout(this.track.course,this.attack?'TIME ATTACK':this.cup.active?'WORLD • ROUND '+(this.cup.active.rounds.length+1)+'/5'+(this.track.direction===-1?' • MIRROR':''):this.track.direction===-1?'MIRROR':'ARCADE RACE',1550);
     }

@@ -1,4 +1,4 @@
-import {stretchLap,LAP_TEMPO} from './lapTempo';
+import {stretchLap,LAP_TEMPO,lapExtraTime} from './lapTempo';
 import championshipCall from '../voice/announcer/A28.mp3';
 import championCall from '../voice/announcer/A29.mp3';
 import gameOverCall from '../voice/announcer/A25.mp3';
@@ -1002,7 +1002,7 @@ export class ArcadeAudio {
   private lastHit = -1;
   private nextCrunch = 0;
 
-  // The race context is suspended in the pits. Keep the menu clock independent.
+  // Race and menu buses remain independent even when they share a clock.
   private menu?: AudioContext;
   private menuOut?: GainNode;
   private menuAnnouncer?:GainNode;
@@ -1335,8 +1335,7 @@ export class ArcadeAudio {
     ]);
   }
 
-  // Menu music, previews and chimes have their own clock. Let the longest
-  // race fade (.4s) finish before parking the engine and crowd loops.
+  // Let the longest race fade (.4s) finish before parking the race bus.
   private idleTimer=0;
   public idleRaceAudio(){
     const ctx=this.mix?.ctx;
@@ -1344,8 +1343,54 @@ export class ArcadeAudio {
     clearTimeout(this.idleTimer);
     this.idleTimer=window.setTimeout(()=>{
       this.idleTimer=0;
-      void ctx.suspend().catch(()=>{});
+      if(ctx===this.menu)this.gateRace(false);
+      else void ctx.suspend().catch(()=>{});
     },550);
+  }
+
+  // Unlock the race clock inside the same gesture as the menu. Controller
+  // polling and the delayed transmission handoff may lack user activation.
+  // Leave all race nodes and downloads until startRace.
+  private pendingRaceContext?:AudioContext;
+  private raceContext(){
+    if(this.mix)return this.mix.ctx;
+    const AudioCtx=window.AudioContext ||
+      (window as unknown as {webkitAudioContext:typeof AudioContext}).webkitAudioContext;
+    return this.pendingRaceContext??=new AudioCtx();
+  }
+
+  // Gamepad polling never calls primeAudio. In particular, Safari may allow
+  // menu playback but block a new AudioContext at the delayed race start.
+  private launchContext(){
+    const pending=this.pendingRaceContext;
+    if(this.menu && pending?.state!=='running' && (!pending || this.menu.state==='running')){
+      if(pending)void pending.close().catch(()=>{});
+      return this.menu;
+    }
+    return this.raceContext();
+  }
+
+  private gateRace(active:boolean){
+    if(!this.mix)return;
+    const {output,ctx}=this.mix;
+    output.gain.setTargetAtTime(active?(this.cairn?CAIRN_OUTPUT:1):0,ctx.currentTime,.005);
+  }
+
+  public primeAudio(){
+    if(document.hidden)return;
+    try{
+      const menu=this.menuContext();
+      if(menu.state!=='running')void menu.resume().catch(()=>{});
+    }catch{ /* The race clock can still be available. */ }
+    if(this.mix || this.paused)return;
+    try{
+      const race=this.raceContext();
+      if(race.state!=='running')void race.resume().catch(()=>{});
+    }catch{ /* Retry on the next gesture or race start. */ }
+  }
+
+  get raceAudioBlocked(){
+    return !this.paused && !this.muted && this.mix?.ctx.state==='suspended';
   }
 
   public unlock() {
@@ -1353,9 +1398,8 @@ export class ArcadeAudio {
     this.idleTimer=0;
     try {
       if (!this.mix) {
-        const AudioCtx = window.AudioContext ||
-          (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-        this.mix = createMixer(new AudioCtx(), this.muted);
+        this.mix = createMixer(this.launchContext(), this.muted);
+        this.pendingRaceContext=undefined;
         void this.prepareFinishCues(this.mix.ctx);
         this.mix.master.gain.value = this.effectiveMaster();
         this.applyChannels(true);
@@ -1368,16 +1412,33 @@ export class ArcadeAudio {
   }
 
   public setPaused(paused: boolean) {
+    if(this.paused===paused)return;
     this.paused = paused;
     if(paused)this.raceStream?.track.pause();
     else this.raceStream?.resume();
     const ctx = this.mix?.ctx;
-    if (paused) {
-      this.stopVoice();
-      void ctx?.suspend().catch(() => {});
-    } else {
-      void ctx?.resume().catch(() => {});
-    }
+    if(paused)this.stopVoice();
+    if(!ctx)return;
+    if(ctx===this.menu){
+      // Suspending a shared clock would also silence the pause menu.
+      this.gateRace(!paused);
+      if(paused && this.score?.buffer){
+        const now=ctx.currentTime;
+        const extra=this.stopStretch?lapExtraTime(now-this.stretchStart):0;
+        this.parkedSong={buffer:this.score.buffer,offset:(now-this.scoreStarted+extra)%this.score.buffer.duration};
+        if(this.stopStretch){
+          this.stopStretch(now);
+          this.stopStretch=undefined;
+        }
+        this.score.stop(now);
+        this.score=undefined;
+      }else if(!paused && this.parkedSong){
+        const {buffer,offset}=this.parkedSong;
+        this.parkedSong=undefined;
+        this.playScore(buffer,offset);
+      }
+    }else if(paused)void ctx.suspend().catch(()=>{});
+    if(!paused && ctx.state!=='running')void ctx.resume().catch(()=>{});
   }
 
   public toggleMute() {
@@ -1703,17 +1764,9 @@ export class ArcadeAudio {
       const song=this.loadSong(ctx,url);
       song.decoded.then(buffer => {
         if (this.raceId !== id) return;
-        const source = ctx.createBufferSource();
-        source.buffer = buffer;
-        source.loop = true;
-        source.loopEnd = buffer.duration;
-        source.playbackRate.value = 1;
         this.songLevel = gain(ctx, soundtrack, this.musicOn ? this.songGain * this.musicVolume : 0);
-        source.connect(this.songLevel);
-        this.score = source;
-        this.scoreStarted=ctx.currentTime;
-        source.start(this.scoreStarted);
-        if(this.finalLap)this.startFinalLap();
+        if(this.paused && ctx===this.menu)this.parkedSong={buffer,offset:0};
+        else this.playScore(buffer,0);
       }).catch(error => {
         if (this.song === song) this.song = undefined;
         if(id!==this.raceId || song.request.signal.aborted)return;
@@ -1727,10 +1780,28 @@ export class ArcadeAudio {
     }
   }
 
+  private parkedSong?:{buffer:AudioBuffer,offset:number};
+  private stretchStart=0;
+  private playScore(buffer:AudioBuffer,offset:number){
+    if(!this.mix || !this.songLevel)return;
+    const {ctx}=this.mix;
+    const source=ctx.createBufferSource();
+    source.buffer=buffer;
+    source.loop=true;
+    source.loopEnd=buffer.duration;
+    source.playbackRate.value=1;
+    source.connect(this.songLevel);
+    this.score=source;
+    this.scoreStarted=ctx.currentTime-offset;
+    source.start(ctx.currentTime,offset);
+    if(this.finalLap)this.startFinalLap();
+  }
+
   public startFinalLap() {
     this.finalLap = true;
     if(this.raceStream)this.raceStream.track.playbackRate=LAP_TEMPO;
     if(this.score && this.mix && this.songLevel && !this.stopStretch){
+      this.stretchStart=this.mix.ctx.currentTime+.12;
       this.stopStretch=stretchLap(this.mix.ctx,this.score,this.songLevel,this.scoreStarted);
     }
   }
@@ -1828,6 +1899,7 @@ export class ArcadeAudio {
         this.stopStretch=undefined;
       }else this.score.stop(now+.32);
     }
+    this.parkedSong=undefined;
     this.score = undefined;
     this.raceStream?.stop();
     this.raceStream=undefined;

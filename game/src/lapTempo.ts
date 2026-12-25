@@ -2,6 +2,9 @@
 // copy samples at their original rate. Both channels use the same splice.
 export const LAP_TEMPO=2**(1/12);
 const ramp=.85;
+export function lapExtraTime(t:number){
+  return t<=0?0:(LAP_TEMPO-1)*(t<ramp?t*t/(2*ramp):t-ramp/2);
+}
 
 export class LapStretch {
   private hop:number;
@@ -49,7 +52,7 @@ export class LapStretch {
     const rate=this.song.sampleRate,n=this.song.length;
     for(let pos=0;pos<this.length;pos+=this.hop){
       const t=this.frames/rate;
-      const extra=(LAP_TEMPO-1)*(t<ramp?t*t/(2*ramp):t-ramp/2);
+      const extra=lapExtraTime(t);
       const target=this.start+this.frames+Math.round(extra*rate);
       const from=((target-this.radius)%n+n)%n;
       for(let c=0;c<this.windows.length;c++){

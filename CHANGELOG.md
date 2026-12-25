@@ -1,5 +1,10 @@
 # Rolling Start changelog
 
+## v1.0.7 — 25 December 2026
+
+- Fixed an issue in Safari where menu audio worked but races could go silent when starting with a controller.
+- Added a prompt to tap or click if the browser blocks race audio.
+
 ## v1.0.6 — 25 December 2026
 
 - Added a section counter in Section Practice and a subtle fade when menus have more items below.
