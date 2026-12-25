@@ -52,6 +52,7 @@ export class Front {
   private caption=document.createElement('small');
   private back=document.createElement('button');
   private header=document.createElement('h2');
+  private sectionCount=document.createElement('span');
   private footer=document.createElement('div');
   constructor(private game:{
     course:()=>string, mirror:()=>boolean, manual:()=>boolean, ghost:()=>boolean,
@@ -129,6 +130,7 @@ export class Front {
     this.footer.querySelector('.key-controls')!.textContent=page==='gear'?'← →   Select　 Enter   Race':'← ↑ ↓ →   Select　 Enter   OK';
     this.root.classList.remove('demo','cut');
     this.header.textContent=headings[page];
+    if(page==='section')this.header.append(this.sectionCount);
     this.logo.hidden=page!=='title';
     if(page==='course'){
       this.refreshCourse();
@@ -180,8 +182,10 @@ export class Front {
   private highlight(){
     if(this.page==='section'){
       this.sectionIndex=this.index;
+      this.sectionCount.textContent=(this.index+1)+' / '+this.list.children.length;
       const selected=this.list.children[this.index] as HTMLElement;
-      const top=selected.offsetTop, bottom=top+selected.offsetHeight;
+      // Leave room for the scroll cue below the selected row.
+      const top=selected.offsetTop, bottom=top+selected.offsetHeight+14;
       if(top<this.list.scrollTop)this.list.scrollTop=top;
       else if(bottom>this.list.scrollTop+this.list.clientHeight)this.list.scrollTop=bottom-this.list.clientHeight;
       this.chart.innerHTML=sectionMap(this.game.track(),this.section)+

@@ -1,3 +1,4 @@
+import {installScrollCues} from './scrollCues';
 import {Wheel} from './wheel';
 import {startScroll,stopScroll} from './menuRepeat';
 import {EndCredits} from './endCredits';
@@ -2077,5 +2078,6 @@ class RollingStartGame {
 }
 
 new RollingStartGame();
+installScrollCues();
 document.getElementById('boot')?.remove();
 performance.mark('rolling-start-ready');

@@ -107,3 +107,8 @@ body.touch-ui:not(.gamepad) #front .front-guide{display:none}
 
 #front[data-page=section] .choices button{display:flex;align-items:center;justify-content:space-between;gap:.5em;white-space:normal}
 #front[data-page=section] .choices button span{flex:none;white-space:pre;text-align:right;line-height:1.1;min-height:2.2em;display:grid;align-items:center;font-variant-numeric:tabular-nums;padding-top:0}
+
+#front[data-page=section] h2 span {
+ display:inline-block;margin-left:1em;vertical-align:middle;color:var(--gold);
+ font-size:.54em;font-variant-numeric:tabular-nums;letter-spacing:.015em;white-space:nowrap
+}

@@ -1,5 +1,11 @@
 # Rolling Start changelog
 
+## v1.0.6 — 25 December 2026
+
+- Added a section counter in Section Practice and a subtle fade when menus have more items below.
+- Gave Audio & Display more room on small portrait screens.
+- Reduced the team radio download from 3.58 MB to 1.51 MB while keeping all 64 voice clips.
+
 ## v1.0.5 — 25 December 2026
 
 - Added an experimental Wheel tab in Controls. Calibrate steering and pedals, assign paddles and buttons, and tune response using live gauges. Profiles save per device in the browser.

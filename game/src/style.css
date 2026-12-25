@@ -1183,3 +1183,18 @@ body[data-audio-notice]:not(.hide-race-hud)::after{
  background:#06193dec;color:white;font:italic 900 clamp(13px,2.6vh,28px) var(--sans);
  border-bottom:.15em solid var(--gold);white-space:nowrap
 }
+
+/* Show a soft edge only while more menu content is available below. */
+.more-below {
+  -webkit-mask-image:linear-gradient(black calc(100% - 14px),transparent);
+  mask-image:linear-gradient(black calc(100% - 14px),transparent);
+  scroll-padding-bottom:14px;
+}
+@media (orientation:portrait) {
+  .pit-menu.mixing[open],body.touch-ui:not(.gamepad) .pit-menu.mixing[open] {
+    height:min(96dvh, max(41em, 600px));
+  }
+}
+@media (orientation:portrait) and (max-height:600px) {
+  body.touch-ui .pit-menu.mixing .pit-body {padding-block:4px}
+}

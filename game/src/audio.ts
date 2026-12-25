@@ -36,7 +36,7 @@ import { SPIN_SECONDS } from './physics';
 import { reports, reportLength } from './cannon';
 import gatehouse from './gatehouse.mp3';
 import finishLineUrl from './finish_line.mp3';
-import voiceBank from './booth.flac';
+import voiceBank from './booth.mp3';
 import { calls } from './calls';
 import timeOverUrl from './time_over.mp3';
 import oneMoreRun from './one_more_run.mp3';
