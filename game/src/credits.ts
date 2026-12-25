@@ -10,6 +10,7 @@ export const opening:Credit[]=[
 export const tracks:Record<string,string>={
   '777':'Full Throttle',cairn:'Skybound',redrock:'Burn the Sky',coast:'Départ Lancé',harbour:'Neon Empire'
 };
+const producer:Credit={role:'Produced by',name:'XCH LONDON LIMITED'};
 const closingRows:Credit[][]=[
   [
     {role:'Victory lap & winning results',name:'Victory Lane'},
@@ -24,7 +25,8 @@ const closingRows:Credit[][]=[
     {role:'Original mobile controls',name:'@creativedrewy',link:'https://github.com/creativedrewy'}
   ],[
     {role:'AI development tools',name:'OpenAI Codex',detail:'Astra'},
-    {role:'AI development tools',name:'Gemini Antigravity',detail:'Neon · Nano Banana'}
+    {role:'AI development tools',name:'Gemini Antigravity',detail:'Neon · Nano Banana'},
+    producer
   ]
 ];
 
@@ -38,6 +40,7 @@ export const driveCredits:Credit[]=[
   {role:'Announcer & team radio',name:'ElevenLabs'},
   closingRows[1][3],
   {role:'Development tools',name:'OpenAI Codex · Gemini Antigravity'},
+  producer,
   {role:'Rolling Start',name:'Thanks for playing!'}
 ];
 

@@ -268,6 +268,7 @@ Development tools included OpenAI Codex and Google Gemini Antigravity.
 
 - Original mobile controls, including the steering wheel and pedals, contributed by [@creativedrewy](https://github.com/creativedrewy) in [PR #1](https://github.com/takJohn/rolling-start/pull/1).
 - Created by [Tak-John Cheung](https://github.com/takJohn) with [Three.js](https://threejs.org/) · [Three.js licence](THREE-LICENSE.txt)
+- Produced by **XCH LONDON LIMITED**
 - AI development tools — OpenAI Codex (Astra) and Gemini Antigravity (Neon and Nano Banana).
 - Title and menu music — **Ready to Roll**, created by Tak-John Cheung using Suno.
 - Harbour City music — **Neon Empire**, created by Tak-John Cheung using Suno.

@@ -224,8 +224,10 @@ for(const best of [[5,2,7],[YOU,5,2],[2,YOU,5],[5,2,YOU]]){
   assert(menu.includes(song));
  tick(4);assert.equal(header.hidden,true);
  tick(8);assert.equal(strip.style.transform,'translate3d(0,25%,0)');
- tick(9);assert.equal(strip.style.transform,reducedMotion?'translate3d(0,25%,0)':'translate3d(0,12.5%,0)');
- tick(12);assert.equal(strip.style.transform,'translate3d(0,-25%,0)');
+ tick(9);assert.equal(strip.style.transform,reducedMotion?'translate3d(0,25%,0)':'translate3d(0,10%,0)');
+ tick(18);assert.equal(strip.style.transform,'translate3d(0,-125%,0)');
+ for(const text of [menu,board.html])assert(text.includes('Produced by')&&text.includes('XCH LONDON LIMITED'));
+ tick(27);assert.equal(thanks,0);
  tick(28);tick(31);assert.equal(thanks,1);assert.equal(finished,0);
  tick(32);assert.equal(finished,1);
 }

@@ -174,9 +174,10 @@ export class World {
         if(elapsed<0)return;
         header.hidden=true;
         const last=driveCredits.length-1;
-        const position=Math.min(last,elapsed/4-1);
+        // Keep the four-second entrance and final hold within the 32-second drive.
+        const position=elapsed<4?elapsed/4-1:Math.min(last,(elapsed-4)*last/20);
         if(position>=last&&!signedOff){signedOff=true;thanks()}
-        if(elapsed>=(last+2)*4)return next();
+        if(elapsed>=28)return next();
         const offset=reduced?Math.max(0,Math.round(position)):position;
         strip.style.transform='translate3d(0,'+(25-50*offset)+'%,0)';
       });
