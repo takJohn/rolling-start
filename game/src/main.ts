@@ -984,8 +984,7 @@ class RollingStartGame {
         const muted = this.audio.toggleMute();
         this.audioNotice(muted ? 'AUDIO MUTED' : 'AUDIO ON');
       } else if (code === layout.restart && (this.phase === 'racing' || this.phase === 'countdown')) {
-        if(this.practice||this.attack)this.restart();
-        else {this.pauseRace();this.pause.confirmRestart()}
+        this.restart();
       } else if (layout.up.includes(code)) {
         this.shiftUpQueued = true;
       } else if (layout.down.includes(code)) {

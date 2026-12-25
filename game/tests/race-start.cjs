@@ -56,10 +56,9 @@ assert(game.keys.has('KeyF'));
 assert.equal(toggles,1);
 console.log('Fullscreen shortcut, key repeat, browser modifiers and custom F binding passed.');
 
-let hidden=0,paused=0,prompts=0,retries=0;
+let hidden=0,paused=0,retries=0;
 game.phase='racing';
 game.pause.toggleHud=()=>hidden++;
-game.pause.confirmRestart=()=>prompts++;
 game.pauseRace=()=>paused++;
 game.restart=()=>retries++;
 layout.restart='KeyR';
@@ -70,10 +69,11 @@ send('KeyH');
 assert.equal(hidden,1);
 assert(game.keys.has('KeyH'));
 send('KeyR');
-game.attack=true;send('KeyR');
+game.phase='countdown';send('KeyR');
+game.phase='racing';game.attack=true;send('KeyR');
 game.attack=false;game.practice=true;send('KeyR');
-assert.deepEqual([paused,prompts,retries],[1,1,2]);
-console.log('HUD shortcut, custom bindings and mode-specific restart behaviour passed.');
+assert.deepEqual([paused,retries],[0,4]);
+console.log('HUD shortcut, custom bindings and instant restarts passed.');
 
 const api = {};
 new Function('exports','require','document',compile(fs.readFileSync('src/hud.ts','utf8')))(

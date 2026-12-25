@@ -25,7 +25,6 @@
 
 - Course Select shows your best Arcade race or Time Attack lap for the selected layout, split by transmission.
 - Press **H** or toggle **Race HUD** for clean recordings.
-- Confirm before restarting in Arcade Race and World Championship. Practice and Time Attack retries stay instant.
 - Adjust Effects to hear a gear change. Muting now preserves each volume level across visits.
 - Test controller vibration from the Controller tab.
 - Your last saved initials are filled in next time you qualify for the leaderboard. You can still edit them.

@@ -227,7 +227,7 @@ The game remembers your driving camera, last confirmed transmission and last sav
 
 The same panel controls Master, Music, Engine, Effects and Voices. Voices controls the menu announcer and team radio. Left and Right adjust the selected level in 5% steps. Confirm mutes or restores it. On touchscreens, tap the meter or the − and + controls. Effects include tyres, impacts, crowds, menu sounds and the finish fanfare. Your browser saves each level locally.
 
-During a race, **R** requests a restart, **B** toggles music and **M** toggles all audio. Both shortcuts also work during the countdown. Arcade Race and World Championship ask for confirmation. Time Attack and Section Practice restart immediately.
+During a race or countdown, **R** restarts immediately in all modes, **B** toggles music and **M** toggles all audio.
 
 Press **H** while driving or toggle **Race HUD** under **Audio & display** to hide the instruments for recording. Touch controls stay available. The HUD returns at the title screen. Custom driving bindings take priority over H.
 

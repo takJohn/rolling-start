@@ -9,7 +9,7 @@ import type {ArcadeAudio,Channel} from './audio';
 const channels:Channel[]=['master','music','engine','effects','voice'];
 const shakeLevels=[1,.25,0];
 const names=['Master','Music','Engine','Effects','Voices'];
-type PitPage = 'main'|'settings'|'credits'|'updates'|'retire'|'restart';
+type PitPage = 'main'|'settings'|'credits'|'updates'|'retire';
 export class PitMenu {
   private panel = document.createElement('dialog');
   private fromTitle = false;
@@ -55,10 +55,6 @@ export class PitMenu {
           <button>Resume ${actionKey('back')}</button><button>Restart race</button>
           <button>Controls <b>›</b></button><button>Settings <b>›</b></button>
           <button>Credits <b>›</b></button><button class="ghost-toggle" hidden>Ghost <b></b></button><button>Return to title</button>
-        </div>
-        <div class="pit-actions" data-page="restart" hidden>
-          <p>Your progress in this race will be lost.</p>
-          <button>Cancel</button><button>Restart race</button>
         </div>
         <div class="pit-actions" data-page="retire" hidden>
           <p>You’ll lose this run. Your personal bests will stay.</p>
@@ -123,14 +119,11 @@ export class PitMenu {
     this.main=[...this.panel.querySelectorAll<HTMLButtonElement>('[data-page="main"] button')];
     this.settings=[...this.panel.querySelectorAll<HTMLButtonElement>('[data-page="settings"] button')];
     this.actions=this.main;
-    [resume,()=>document.body.classList.contains('attack')||document.body.classList.contains('practising')?restart():this.confirmRestart(),controls,()=>this.pageTo('settings'),()=>document.body.classList.contains('practising')?changeSection():this.pageTo('credits'),()=>{toggleGhost();this.ghostLabel()},()=>this.championship?this.pageTo('retire'):quit()]
+    [resume,restart,controls,()=>this.pageTo('settings'),()=>document.body.classList.contains('practising')?changeSection():this.pageTo('credits'),()=>{toggleGhost();this.ghostLabel()},()=>this.championship?this.pageTo('retire'):quit()]
       .forEach((action,i)=>this.main[i].onclick=action);
     const retire=this.panel.querySelectorAll<HTMLButtonElement>('[data-page="retire"] button');
     retire[0].onclick=()=>this.goBack();
     retire[1].onclick=quit;
-    const retry=this.panel.querySelectorAll<HTMLButtonElement>('[data-page="restart"] button');
-    retry[0].onclick=()=>this.goBack();
-    retry[1].onclick=restart;
     channels.forEach((channel,i)=>{
       this.settings[i].onclick=e=>{
         const target=e.target as HTMLElement;
@@ -209,7 +202,6 @@ export class PitMenu {
     this.labels();
   }
   restoreHud(){if(this.hudHidden)this.toggleHud()}
-  confirmRestart(){this.pageTo('restart')}
   private pageTo(page:PitPage,focus=0){
     this.stopSample();
     stopScroll();
@@ -218,7 +210,7 @@ export class PitMenu {
     this.panel.classList.toggle('reading-updates',page==='updates');
     const practice=document.body.classList.contains('practising');
     const attack=document.body.classList.contains('attack');
-    this.panel.querySelector('h2')!.textContent=page==='main'?(attack?'Time Attack':practice?'Practice paused':'Race paused'):page==='restart'?'Restart race?':page==='retire'?'Retire from championship?':page==='updates'?'What’s New':page;
+    this.panel.querySelector('h2')!.textContent=page==='main'?(attack?'Time Attack':practice?'Practice paused':'Race paused'):page==='retire'?'Retire from championship?':page==='updates'?'What’s New':page;
     this.main[4].innerHTML=practice?'Change section <b>›</b>':'Credits <b>›</b>';
     this.main[5].hidden=!(attack||practice);
     if(!this.main[5].hidden)this.ghostLabel();
@@ -235,7 +227,7 @@ export class PitMenu {
   private goBack(){
     if(this.fromTitle)this.hide();
     else if(this.page==='main')this.resume();
-    else this.pageTo('main',this.page==='settings'?3:this.page==='restart'?1:this.page==='retire'?5:4);
+    else this.pageTo('main',this.page==='settings'?3:this.page==='retire'?5:4);
   }
   back(){this.chime('select');this.goBack()}
   navigate(direction:number,select:boolean,horizontal=0,source?:string){
