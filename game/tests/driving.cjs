@@ -393,7 +393,8 @@ for (const hz of [30,60,120,240]) {
     assert(hit.wallHitIntensity>0 && !player.crash.active && player.speed<41,'hard side strike must scrub speed on the ground');
     const after=player.speed;
     for(let j=0;j<Math.floor(.15*hz);j++)player.update(1/hz,{throttle:true},straight,false,0);
-    assert(!player.crash.active && player.speed<after+1.2,'no instant power recovery');
+    assert(!player.crash.active && player.speed>after && player.speed<after+4,'responsive but limited power recovery');
+    assert(physics.recoveryGrip(player.wallScrub)>.6 && physics.recoveryGrip(player.wallScrub)<1);
     player.resetForRollingStart(straight,mode);
     assert.equal(player.wallScrub,0);
   }

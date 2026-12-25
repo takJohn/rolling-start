@@ -1,5 +1,11 @@
 # Rolling Start changelog
 
+## v1.0.4 — 25 December 2026
+
+- Hard side-on wall hits cost more speed on impact. Acceleration now starts at 60% of normal after the hardest hits and recovers fully in a quarter of a second once clear of the wall.
+- Sustained barrier contact limits acceleration at racing speeds. Players and AI rivals use the same collision rules.
+- Added XCH LONDON LIMITED to the producer credits.
+
 ## v1.0.3 — 25 December 2026
 
 - King, Nova and Cobalt now have consistent straight-line speed targets across the five circuits. All 39 rivals share the player's unassisted speed ceiling and slipstream allowance.

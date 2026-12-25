@@ -157,8 +157,9 @@ interface BarrierCar {
   gear?: number;
   recoveringGear?: number;
 }
+const WALL_PULL_SECONDS = .25;
 export function recoveryGrip(scrub: number) {
-  return 1 - .88 * smoothstep(scrub, 0, .42);
+  return 1 - .40 * smoothstep(scrub, 0, WALL_PULL_SECONDS);
 }
 export function spinDrag(dt: number, brake = 0) {
   return Math.exp(-(.81 + .47*brake) * dt);
@@ -184,7 +185,10 @@ export function wallContact(car: BarrierCar, limit: number, velocity: number, ap
       car.wallScrub = Math.max(car.wallScrub, .95 * smoothstep(impact, 8, 38));
       car.speed *= Math.exp(-2.4 * dt * smoothstep(impact, 0, 4));
     }
-    if (car.wallScrub > 0 && beforeDrive > 35) car.speed = Math.min(car.speed, beforeDrive);
+    // Repeated contact cannot build race speed, even after traction returns.
+    // Allow low-speed pull so a car can still drive off the rail.
+    const railLimit = harbour || car.wallScrub > 0 ? 35 : 55;
+    if (beforeDrive > railLimit) car.speed = Math.min(car.speed, beforeDrive);
     return 0;
   }
   if (noseFirst) car.crash.launch(car.speed, impact, side);
@@ -193,8 +197,10 @@ export function wallContact(car: BarrierCar, limit: number, velocity: number, ap
   const strike = lerp(impact, Math.max(impact, side * approach), fraction);
   const hard = smoothstep(strike, 30, 44) * smoothstep(car.speed, 45, 70);
   const loss = clamp(.09 + impact * .011, .09, .38);
-  car.speed *= 1 - loss - (car.crash.flying ? 0 : .19 * hard);
-  car.wallScrub = Math.max(car.wallScrub, .52 * hard);
+  // Charge the extra speed loss once on a hard grounded hit. Keep throttle
+  // recovery independent of impact cost and leave airborne rolls alone.
+  car.speed *= 1 - loss - (car.crash.flying ? 0 : .24 * hard);
+  car.wallScrub = Math.max(car.wallScrub, WALL_PULL_SECONDS * hard);
   // Avoid stacking Harbour's tall-gear penalty on a single collision that
   // knocked a valid gear below its power band. CPU drivers kick down instead.
   if (harbour && car.recoveringGear !== undefined && car.gear && !car.crash.flying &&
