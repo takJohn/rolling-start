@@ -97,8 +97,37 @@ export class RacePad {
     this.lookStick=this.lookStick==='Right'?'Left':this.lookStick==='Left'?'Off':'Right';
     this.store();
   }
-  bindLook(index:number,button:number){
-    if(button<0||index<0||index>=4||this.wheel||this.fallback||
+  private neutralButton=-1;
+  private reverseOverride=-1;
+  private buttonCount=0;
+  private reverseButton=-1;
+  private updateReverse(){
+    // Keep older camera and neutral assignments intact if Down is already taken.
+    const available=(i:number)=>i<this.buttonCount&&i!==this.neutralButton&&this.spareButton(i);
+    this.reverseButton=[this.reverseOverride,13,12,11,10,8].find(available)??-1;
+  }
+  get reverseLabel(){return this.buttonLabel(this.reverseButton)}
+  bindReverse(button:number){
+    if(button>=this.buttonCount||button===this.neutralButton||!this.spareButton(button))return false;
+    this.reverseOverride=button;
+    this.store();
+    return true;
+  }
+  private spareButton(button:number){
+    if(button<0||this.wheel||this.lookButtons.includes(button))return false;
+    if(this.bindings)return !this.bindings.some(b=>'button' in b&&b.button===button);
+    return button!==14&&button!==15&&!steps.some(([slot])=>slot===button);
+  }
+  bindNeutral(button:number){
+    if(button===this.reverseButton||!this.spareButton(button))return false;
+    this.neutralButton=this.neutralButton===button?-1:button;
+    this.store();
+    return true;
+  }
+  get neutralLabel(){return this.buttonLabel(this.neutralButton)}
+  bindLook(index:number,button:number,protectReverse=false){
+    if(protectReverse&&button===this.reverseButton)return false;
+    if(button===this.reverseOverride||button===this.neutralButton||button<0||index<0||index>=4||this.wheel||this.fallback||
        steps.some(([slot])=>slot===button))return false;
     const old=this.lookButtons.indexOf(button);
     if(old>=0)this.lookButtons[old]=this.lookButtons[index];
@@ -107,7 +136,9 @@ export class RacePad {
     return true;
   }
   lookLabel(index:number){
-    const button=this.lookButtons[index];
+    return this.buttonLabel(this.lookButtons[index]);
+  }
+  private buttonLabel(button:number){
     return button<0?'—':({8:'View',10:'LS',11:'RS',12:'D-pad ↑',13:'D-pad ↓',14:'D-pad ←',15:'D-pad →'} as Record<number,string>)[button]??'B'+(button+1);
   }
   steer = 0;
@@ -122,6 +153,16 @@ export class RacePad {
   private storageKey = '';
   private deviceId = '';
 
+  gearSlots=[2,0,3,1];
+  gearLabel(index:number){return this.labels[steps[this.gearSlots[index]][1]]}
+  bindGear(index:number,slot:number){
+    const other=this.gearSlots.indexOf(slot);
+    if(other<0)return false;
+    this.gearSlots[other]=this.gearSlots[index];
+    this.gearSlots[index]=slot;
+    this.store();
+    return true;
+  }
   private order = steps.map((_,i)=>i);
   sensitivity = 100;
   deadzone = 9.5;
@@ -133,30 +174,43 @@ export class RacePad {
     steps.forEach(([,key],i)=>this.labels[key]=physical[steps[this.order[i]][1]]);
   }
   private store(){
+    this.updateReverse();
     this.refreshLabels();
     try {
-      localStorage.setItem(this.prefsKey, JSON.stringify({lookStick:this.lookStick,lookButtons:this.lookButtons,order:this.order,sensitivity:this.sensitivity,deadzone:this.deadzone,vibration:this.vibration}));
+      localStorage.setItem(this.prefsKey, JSON.stringify({reverseOverride:this.reverseOverride,neutralButton:this.neutralButton,gearSlots:this.gearSlots,lookStick:this.lookStick,lookButtons:this.lookButtons,order:this.order,sensitivity:this.sensitivity,deadzone:this.deadzone,vibration:this.vibration}));
     } catch { /* Session only */ }
   }
   private load(buttonCount:number){
+    this.buttonCount=buttonCount;
     this.lookButtons.fill(-1);
     this.lookStick='Right';
+    this.neutralButton=-1;
+    this.reverseOverride=-1;
+    this.gearSlots=[2,0,3,1];
     this.order=steps.map((_,i)=>i);
     this.deadzone=9.5;
     this.sensitivity=100;
     this.vibration=true;
     try {
       const cfg=JSON.parse(localStorage.getItem(this.prefsKey)??'null');
+      if(Array.isArray(cfg?.gearSlots)&&cfg.gearSlots.length===4&&this.gearSlots.every(i=>cfg.gearSlots.includes(i)))
+        this.gearSlots=cfg.gearSlots;
       if(cfg && Array.isArray(cfg.order) && cfg.order.length===steps.length &&
           this.order.every(i=>cfg.order.includes(i)))this.order=cfg.order;
       if(!this.fallback&&Array.isArray(cfg?.lookButtons)&&cfg.lookButtons.length===4&&
         cfg.lookButtons.every((v:number,i:number)=>v===-1||(Number.isInteger(v)&&v>=0&&v<buttonCount&&
           !steps.some(([slot])=>slot===v)&&cfg.lookButtons.indexOf(v)===i)))this.lookButtons=cfg.lookButtons;
+      if(Number.isInteger(cfg?.neutralButton)&&cfg.neutralButton<buttonCount&&this.spareButton(cfg.neutralButton))
+        this.neutralButton=cfg.neutralButton;
+      if(Number.isInteger(cfg?.reverseOverride)&&cfg.reverseOverride<buttonCount&&
+         cfg.reverseOverride!==this.neutralButton&&this.spareButton(cfg.reverseOverride))
+        this.reverseOverride=cfg.reverseOverride;
       if(this.dualStick&&(cfg?.lookStick==='Left'||cfg?.lookStick==='Off'))this.lookStick=cfg.lookStick;
       if(typeof cfg?.vibration==='boolean')this.vibration=cfg.vibration;
       if(Number.isFinite(cfg?.deadzone) && cfg.deadzone>=0 && cfg.deadzone<=40)this.deadzone=cfg.deadzone;
       if(Number.isFinite(cfg?.sensitivity) && cfg.sensitivity>=50 && cfg.sensitivity<=150)this.sensitivity=cfg.sensitivity;
     } catch { /* Session only */ }
+    this.updateReverse();
     this.refreshLabels();
   }
   toggleVibration(){
@@ -177,6 +231,9 @@ export class RacePad {
   }
   reset(){
     this.save();
+    this.neutralButton=-1;
+    this.reverseOverride=-1;
+    this.gearSlots=[2,0,3,1];
     this.order=steps.map((_,i)=>i);
     this.deadzone=9.5; this.sensitivity=100; this.vibration=true;
     this.lookStick='Right';this.lookButtons.fill(-1);
@@ -186,6 +243,8 @@ export class RacePad {
 
   save(bindings?: Binding[]) {
     this.bindings = bindings;
+    this.updateReverse();
+    if(this.neutralButton>=0&&!this.spareButton(this.neutralButton)){this.neutralButton=-1;this.store()}
     this.setup = undefined;
     try {
       if (bindings) localStorage.setItem(this.storageKey, JSON.stringify(bindings));
@@ -229,6 +288,7 @@ export class RacePad {
         if(fallback)this.bindings = readBindings(this.storageKey,pad);
         this.dualStick=!this.wheel&&!fallback&&pad.axes.length>=4;
         if(this.wheel){
+          this.gearSlots=[2,0,3,1];
           this.order=steps.map((_,i)=>i);
           this.labels={...prompts.generic,gas:'Gas',brake:'Brake',down:'Shift down',up:'Shift up',confirm:'Select',back:'Back',pause:'Pause'};
           this.vibration=false;
@@ -264,6 +324,12 @@ export class RacePad {
         if (physical===4 || physical===5) bumpers |= 1 << physical;
       }
     }
+    if(this.wheel)for(let i=21;i<=24;i++)if(pad.buttons[i]?.pressed)down|=1<<i;
+    const neutral=pad.buttons[this.wheel?25:this.neutralButton];
+    if(neutral&&(neutral.pressed||neutral.value>.5))down|=1<<25;
+    // Sample the physical button before stick movement is translated into menu arrows.
+    const reverse=!this.wheel&&pad.buttons[this.reverseButton];
+    if(reverse&&(reverse.pressed||reverse.value>.5))down|=1<<26;
     const tapped=bumpers & ~this.bumpers;
     this.tabDirection=Number(!!(tapped & 32) && this.tabAvailable(5))-Number(!!(tapped & 16) && this.tabAvailable(4));
     this.bumpers=bumpers;

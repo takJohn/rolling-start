@@ -155,6 +155,30 @@ console.log('Manual rolling start, final-tick shifts, formation pace and green f
 const straight = Object.create(track);
 const flat = {...track.sampleAt(0), curvature:0, bank:0};
 straight.sampleAt = () => flat;
+{
+  const car=new physics.PlayerCarPhysics();
+  const tick=(selectedGear,throttle=true,brake=false)=>car.update(dt,{selectedGear,throttle,brake},straight,false,0);
+  for(const gap of [0,6]){
+    car.resetForRollingStart(straight,'MT');
+    tick(4);
+    for(let i=0;i<gap;i++)tick(0);
+    assert(tick(2).gearShifted);assert.equal(car.gear,2);assert(car.shiftKick>1.9);
+    tick(undefined);assert.equal(car.gear,2);
+  }
+  const coast=throttle=>{
+    car.resetForRollingStart(straight,'MT');car.gear=1;car.rpm=.4;
+    for(let i=0;i<60;i++)tick(0,throttle);
+    assert(car.neutral);assert.equal(car.shiftCue,'off');assert.equal(car.overRev,0);
+    assert(throttle?car.rpm>.95:car.rpm<.22);assert(car.speed>55&&car.speed<62);
+    return car.speed;
+  };
+  assert.equal(coast(true),coast(false));
+  const speed=car.speed;tick(0,true,true);assert(car.speed<speed);
+  car.speed=0;tick(0);assert.equal(car.speed,0);
+  tick(-1);assert(car.reversing);tick(0);assert(car.neutral&&!car.reversing);
+  car.resetForRollingStart(straight,'AT');tick(0);assert(!car.neutral);
+  console.log('Direct 4→2, neutral gates, throttle isolation, free revs, braking and reverse passed.');
+}
 // Equal-speed setups isolate racing choices from qualifying pace and grid position.
 {
   assert.equal(new Set(pack.cars.map(c=>[c.attack,c.defence].join('/'))).size,39);

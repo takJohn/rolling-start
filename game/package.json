@@ -1,7 +1,7 @@
 {
   "name": "rolling-start",
   "private": true,
-  "version": "1.0.16",
+  "version": "1.0.17",
   "type": "module",
   "scripts": {
     "pages": "npm run build && node tests/pages.mjs",

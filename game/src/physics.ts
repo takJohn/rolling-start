@@ -10,7 +10,7 @@ export interface InputState {
   right: boolean;
   shiftUpPressed: boolean;
   shiftDownPressed: boolean;
-  selectedGear?: number; // Direct four-position shifter, edge triggered
+  selectedGear?: number; // -1 requests reverse at rest, 0 disconnects drive, 1–4 select a ratio directly
   steerAxis?: number; // -1 left to +1 right
   gasAmount?: number; // 0 to 1
   brakeAmount?: number; // 0 to 1
@@ -242,7 +242,7 @@ export class PlayerCarPhysics {
   readonly crash = new Rollover();
   // Preserve the excess wheel speed for sound even when the tach is pinned.
   get overRev() {
-    return this.transmission === 'MT' && this.gear < 4 ? Math.max(0, this.speed / this.gearLimit - 1) : 0;
+    return !this.neutral && this.transmission === 'MT' && this.gear < 4 ? Math.max(0, this.speed / this.gearLimit - 1) : 0;
   }
 
   private get gearLimit() {
@@ -262,6 +262,8 @@ export class PlayerCarPhysics {
   public isDrafting = false;
   public steerInput = 0;
   public transmission: TransmissionMode = 'AT';
+  // Keep the last engaged ratio for the shift impulse across a brief neutral gate.
+  public neutral = false;
   public gear = 4;
   public rpm = 0.7;
   public lap = 1;
@@ -291,7 +293,7 @@ export class PlayerCarPhysics {
   private torqueDip = 0;
   // Formation, engine-braking downshifts and drift recovery keep their own sound.
   private get pullingGear() {
-    return !this.reversing && this.transmission === 'MT' && this.gear < 4 && !this.isDrifting &&
+    return !this.neutral && !this.reversing && this.transmission === 'MT' && this.gear < 4 && !this.isDrifting &&
       this.shiftWindow === 0 && this.speed <= this.gearLimit && !this.crash.flying;
   }
   get shiftCue() {
@@ -363,6 +365,7 @@ export class PlayerCarPhysics {
     this.turnLatched = false;
     this.torqueDip = 0;
     this.totalLaps = track.course?.laps ?? 8;
+    this.neutral = false;
     this.transmission = mode;
     this.totalDistance = start;
     this.wheelDistance = this.totalDistance;
@@ -433,7 +436,10 @@ export class PlayerCarPhysics {
     const hairpinLoad = track.coast || track.harbour ? smoothstep(Math.abs(sample.curvature),.027,.035) : 0;
     const keys = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     const wheel = autopilot ? 0 : clamp(input.steerAxis ?? keys, -1, 1);
-    const gas = clamp(input.gasAmount ?? (input.throttle ? 1 : 0), 0, 1);
+    const pedal = clamp(input.gasAmount ?? (input.throttle ? 1 : 0), 0, 1);
+    this.neutral = this.transmission==='MT' && input.selectedGear===0;
+    const gas = this.neutral ? 0 : pedal;
+    if(this.neutral)this.rpm=damp(this.rpm,.16+.84*pedal,pedal>.1?7:4,dt);
     const brake = clamp(input.brakeAmount ?? (input.brake ? 1 : 0), 0, 1);
     const steer = wheel * this.direction;
     this.gasAmount = autopilot ? 0 : gas;
@@ -456,8 +462,12 @@ export class PlayerCarPhysics {
       if (gas > .05) this.reversing = false;
       else if (brake > .05 && this.canChangeDirection) this.reversing = true;
       else if (brake <= .05 && this.speed === 0) this.reversing = false;
+    } else if (this.neutral) {
+      this.reversing=false;
+    } else if (!autopilot && input.selectedGear===-1 && this.canChangeDirection) {
+      this.reversing=true;
     } else if (!autopilot && this.gear === 1) {
-      if (this.reversing && (input.shiftUpPressed || input.selectedGear === 1)) {
+      if (this.reversing && (input.shiftUpPressed || (input.selectedGear ?? 0)>0)) {
         this.reversing = false;
       } else if (this.canChangeDirection && input.shiftDownPressed && !input.shiftUpPressed && input.selectedGear === undefined) {
         this.reversing = true;
@@ -466,7 +476,11 @@ export class PlayerCarPhysics {
     if (this.speed === 0) this.rollingBack = this.reversing;
     // Manual selection changes the tach and engine note during formation.
     // Autopilot still owns road speed and suppresses shift impulses until GO.
-    if (wasReverse || this.reversing) this.gear = 1;
+    if (this.reversing || (wasReverse && input.selectedGear===undefined)) this.gear = 1;
+    else if (this.neutral) {
+      this.recoveringGear = 0;
+      this.torqueDip = 0;
+    }
     else if (this.transmission === 'MT') {
       const selected = input.selectedGear;
       if (selected && Number.isInteger(selected) && selected >= 1 && selected <= 4) this.gear = selected;
@@ -509,7 +523,7 @@ export class PlayerCarPhysics {
     if (this.spinning) {
       this.turnHold = 0;
       this.speed *= spinDrag(dt, brake);
-      this.rpm = clamp(this.speed / this.gearLimit, .16, 1);
+      if(!this.neutral)this.rpm = clamp(this.speed / this.gearLimit, .16, 1);
       this.rotate(dt, track);
       return this.advance(track, this.speed * Math.cos(this.travelHeading) * dt, events);
     }
@@ -563,7 +577,7 @@ export class PlayerCarPhysics {
     }
     // A deliberate over-rev downshift can break the rear loose as the
     // driver turns in. Ordinary ratio changes and steering alone cannot.
-    const gearEntry = manual && !autopilot && !this.crash.active &&
+    const gearEntry = !this.neutral && manual && !autopilot && !this.crash.active &&
       this.shiftWindow > .25 && this.shiftKick > 0 && this.speed > this.gearLimit &&
       Math.abs(steer) > .36;
     if (!this.isDrifting && (this.brakeWindow > 0 || gearEntry) && this.speed > 40 &&
@@ -709,7 +723,10 @@ export class PlayerCarPhysics {
       // Grip fades in the tight turns. A controlled slide keeps the engine on song.
       const cornerLoss = bend * 8.8 * (1 - trail);
       const cap = this.gear === 4 ? gearMax - cornerLoss + draftHeadroom(this.wake, this.gear) : gearMax;
-      if (this.speed < cap) {
+      if (this.neutral) {
+        // Rolling resistance and brakes still apply, with no engine braking or tow torque.
+        this.speed = coasting;
+      } else if (this.speed < cap) {
         const fade = this.pullingGear ? smoothstep(this.speed / gearMax * LIMIT, SHIFT_MAX, LIMIT) : 0;
         // Below the kickdown point a tall manual ratio bogs under load.
         // Keep some pull for recovery, matching normal torque by the time
@@ -816,7 +833,7 @@ export class PlayerCarPhysics {
 
     // Shift thresholds decide when AT changes gear. Engine rpm follows the
     // selected ratio instead, with clutch slip near idle and a pegged dial.
-    this.rpm = clamp(this.speed / this.gearLimit, .16, 1);
+    if(!this.neutral)this.rpm = clamp(this.speed / this.gearLimit, .16, 1);
     this.topSpeedMph = Math.max(this.topSpeedMph, this.speed * MPS_TO_MPH);
 
     // Inside lines cover less ground. Cap the gain and lose it on the shoulder.
@@ -889,7 +906,7 @@ export class PlayerCarPhysics {
     if (distance !== 0) this.lateral = clamp(this.lateral+dx,-bound,bound);
     this.lateralVel = dx/dt;
     this.steerInput = this.wheelLock*this.direction;
-    this.rpm = clamp(this.speed/limit,.16,1);
+    if(!this.neutral)this.rpm = clamp(this.speed/limit,.16,1);
     // Blend back to the racing model only when travelling along the road.
     if (!this.reversing && this.speed > 13 && Math.abs(Math.sin(this.heading)) < .22) {
       this.driftAngle = Math.asin(Math.sin(this.heading));

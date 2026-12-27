@@ -208,7 +208,20 @@ Open **Settings → Controls** from mode selection, or **Controls** in the pause
 
 **Experimental force feedback** is off by default and targets single-axis OpenFFBoard and two Logitech USB modes (G920 046d:c262 and G923 Xbox 046d:c26e). Logitech requires matching Gamepad and WebHID IDs, HID++ long reports and timed effects (feature 0x8123). Use one wheel in native PC mode. G PRO, RS50, G29, G923 PlayStation and TRUEFORCE are unsupported. If the device does not acknowledge commands, feedback disconnects and steering remains available. Physical hardware is unverified. Use a WebHID-capable browser in a secure, standalone tab. Secure the base, limit torque in the hardware settings, close other driving apps and keep the hardware stop accessible. In **Wheel → Force**, pair the matching base and test direction while holding the centred rim. Confirm the direction only if the pulse is clear. Disconnect if uncertain. Race effects start at 2% by default and are capped at 8% of the command range. These percentages do not measure physical torque. Press **F8** to disconnect feedback. A pause stops the effect, while focus loss or unplugging requires pairing again.
 
-The table shows the default bindings. Press **K** on the title screen to switch keyboard presets. Your custom layout remains available under **Controls → Keyboard**.
+### Manual shifting
+
+Choose **Controls → Controller or Keyboard → Manual shifting**, or **Wheel → Buttons**. Sequential remains the default. Select Manual before racing to use your chosen shifting mode.
+
+- **H-Shifter · Hold** keeps the last gear engaged. Tap another gear to change directly, including fourth to second. Assign an optional Neutral button to coast and free-rev.
+- **H-Shifter · Neutral** engages a gear while you hold it. Release all gear buttons to coast in neutral.
+
+Gears 1–4 default to **X, A, Y, B** on Xbox, **□, ✕, △, ○** on PlayStation and **1–4** on the keyboard. You can remap them or assign wheel buttons. In either H-shifter mode, **LB/L1** looks back, **RB/R1** changes camera and Pause provides retry options.
+
+For reverse on a controller, slow to 3 mph or less, then press **D-pad down** and use the accelerator. Tap in Hold mode or keep the button down in Neutral mode. Select first to drive forward. Change the binding under **Controls → Controller → Reverse**. If you already use D-pad down for another action, check the displayed binding.
+
+### Default controls
+
+The table shows the default bindings for Sequential. Press **K** on the title screen to switch keyboard presets. Your custom layout remains available under **Controls → Keyboard**.
 
 | Action | Arrows | WASD | DualSense | Touch |
 | --- | --- | --- | --- | --- |

@@ -1,3 +1,4 @@
+import {shifting,changeShifting,shiftHelp} from './shifter';
 import {setup as setupCheck} from './gproCheck.js';
 import {logitechProduct,chooseLogitech,LogitechForce} from './logitechForce';
 import {actions,assignButton,capture,defaults,identity,mapped,read,response,sample,valid,type Profile,type Tune} from './wheelInput';
@@ -285,8 +286,11 @@ export class Wheel {
       this.sliders(3,7);
       this.button('Reset response',()=>{Object.assign(c.tune,defaults,{strength:c.tune.strength,texture:c.tune.texture});this.save();this.render()});
     }else if(this.tab===2){
-      this.body.innerHTML='<h3>Wheel buttons</h3><p>Select an action and press a button. Look controls can share menu directions. Bind the same look button again to clear it.</p>';
+      this.body.innerHTML='<h3>Wheel buttons</h3><p>Select an action and press a button. Use spare wheel buttons for gears 1–4. Repeat a gear or look binding to clear it.</p>';
+      this.button('Manual shifting · '+shifting,()=>{this.cancel();changeShifting();this.render()}).classList.add('wbind');
+      this.body.append(Object.assign(document.createElement('p'),{textContent:shiftHelp()}));
       actions.forEach((a,i)=>{
+        if(i===19&&shifting!=='H-Shifter · Hold')return;
         const b=this.button(a,()=>{this.binding=this.binding===i?-1:i;this.released=false;this.render()},this.binding===i);
         b.classList.add('wbind');
         b.append(Object.assign(document.createElement('b'),{textContent:this.binding===i?'Listening…':c.buttons[i]<0?'—':'B'+(c.buttons[i]+1)}));

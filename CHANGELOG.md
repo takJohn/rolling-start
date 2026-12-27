@@ -1,5 +1,11 @@
 # Rolling Start changelog
 
+## v1.0.17 — 27 December 2026
+
+- Added two H-shifter options for Manual. Hold keeps your selected gear engaged. Neutral lets you coast and free-rev when you release the gear. Sequential remains the default.
+- Select any gear directly with remappable controller buttons, keys or wheel buttons. Hold mode also supports an optional Neutral binding.
+- In both H-shifter modes, D-pad down selects reverse at low speed and LB/L1 looks back. You can remap Reverse under Controls → Controller.
+
 ## v1.0.16 — 27 December 2026
 
 - Harbour City’s Arcade ending now keeps the race on screen throughout the credits, removing pauses while other circuits loaded. All five course songs appear together in one panel.

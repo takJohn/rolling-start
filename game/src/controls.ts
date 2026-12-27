@@ -1,3 +1,4 @@
+import {shifting,changeShifting,shiftHelp} from './shifter';
 import type {Wheel} from './wheel';
 import {startScroll,stopScroll} from './menuRepeat';
 import { setButton } from './buttons';
@@ -35,6 +36,8 @@ function controller(keys: PadPrompts, look?: RacePad['lookStick']) {
 
 }
 
+const neutralSlot=steps.length+8;
+const reverseSlot=neutralSlot+1;
 const padNames = ['Start / select','Back / look back','Practice / retry','Camera','Shift down','Shift up','Accelerate','Brake','Pause'];
 const tabs = ['Keyboard','Controller','Touch','Wheel'];
 const wheelTab=tabs.indexOf('Wheel');
@@ -71,6 +74,7 @@ export class Controls {
     this.reset.onclick=()=>{
       this.chime('select');
       this.cancel();
+      if(this.tab<2)changeShifting(true);
       if(this.tab===0)resetKeyboard();
       else if(this.tab===1)this.pad.reset();
       else resetTouchLevel();
@@ -87,7 +91,7 @@ export class Controls {
         e.preventDefault();
         if(e.repeat||e.metaKey||e.altKey||e.ctrlKey)return;
         if(bindKey(this.capture,e.code)){this.chime('select');this.update()}
-        else this.message.textContent='Reserved key. Try a letter, arrow, Shift or Space. Esc cancels.';
+        else this.message.textContent=this.capture==='neutral'?'Choose an unused key. Repeat the binding to clear it.':'Reserved key. Try a letter, arrow, Shift or Space. Esc cancels.';
       } else if(e.key.startsWith('Arrow')){
         e.preventDefault();
         const y=Number(e.key==='ArrowDown')-Number(e.key==='ArrowUp');
@@ -300,16 +304,31 @@ export class Controls {
           });
         }
       }
+      const mode=row('shifting','Manual shifting',shifting,()=>{changeShifting();this.update()});
+      const help=document.createElement('small');
+      help.className='stick-help';
+      help.textContent=shiftHelp();
+      this.body.prepend(mode,help);
+      const direct=isPad&&shifting!=='Sequential';
+      if(direct)help.textContent+=shifting==='H-Shifter · Hold'
+        ? ' Tap Reverse at a stop. Select 1st to drive forward. Pause to retry.'
+        : ' Hold Reverse at a stop. Release for neutral. Pause to retry.';
       const bind=(action:KeyAction|number,name:string,key:string)=>{
         const selected=action===this.capture;
         const button=row(String(action),name,selected?'…':key,()=>{
           this.capture=selected?undefined:action; this.waiting=true;this.render();
         });
-        if(isPad&&!selected&&typeof action==='number'&&action<steps.length)setButton(button.querySelector('kbd')!,key);
+        if(isPad&&!selected&&typeof action==='number'&&(action<steps.length||(action>=steps.length+4&&action<neutralSlot)))setButton(button.querySelector('kbd')!,key);
         button.classList.toggle('listening',selected);
       };
       if(isPad){
-        steps.forEach(([,key],i)=>bind(i,padNames[i],this.pad.labels[key]));
+        if(direct){
+          ['1st','2nd','3rd','4th'].forEach((name,i)=>bind(steps.length+4+i,name+' gear',this.pad.gearLabel(i)));
+          bind(reverseSlot,'Reverse',this.pad.reverseLabel);
+        }
+        if(shifting==='H-Shifter · Hold')bind(neutralSlot,'Neutral (optional)',this.pad.neutralLabel);
+        const names=direct?['Menu select','Menu back','Retry (AT)','Camera (AT)','Look back','Camera (MT)',...padNames.slice(6)]:padNames;
+        steps.forEach(([,key],i)=>bind(i,names[i],this.pad.labels[key]));
         if(!this.pad.fallback){
           const heading=document.createElement('strong');
           heading.className='look-heading';
@@ -322,17 +341,21 @@ export class Controls {
           this.capture=undefined;this.calibrating=true;this.pad.setup=new PadSetup();this.render();
         });
       }else for(const k of Object.keys(keyActions) as KeyAction[]){
-        const v=layout[k];bind(k,keyActions[k],keyLabel(typeof v==='string'?v:v[0]));
+        if(k==='neutral'&&shifting!=='H-Shifter · Hold')continue;
+        const v=layout[k]||'—';bind(k,keyActions[k],keyLabel(typeof v==='string'?v:v[0]));
       }
+      const gearCapture=typeof this.capture==='number'&&this.capture>=steps.length+4;
       const lookCapture=typeof this.capture==='number'&&this.capture>=steps.length;
-      this.message.textContent=lookCapture?'Press a D-pad direction or spare button. Repeat the same binding to clear it. Back cancels.':this.capture!==undefined?
+      this.message.textContent=this.capture===reverseSlot?'Press a spare button for reverse. Back cancels.':
+        this.capture===neutralSlot||this.capture==='neutral'?
+        'Choose an unused '+(isPad?'button':'key')+'. Repeat the binding to clear it.':gearCapture?'Press a gear button to swap. Move left to cancel.':lookCapture?'Press a D-pad direction or spare button. Repeat the same binding to clear it. Back cancels.':this.capture!==undefined?
         (isPad?'Press a button or trigger. Move left to cancel.':'Press a new key. Esc cancels.')+' Used bindings swap.':
-        isPad?'Steer with the '+(this.pad.lookStick==='Left'?'right':'left')+' stick. Hold brake in Automatic or shift below 1st in Manual to reverse.':
+        direct?'Gear bindings follow the four menu and action buttons. Changing a gear swaps only the two gears.':isPad?'Steer with the '+(this.pad.lookStick==='Left'?'right':'left')+' stick. Hold brake in Automatic or shift below 1st in Manual to reverse.':
         'Select an action to customise. Enter starts a race. Esc pauses.';
       if(!isPad && this.capture===undefined){
         const guide=document.createElement('small');
         guide.className='shortcuts';
-        guide.textContent=(layout.name==='Custom'?'':'Z / X gas and brake · ')+(layout.name==='WASD'?'Q / E or ← / → shift · ':'')+'1–4 gears · 5–8 views · Hold brake in AT or shift below 1st in MT to reverse.';
+        guide.textContent=(layout.name==='Custom'?'':'Z / X gas and brake · ')+(layout.name==='WASD'?'Q / E or ← / → shift · ':'')+'5–8 views · Hold brake in AT or shift below 1st in MT to reverse.';
         this.message.append(guide);
       }
     }
@@ -352,12 +375,21 @@ export class Controls {
     if(this.wheel.capturing||(this.wheel.open&&p.fallback))return;
     if(!p.connected||!document.hasFocus()||document.hidden)return;
     if(typeof this.capture==='number'){
+      if(this.capture>=steps.length+4&&this.capture<neutralSlot){
+        if(this.waiting){this.waiting=steps.some(([slot])=>p.held(slot));return}
+        if(p.pressed(14)||p.pressed(15)||p.pressed(9)){this.back();return}
+        const slot=p.gearSlots.find(i=>p.pressed(i));
+        if(slot!==undefined&&p.bindGear(this.capture-steps.length-4,slot)){this.chime('select');this.update()}
+        return;
+      }
       if(this.capture>=steps.length){
         if(this.waiting){this.waiting=p.buttonDown>=0;return}
         if(p.pressed(1)||p.pressed(9)){this.back();return}
         if(p.buttonDown>=0){
-          if(p.bindLook(this.capture-steps.length,p.buttonDown)){this.chime('select');this.update()}
-          else {this.waiting=true;this.message.textContent='Already assigned. Try a D-pad direction or spare button.'}
+          const bound=this.capture===reverseSlot?p.bindReverse(p.buttonDown):
+            this.capture===neutralSlot?p.bindNeutral(p.buttonDown):p.bindLook(this.capture-steps.length,p.buttonDown,shifting!=='Sequential');
+          if(bound){this.chime('select');this.update()}
+          else {this.waiting=true;this.message.textContent='Already assigned. Try a spare button.'}
         }
         return;
       }

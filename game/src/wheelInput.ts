@@ -1,5 +1,5 @@
-export const actions=['Select','Back / Look back','Retry','Camera','Shift down','Shift up','Pause','Menu up','Menu down','Menu left','Menu right','Look left','Look right','Look behind','Look forward'];
-const slots=[0,1,2,3,4,5,9,12,13,14,15,17,18,19,20];
+export const actions=['Select','Back / Look back','Retry','Camera','Shift down','Shift up','Pause','Menu up','Menu down','Menu left','Menu right','Look left','Look right','Look behind','Look forward','1st gear','2nd gear','3rd gear','4th gear','Neutral (optional)'];
+const slots=[0,1,2,3,4,5,9,12,13,14,15,17,18,19,20,21,22,23,24,25];
 export const defaults={dead:2,curve:100,lock:100,gasDead:3,gasMax:100,brakeDead:3,brakeMax:100,strength:2,texture:50};
 export type Tune=typeof defaults;
 type Range={i:number,rest:number,end:number};
@@ -28,7 +28,7 @@ export function valid(p:Gamepad,c:Profile){
     (c.left.end-c.left.rest)*(c.right.end-c.right.rest)<0&&
     c.gas.i!==c.left.i&&c.brake.i!==c.left.i&&
     (c.gas.i!==c.brake.i||(c.gas.end-c.gas.rest)*(c.brake.end-c.brake.rest)<0)&&
-    (c.buttons.length===11||c.buttons.length===slots.length)&&c.buttons.every(i=>Number.isInteger(i)&&i>=-1&&i<p.buttons.length)&&
+    (c.buttons.length===11||c.buttons.length===15||c.buttons.length===19||c.buttons.length===slots.length)&&c.buttons.every(i=>Number.isInteger(i)&&i>=-1&&i<p.buttons.length)&&
     Object.keys(defaults).every(k=>Number.isFinite(c.tune[k as keyof Tune]))&&
     c.tune.strength>=0&&c.tune.strength<=8&&c.tune.texture>=0&&c.tune.texture<=100&&
     c.tune.dead>=0&&c.tune.lock>c.tune.dead&&c.tune.curve>0&&
@@ -38,7 +38,17 @@ export function valid(p:Gamepad,c:Profile){
 export function assignButton(p:Gamepad,c:Profile,action:number,button:number){
   const buttons=c.buttons;
   if([c.gas,c.brake].some(r=>r.i===p.axes.length+button))return false;
-  const camera=action>=11,menu=action>=7&&!camera;
+  const gear=action>=15;
+  const camera=action>=11&&!gear,menu=action>=7&&action<11;
+  if(gear){
+    const used=buttons.indexOf(button);
+    if(used>=0&&used!==action&&(action===19||used===19))return false;
+    if(used>=0&&used<15)return false;
+    if(used>=15)buttons[used]=buttons[action];
+    buttons[action]=used===action?-1:button;
+    return true;
+  }
+  if(buttons.indexOf(button,15)>=0)return false;
   const previous=buttons[action];
   if(camera&&previous===button){buttons[action]=-1;return true}
   if(action<7&&buttons.indexOf(button,11)>=0)return false;
@@ -68,7 +78,7 @@ export function read(p:Gamepad,c:Profile){
 // to menu navigation as a second stick, or duplicate a real device's rumble.
 export function mapped(p:Gamepad,c:Profile){
   const {steer,gas,brake}=read(p,c);
-  const buttons=Array.from({length:21},(_,i)=>{
+  const buttons=Array.from({length:26},(_,i)=>{
     const value=i===7?gas:i===6?brake:p.buttons[c.buttons[slots.indexOf(i)]]?.value??0;
     return {value,pressed:value>.5,touched:value>0};
   });

@@ -13,7 +13,8 @@ import {FrameMeter} from './frameMeter';
 import { crowdLevel } from './terraces';
 import { canSalute } from './cannon';
 import { button, keycap, setButton, plainKey } from './buttons';
-import { layout, switchLayout, keyLabel } from './keyboard';
+import { GearSelector, shifting } from './shifter';
+import { gearKeys, layout, switchLayout, keyLabel } from './keyboard';
 import {brakeBloom} from './bloom';
 import { Commentary } from './commentary';
 import { RenderBudget } from './renderBudget';
@@ -177,6 +178,49 @@ class RollingStartGame {
   }
   private readonly keys = new Set<string>();
   private selectedGear?: number;
+  private selector=new GearSelector();
+  private neutralLatched=false;
+  private get direct(){
+    return this.transmission==='MT' && shifting!=='Sequential' && (!this.touch.enabled||this.pad.connected);
+  }
+  private get directPad(){return this.direct && this.pad.connected && !this.pad.wheel}
+  private get fourthKey(){
+    if(this.directPad)return this.pad.gearLabel(3);
+    if(this.pad.wheel&&this.direct)return 'Gear 4';
+    return this.pad.connected?this.pad.labels.up:this.touch.enabled?'▲':keyLabel(layout.gear4);
+  }
+  private blockedGearButtons=0;
+  private gearButton(i:number){return this.pad.wheel?21+i:this.pad.gearSlots[i]}
+  private gearInput(){
+    if(!this.direct||shifting!=='H-Shifter · Hold')this.neutralLatched=false;
+    if(!this.direct||this.phase==='title')return this.selectedGear;
+    if(this.selectedGear===-1){
+      this.neutralLatched=false;
+      return -1;
+    }
+    if(shifting==='H-Shifter · Hold'){
+      if(this.selectedGear!==undefined)this.neutralLatched=this.selectedGear===0;
+      else if(this.neutralLatched&&(this.shiftDownQueued||this.shiftUpQueued)){
+        this.neutralLatched=false;
+        if(this.shiftDownQueued&&this.player.canChangeDirection)return -1;
+      }
+      if(this.neutralLatched)return 0;
+    }
+    let held=0;
+    for(let i=0;i<4;i++){
+      const slot=this.gearButton(i);
+      if(!this.pad.held(slot))this.blockedGearButtons&=~(1<<slot);
+      if(this.keys.has(layout[gearKeys[i]]) || (this.pad.connected && this.pad.held(slot) && !(this.blockedGearButtons&(1<<slot))))
+        held|=1<<(i+1);
+    }
+    // A gated wheel shifter can already be in position when the countdown begins.
+    const pressed=this.selectedGear??(this.pad.wheel&&held?31-Math.clz32(held):undefined);
+    const gear=this.selector.select(pressed,held);
+    if(gear===0 && this.directPad && this.pad.held(26) && this.player.reversing)return -1;
+    if(gear===0 && ((this.pad.wheel&&this.pad.held(4))||layout.down.some(code=>this.keys.has(code))) &&
+       (this.player.reversing||this.player.canChangeDirection))return -1;
+    return gear;
+  }
   private shiftUpQueued = false;
   private shiftDownQueued = false;
 
@@ -397,6 +441,7 @@ class RollingStartGame {
     this.heave = this.roadPitch = this.travelYaw = this.slideView = 0;
     this.roll = this.rollSpeed = this.pitch = this.pitchSpeed = 0;
     this.particles.reset();
+    this.neutralLatched=false;
     this.player.resetForRollingStart(this.track, this.transmission, start);
     this.aiPack.resetForRollingStart(this.track, this.practice || this.attack ? 0 : Math.random(), start);
     document.body.classList.toggle('practising', this.practice);
@@ -620,7 +665,7 @@ class RollingStartGame {
     this.balance.style.setProperty('--tail', THREE.MathUtils.clamp(slip, -47, 47).toFixed(1) + '%');
     this.balance.style.setProperty('--wheel', (car.steerInput * 47).toFixed(1) + '%');
     const manual = car.transmission === 'MT';
-    const up = this.pad.connected ? this.pad.labels.up : this.touch.enabled ? '▲' : keyLabel(layout.up[0]);
+    const up = this.direct ? this.fourthKey : this.pad.connected ? this.pad.labels.up : this.touch.enabled ? '▲' : keyLabel(layout.up[0]);
     const {entry,exit,coached}=this.front.section;
     const distance = car.totalDistance;
     const reverse = distance >= (this.track.course.practiceReversal ?? Infinity);
@@ -635,7 +680,7 @@ class RollingStartGame {
       if(this.sectionClock.textContent!==clock)this.sectionClock.textContent=clock;
       if(this.sectionTarget.textContent!==label)this.sectionTarget.textContent=label;
     }
-    const cue = this.cornerScored ? (this.touch.enabled&&!this.pad.connected?'Retry  /  Pause to change section':retry+'  Retry  /  Pause to change section')
+    const cue = this.cornerScored ? (this.directPad?'Pause to retry or change section':this.touch.enabled&&!this.pad.connected?'Retry  /  Pause to change section':retry+'  Retry  /  Pause to change section')
       : !coached ? this.sectionCue(distance,entry,exit)
       : this.track.harbour && bend ? (
       distance < bend.brake ? 'Set up wide  ·  Brake ahead'
@@ -680,6 +725,7 @@ class RollingStartGame {
       else this.cue.textContent=cue;
     }
     if (!this.lastCorner&&!this.cornerScored) {
+      if(this.directPad){this.lastRun.textContent='PAUSE TO RETRY OR CHANGE SECTION';return}
       const hint = retry + '  RETRY   /   ' + (this.pad.connected ? this.pad.labels.pause : this.touch.enabled ? 'Ⅱ' : 'ESC') + '  MENU';
       if (this.lastRun.textContent !== hint) {
         if(this.pad.connected)this.lastRun.replaceChildren(button(retry),'  RETRY   /   ',button(this.pad.labels.pause),'  MENU');
@@ -979,8 +1025,10 @@ class RollingStartGame {
         if (this.practice) this.resetCorner();
         else this.front.chooseSection(true);
 
-      } else if (/^Digit[1-4]$/.test(code) && (this.phase === 'racing' || this.phase === 'countdown') && this.transmission === 'MT') {
-        this.selectedGear = Number(code.slice(-1));
+      } else if (code===layout.neutral && this.direct && shifting==='H-Shifter · Hold') {
+        this.selectedGear=0;
+      } else if (this.transmission === 'MT' && (this.phase === 'racing' || this.phase === 'countdown') && gearKeys.some(k=>layout[k]===code)) {
+        this.selectedGear = gearKeys.findIndex(k=>layout[k]===code)+1;
       } else if (/^Digit[5-8]$/.test(code) && (this.phase === 'racing' || this.phase === 'countdown')) {
         this.changeCamera(((Number(code.slice(-1)) - 3) % 4) as CameraMode);
       } else if (code === layout.camera && (this.phase === 'racing' || this.phase === 'countdown')) {
@@ -1109,6 +1157,11 @@ class RollingStartGame {
     const inputs=this.wheel.poll(pads,ready);
 
     const activePad = pad.poll(inputs,ready,this.wheel.open);
+    // A held menu confirm must be released before it can engage a face-button gear.
+    if(!ready||this.pause.open||this.controls.open||this.phase==='title'){
+      this.blockedGearButtons=0;
+      if(!pad.wheel)for(let i=0;i<4;i++)if(pad.held(i))this.blockedGearButtons|=1<<i;
+    }
     this.haptics.connect(ready && pad.vibration ? activePad : undefined);
     if (previous !== pad.connected || previousLabels !== pad.labels) {
       this.refreshPad();
@@ -1176,6 +1229,17 @@ class RollingStartGame {
       return;
     }
     if (pad.pressed(9)) return this.pauseRace();
+    if(this.direct){
+      for(let i=0;i<4;i++)if(pad.pressed(this.gearButton(i)))this.selectedGear=i+1;
+      if(shifting==='H-Shifter · Hold'&&pad.pressed(25))this.selectedGear=0;
+      if(this.directPad){
+        if(pad.pressed(5))this.changeCamera();
+        // Require a fresh press at low speed. Holding a menu direction or braking
+        // through the reverse threshold must never select reverse by itself.
+        if(pad.pressed(26)&&this.player.canChangeDirection)this.selectedGear=-1;
+        return;
+      }
+    }
     if ((this.attack||this.practice) && pad.pressed(2)) return this.restart();
     if (pad.pressed(3)) {
       this.changeCamera();
@@ -1196,7 +1260,7 @@ class RollingStartGame {
       gasAmount: this.gas, brakeAmount: this.brake,
       steerAxis: left && right ? this.lastDirection : left || right ? undefined : this.touch.steer ?? this.pad.steer,
       left, right,
-      selectedGear: this.selectedGear,
+      selectedGear: this.gearInput(),
       shiftUpPressed: this.shiftUpQueued,
       shiftDownPressed: this.shiftDownQueued,
     };
@@ -1259,7 +1323,7 @@ class RollingStartGame {
     if (this.phase === 'finished' && !this.completedRace) return;
     this.lookingBack = (this.phase === 'racing' || this.phase === 'countdown')
       && !this.player.crash.active && !this.player.spinning
-      && (this.keys.has(layout.back) || this.pad.held(1) || this.touch.lookingBack);
+      && (this.keys.has(layout.back) || this.pad.held(this.directPad?4:1) || this.touch.lookingBack);
     this.updateGlance(dt);
     // Short chassis tremor. Integrate distance in physics, sample here so
     // frame rate and changing engine speed cannot reset the phase.
@@ -1752,14 +1816,18 @@ class RollingStartGame {
       if (!this.practice && !this.attack) this.timing.live(this.currentLapTime);
       this.hud.update(this.player, this.raceTimer,
         this.currentLapTime, this.track, this.practice || this.attack ? this.noRivals : this.aiPack.cars);
-      if (this.needsFourth && (this.player.gear === 4 || this.totalRaceTime >= 2.5)) this.needsFourth = false;
-      const stopped = this.transmission === 'MT' && this.phase === 'racing' && this.player.canChangeDirection && this.player.gear === 1;
+      if (this.needsFourth && ((!this.player.neutral && this.player.gear === 4) || this.totalRaceTime >= 2.5)) this.needsFourth = false;
+      const stopped = this.transmission === 'MT' && this.phase === 'racing' && this.player.canChangeDirection && (this.directPad || this.player.neutral || this.player.gear === 1);
       const reverse = this.player.reversing;
-      const key = stopped
-        ? this.pad.connected ? (reverse ? this.pad.labels.up : this.pad.labels.down) : this.touch.enabled ? (reverse ? '▲' : '▼') : keyLabel(reverse ? layout.up[0] : layout.down[0])
-        : this.pad.connected ? this.pad.labels.up : this.touch.enabled ? '▲' : '4';
+      let key=this.fourthKey;
+      if(stopped){
+        if(this.direct&&reverse)key=this.directPad?this.pad.gearLabel(0):this.pad.wheel?'Gear 1':keyLabel(layout.gear1);
+        else if(this.directPad)key=this.pad.reverseLabel;
+        else if(this.pad.connected)key=reverse?this.pad.labels.up:this.pad.labels.down;
+        else key=this.touch.enabled?(reverse?'▲':'▼'):keyLabel(reverse?layout.up[0]:layout.down[0]);
+      }
       this.hud.startShiftHint(stopped || this.needsFourth, key,
-        stopped ? (reverse ? 'Forward' : 'Reverse') : 'Shift to 4th', this.pad.connected);
+        stopped ? (reverse ? 'Forward' : this.directPad&&shifting==='H-Shifter · Neutral'?'Hold for reverse':'Reverse') : 'Shift to 4th', this.pad.connected);
       if(this.attack)this.solo.render(this.phase==='racing');
       if(this.practice){
         if(this.cornerStart&&!this.cornerScored)this.solo.renderGhost();
@@ -1871,7 +1939,7 @@ class RollingStartGame {
       if(!this.attack)this.aiPack.update(dt, this.track, this.player, false);
 
       if (step >= 1 && step <= 3) this.updateCountdownHint(input.throttle);
-      this.needsFourth = this.transmission === 'MT' && this.countdownTimer <= 1.000001 && this.player.gear < 4;
+      this.needsFourth = this.transmission === 'MT' && this.countdownTimer <= 1.000001 && (this.player.neutral || this.player.gear < 4);
       if (this.countdownTimer <= 1e-8) {
         this.phase = 'racing';
         // Replace the grid sample with the pose at the timing line.

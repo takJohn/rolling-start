@@ -98,6 +98,19 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
   assert(!assignButton(device,{...config,gas:{i:4,rest:0,end:1}},11,2));
   assert(assignButton(device,config,11,14));
   assert.equal(config.buttons[11],-1);assert.equal(config.buttons[9],14);
+  assert(valid(device,{...config,buttons:config.buttons.slice(0,15)}));
+  assert(!assignButton(device,config,15,3));
+  for(let i=0;i<4;i++){
+    assert(assignButton(device,config,15+i,4+i));
+    device.buttons[4+i]={pressed:true,value:1};poll();
+    assert(driver.pressed(21+i));poll();assert(driver.held(21+i));
+    device.buttons[4+i]={pressed:false,value:0};poll();assert(!driver.held(21+i));
+  }
+  assert(valid(device,{...config,buttons:config.buttons.slice(0,19)}));
+  assert(!assignButton(device,config,19,4));
+  assert(assignButton(device,config,19,8));
+  device.buttons[8]={pressed:true,value:1};poll();assert(driver.pressed(25));
+  poll();assert(!driver.pressed(25));assert(assignButton(device,config,19,8));assert.equal(config.buttons[19],-1);
   assert(valid(device,JSON.parse(JSON.stringify(config))));
   console.log('Wheel glances, shared menu D-pad, pedal isolation and legacy profiles passed.');
 }

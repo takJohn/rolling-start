@@ -263,12 +263,12 @@ export class ArcadeHUD {
     const warn = player.wrongWay && !player.reversing && Math.cos(player.travelHeading) < -.35;
     if (this.wrongWay.hidden === warn) this.wrongWay.hidden = !warn;
     setReadout(this.speedEl, String(displaySpeed(player.speed)));
-    if (this.gearFlash && player.gear !== this.flashGearNumber) {
+    if (this.gearFlash && (player.neutral || player.gear !== this.flashGearNumber)) {
       this.gearFlash.cancel();
       this.gearGlow?.cancel();
       this.gearFlash = undefined;
     }
-    setReadout(this.gearEl, player.reversing ? 'R' : String(player.gear));
+    setReadout(this.gearEl, player.reversing ? 'R' : player.neutral ? 'N' : String(player.gear));
     setReadout(this.transModeEl, player.transmission);
     this.needle.style.transform = `rotate(${((player.rpm - .5) * DIAL_SWEEP).toFixed(1)}deg)`;
     const cue = player.shiftCue;

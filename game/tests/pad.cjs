@@ -135,7 +135,39 @@ assert(kb.bindKey('back','KeyZ'));
 for(const code of ['Escape','Enter','Digit3','KeyU','KeyT','KeyK'])assert(!kb.bindKey('camera',code));
 assert.equal(keys().layout.back,'KeyZ');
 kb.useLayout('Arrows');kb.useLayout('Custom');assert.equal(kb.layout.gas,'KeyS');
+assert.equal(kb.layout.neutral,'');
+assert(!kb.bindKey('neutral',kb.layout.gas));
+assert(kb.bindKey('neutral','KeyN'));assert.equal(keys().layout.neutral,'KeyN');
+assert(kb.bindKey('neutral','KeyN'));assert.equal(keys().layout.neutral,'');
+assert(kb.bindKey('gear2','KeyJ'));assert.equal(keys().layout.gear2,'KeyJ');
 kb.resetKeyboard();assert.equal(keys().layout.gas,'ArrowUp');
+const select=new lib.RacePad();select.poll([spare]);
+assert.deepEqual([0,1,2,3].map(i=>select.gearLabel(i)),['X','A','Y','B']);
+assert(select.bindGear(1,1));assert.equal(select.gearLabel(1),'B');
+assert.equal(select.reverseLabel,'D-pad ↓');
+assert(!select.bindReverse(4));assert(!select.bindReverse(14));
+assert(!select.bindLook(2,13,true));assert(!select.bindNeutral(13));
+assert(select.bindReverse(11));assert(!select.bindNeutral(11));
+assert.equal(select.neutralLabel,'—');assert(!select.bindNeutral(0));assert(!select.bindNeutral(14));
+assert(select.bindNeutral(12));assert(!select.bindLook(2,12));
+const savedPad=new lib.RacePad();savedPad.poll([spare]);
+assert.equal(savedPad.reverseLabel,'RS');assert(!savedPad.bindReverse(12));
+assert.equal(savedPad.neutralLabel,'D-pad ↑');assert(savedPad.bindNeutral(12));assert.equal(savedPad.neutralLabel,'—');
+assert.equal(savedPad.gearLabel(3),'A');assert.equal(savedPad.labels.confirm,'A');
+savedPad.reset();assert.equal(savedPad.reverseLabel,'D-pad ↓');
+const modes=()=>{
+  const mod={};new Function('exports',ts.transpile(fs.readFileSync('src/shifter.ts','utf8'),
+    {module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}))(mod);return mod;
+};
+const shift=modes(),selector=new shift.GearSelector();
+assert.equal(shift.shifting,'Sequential');shift.changeShifting();
+assert.equal(modes().shifting,'H-Shifter · Hold');
+assert.equal(selector.select(2,4),2);assert.equal(selector.select(undefined,0),undefined);
+shift.changeShifting();assert.equal(modes().shifting,'H-Shifter · Neutral');
+assert.equal(selector.select(4,16),4);assert.equal(selector.select(2,20),2);
+assert.equal(selector.select(undefined,20),2);assert.equal(selector.select(undefined,16),4);
+assert.equal(selector.select(undefined,0),0);shift.changeShifting(true);
+assert.equal(modes().shifting,'Sequential');
 delete global.localStorage;
 console.log('Custom controls, prompts, swaps, steering, storage and resets passed.');
 
@@ -225,4 +257,56 @@ console.log('Held remaps, focus recovery and background calibration passed.');
   next.reset();assert(next.lookButtons.every(i=>i===-1));assert.equal(next.lookStick,'Right');
   delete global.localStorage;
   console.log('Directional glances, simultaneous steering, swaps, profiles and reset passed.');
+}
+
+// Drive the actual MT input branch. Face buttons must not retry or change cameras.
+{
+  const main=fs.readFileSync('src/main.ts','utf8');
+  const code='class Rig {'+main.slice(main.indexOf('private readonly keys ='),main.indexOf('// UI overlays'))+
+    ' poll(pad){'+main.slice(main.indexOf('if (pad.pressed(9)) return this.pauseRace();'),main.indexOf('private get gas()'))+'}';
+  const pad=new lib.RacePad(),device={index:0,id:'Xbox',mapping:'standard',connected:true,axes:[0,0,0,0],
+    buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
+  const press=i=>{device.buttons.forEach((b,j)=>{b.pressed=i===j;b.value=+b.pressed});pad.poll([device])};
+  press(-1);
+  for(const released of [undefined,0]){
+    shift.changeShifting();
+    const Rig=new Function('shifting','layout','gearKeys','GearSelector',
+      ts.transpile(code,{target:ts.ScriptTarget.ES2022})+';return Rig')(shift.shifting,kb.layout,kb.gearKeys,shift.GearSelector);
+    const game=Object.assign(new Rig(),{phase:'racing',transmission:'MT',pad,touch:{enabled:false},practice:true,player:{}});
+    for(const [slot,gear] of [[1,4],[0,2],[2,1],[3,3]]){
+      press(slot);game.poll(pad);assert.equal(game.gearInput(),gear);
+      game.selectedGear=undefined;press(-1);game.poll(pad);assert.equal(game.gearInput(),released);
+    }
+    assert(pad.bindNeutral(12));
+    press(12);game.poll(pad);assert.equal(game.selectedGear,released===0?undefined:0);
+    assert.equal(game.gearInput(),0);
+    game.selectedGear=undefined;press(-1);game.poll(pad);
+    for(let i=0;i<120;i++)assert.equal(game.gearInput(),0);
+    press(0);game.poll(pad);assert.equal(game.gearInput(),2);
+    press(-1);game.poll(pad);game.selectedGear=undefined;assert.equal(game.gearInput(),released);
+    assert(pad.bindNeutral(12));
+    if(released===0){
+      game.blockedGearButtons=1;press(0);assert.equal(game.gearInput(),0);
+      press(-1);game.gearInput();press(0);assert.equal(game.gearInput(),2);
+    }
+    press(-1);game.selectedGear=undefined;game.gearInput();
+    game.player={gear:1,canChangeDirection:true,neutral:true};
+    const sample=slot=>{
+      press(slot);game.poll(pad);const input=game.gearInput();
+      game.selectedGear=undefined;assert(!game.shiftDownQueued);return input;
+    };
+    assert.equal(sample(4),released,'look back must never engage reverse');
+    device.axes[1]=1;assert.equal(sample(-1),released);assert(pad.held(13)&&!pad.held(26));
+    device.axes[1]=0;game.player.canChangeDirection=false;
+    assert.equal(sample(13),released);game.player.canChangeDirection=true;
+    assert.equal(sample(13),released,'must press again below the speed limit');
+    sample(-1);assert.equal(sample(13),-1);
+    game.player.reversing=true;
+    assert.equal(sample(13),released===0?-1:undefined);
+    assert.equal(sample(-1),released);
+    assert.equal(sample(2),1);game.player.reversing=false;sample(-1);
+    assert(pad.bindReverse(11));assert.equal(sample(13),released);
+    assert.equal(sample(11),-1);sample(-1);pad.reset();
+    console.log(shift.shifting,'race input and dedicated reverse verified');
+  }
 }

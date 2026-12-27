@@ -881,7 +881,7 @@ body.touch-ui:not(.gamepad) .pit-menu {height:min(max(30em,400px),94dvh)}
   body.touch-ui .pit-actions {gap:2px}
   body.touch-ui .pit-actions[data-page="main"] button {margin:0}
 }
-#controls #bind-touch {grid-column:1/-1}
+#controls #bind-shifting,#controls #bind-touch {grid-column:1/-1}
 @media (min-height:521px), (orientation:portrait) {
   #controls #bind-vibration:not(:has(+ #bind-test-rumble)) {grid-column:1/-1}
 }
@@ -1210,3 +1210,5 @@ body[data-audio-notice]:not(.hide-race-hud)::after{
 #controls .stick-guide svg{max-width:44%;margin:0}
 #controls .stick-help{text-align:center;color:#cce8ff;font-size:.9em}
 #controls .look-heading{margin-top:.4em;padding-top:.6em;border-top:1px solid #5477ac;color:var(--gold);text-transform:uppercase;font-size:.9em;letter-spacing:.06em}
+
+#controls #bind-shifting{flex-wrap:wrap}
