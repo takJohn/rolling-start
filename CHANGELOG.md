@@ -2,6 +2,7 @@
 
 ## v1.1.1 — 28 December 2026
 
+- Split Screen now defaults to top and bottom on standard screens. Auto switches to side by side at 21:9 or wider. You can still choose either layout while paused.
 - Finished cars keep driving while the rest of the field races. Compare multiplayer positions and time gaps on the results screen.
 - The best multiplayer driver leads the Championship Victory Drive in Harbour City. Overall points still include every CPU.
 - Race again or change course after a single race. LAN guests confirm they're ready before each rematch.

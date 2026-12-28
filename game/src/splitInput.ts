@@ -6,8 +6,8 @@ import type {InputState,PlayerCarPhysics} from './physics';
 export const layouts=['Horizontal','Vertical','Auto'] as const;
 export type Layout=typeof layouts[number];
 export function sideBySide(layout:Layout,w:number,h:number){
-  // At 3:2 and wider, each side has at least a 3:4 view of the road.
-  return layout==='Vertical'||(layout==='Auto'&&w*2>=h*3);
+  // Stack the views on standard screens. Use side by side from 21:9 upwards.
+  return layout==='Vertical'||(layout==='Auto'&&w*3>=h*7);
 }
 export function savedLayout():Layout{
   try{return layouts.find(v=>v===localStorage.getItem('rollingstart.split.layout'))??'Auto'}catch{return 'Auto'}

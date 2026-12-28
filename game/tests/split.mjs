@@ -15,15 +15,16 @@ globalThis.localStorage={getItem:k=>storage.get(k)};
 assert.equal(savedLayout(),'Auto');
 storage.set('rollingstart.split.layout','unknown');
 assert.equal(savedLayout(),'Auto');
-for(const [w,h,vertical] of [[1920,1080,true],[1440,900,true],[1512,982,true],[1500,1000,true],
+for(const [w,h,vertical] of [[1920,1080,false],[1440,900,false],[1512,982,false],[1500,1000,false],
+  [2519,1080,false],[2520,1080,true],[2560,1080,true],[3440,1440,true],[5120,1440,true],
   [1499,1000,false],[1024,768,false],[900,900,false],[720,1280,false]]){
   assert.equal(sideBySide('Auto',w,h),vertical,w+'x'+h);
 }
 for(const choice of ['Vertical','Horizontal','Auto']){
   storage.set('rollingstart.split.layout',choice);
   assert.equal(savedLayout(),choice);
-  for(const w of [640,1280,1920,2560,3440]){
-    assert.equal(sideBySide(choice,w,1080),choice==='Vertical'||choice==='Auto'&&w>=1620);
+  for(const w of [640,1280,1920,2519,2520,2560,3440]){
+    assert.equal(sideBySide(choice,w,1080),choice==='Vertical'||choice==='Auto'&&w>=2520);
   }
 }
 const device=index=>({index,id:'Same model',mapping:'standard',connected:true,axes:[0,0,0,0],

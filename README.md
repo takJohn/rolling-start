@@ -6,7 +6,7 @@ Race on five circuits with a 40-car grid. Play **two-player split-screen** in yo
 
 ## Split screen
 
-Choose **Split Screen** and **Start Race** to challenge King, or press **Start** on a second controller (Options on DualSense, Menu on Xbox) to take his place. Press **J** to join on keyboard. With one shared keyboard, P1 drives with the arrows and P2 uses WASD. Choose each transmission independently. Auto uses side-by-side views on widescreen displays. You can change the layout while paused.
+Choose **Split Screen** and **Start Race** to challenge King, or press **Start** on a second controller (Options on DualSense, Menu on Xbox) to take his place. Press **J** to join on keyboard. With one shared keyboard, P1 drives with the arrows and P2 uses WASD. Choose each transmission independently. Auto stacks the views top and bottom on standard screens and switches to side by side at 21:9 or wider. You can change the layout while paused.
 
 ![Staged split-screen race with P1 and P2 drifting under the lanterns in Harbour City](screenshots/split-screen.jpg)
 
