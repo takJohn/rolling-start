@@ -1,5 +1,9 @@
 # Rolling Start changelog
 
+## v1.1.5 — 28 December 2026
+
+- Logitech G29 owners can now run the compatibility check under Controls → Wheel → Force in desktop Chrome or Edge. It lists USB output reports and offers an optional access check. No motor commands are sent. G29 force feedback remains disabled.
+
 ## v1.1.4 — 28 December 2026
 
 - Rolling Start now asks supported browsers to keep the display awake during races, including controller-only play. Pausing, leaving the tab or finishing releases the request. Browser permissions and power-saving settings may limit support.

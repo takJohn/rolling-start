@@ -10,7 +10,7 @@ const document={getElementById:id=>fields[id]??=make(),createElement:make};
 let selection=[],opens=0,closes=0;
 const hid=new EventTarget();
 hid.requestDevice=async({filters})=>{
-  assert.deepEqual(JSON.parse(JSON.stringify(filters)),[0xc272,0xc268].map(productId=>({vendorId:0x046d,productId})));
+  assert.deepEqual(JSON.parse(JSON.stringify(filters)),[0xc272,0xc268,0xc24f].map(productId=>({vendorId:0x046d,productId})));
   return selection;
 };
 const window={isSecureContext:true};window.top=window;
@@ -54,5 +54,31 @@ const wheel=productId=>({vendorId:0x046d,productId,productName:'Logitech PRO Rac
   const pending=fields.access.onclick();
   hid.dispatchEvent(Object.assign(new Event('disconnect'),{device:selection[0]}));await pending;
   assert(fields.results.hidden);assert.equal(fields.raw.textContent,'');assert.equal(closes,3);
-  console.log('G PRO diagnostic checks passed');
+  const g29={...wheel(0xc24f),productName:'G29 Driving Force Racing Wheel',
+    collections:[{usagePage:1,usage:4,inputReports:[report(0,12)],children:[
+      {usagePage:1,usage:0,outputReports:[report(0,16),report(5,7)]}]}]};
+  for(const invalid of [[g29,wheel(0xc272)],[{...g29,vendorId:1}],[{...g29,productId:0xc29b}]]){
+    selection=invalid;await fields.scan.onclick();assert(fields.results.hidden);
+  }
+  selection=[{...g29,productName:''}];await fields.scan.onclick();
+  assert(fields.access.disabled);await fields.access.onclick();assert.equal(opens,3);
+  selection=[g29,{...g29,opened:true,collections:[]},{...g29,async open(){throw Error('blocked')}}];
+  await fields.scan.onclick();
+  assert.equal(opens,3);assert.equal(closes,3);assert(!fields.access.disabled);
+  assert.match(fields.model.textContent,/G29 detected/);
+  assert(fields.summary.textContent.includes('0x00 / 16 B, 0x05 / 7 B'));
+  assert.match(fields.summary.textContent,/None visible/);
+  assert(!/HID\+\+|Stream|G PRO/.test(fields.summary.textContent));
+  const g29Report=JSON.parse(fields.raw.textContent);
+  assert.equal(g29Report.schema,'rolling-start-g29-1');assert.equal(g29Report.motorCommands,0);
+  assert.deepEqual(read()[0].outputs,[{id:'0x00',payloadBits:128},{id:'0x05',payloadBits:56}]);
+  await fields.access.onclick();assert.equal(opens,4);assert.equal(closes,4);
+  assert.match(read()[1].access,/Already open/);assert.match(read()[2].access,/Open failed/);
+  fields.github.onclick();assert.equal(draft.searchParams.get('title'),'[Wheel] G29 compatibility report');
+  assert.equal(draft.searchParams.get('body'),fields.summary.textContent);
+  await fields.copy.onclick();assert(!copy.includes('private'));assert.equal(copy,fields.raw.textContent);
+  selection=[g29];await fields.scan.onclick();const opening=fields.access.onclick();
+  hid.dispatchEvent(Object.assign(new Event('disconnect'),{device:g29}));await opening;
+  assert(fields.results.hidden);assert.equal(fields.raw.textContent,'');assert.equal(closes,5);
+  console.log('G PRO and G29 diagnostic checks passed');
 })().catch(e=>{console.error(e);process.exitCode=1});

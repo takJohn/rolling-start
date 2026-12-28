@@ -120,8 +120,12 @@ export class Wheel {
   private disable(){
     this.enabled='';this.cancel();this.disconnect();this.save();this.render();
   }
+  private diagnosticModel(id:string){
+    if(/c24f|\bg29\b/i.test(id))return 'G29';
+    if(/c272|c268|pro racing wheel/i.test(id))return 'G PRO';
+  }
   private select(p?:Gamepad){
-    const keepCheck=this.open&&this.tab===3&&this.check&&!this.selected&&p&&/c272|c268|pro racing wheel/i.test(p.id);
+    const keepCheck=this.open&&this.tab===3&&this.check&&!this.selected&&p&&this.diagnosticModel(p.id);
     if(!keepCheck)this.clearCheck();
     this.cancel();this.disconnect();this.selected=p;this.config=undefined;this.tab=keepCheck?3:0;
     if(p){
@@ -253,7 +257,7 @@ export class Wheel {
     this.note(this.temporary?'Settings are temporary.':this.active?(this.armed?'Feedback on. Press F8 to disconnect.':'Wheel settings saved in this browser.'):'Use the keyboard or mouse to set up your wheel.');
     if(this.tab===3&&(!p||!c)){
       this.showCheck();
-      this.note('G PRO diagnostics work without calibration. Use Setup for driving controls.');
+      this.note('G29 and G PRO checks work without calibration. Use Setup for driving controls.');
       return;
     }
     if(!p){
@@ -261,7 +265,7 @@ export class Wheel {
       return;
     }
     if(!this.tab||!c){
-      if(!c)this.note('Calibrate for driving controls. G PRO checks are available in Force.');
+      if(!c)this.note('Calibrate for driving controls. G29 and G PRO checks are available in Force.');
       if(this.rest){
         const n=this.ranges.length+1;
         this.body.innerHTML='<small>CALIBRATION　'+(n+1)+' / 5</small><progress max="5" value="'+(n+1)+'"></progress><h3>'+steps[n]+'</h3><p>Keep it there while you capture the position.</p>';
@@ -309,8 +313,9 @@ export class Wheel {
     const f=this.force,pid=logitechProduct(p.id);
     const board=/ffboard|1209.*ffb0/i.test(p.id);
     if(!board&&!pid){
-      if(/c272|c268|pro racing wheel/i.test(p.id)){
-        this.showCheck();this.note('G PRO · Steering input only. Force feedback is unavailable.');return;
+      const model=this.diagnosticModel(p.id);
+      if(model){
+        this.showCheck();this.note(model+' · Steering input only. Force feedback is unavailable.');return;
       }
       this.body.innerHTML='<h3>Force feedback · Input only</h3><p>Experimental feedback supports OpenFFBoard (single axis), Logitech G920 and G923 Xbox in matching USB modes. G PRO, RS50, G29 and TRUEFORCE are unsupported.</p><p>Steering and pedals still work through Setup.</p>';
       this.showCheck();

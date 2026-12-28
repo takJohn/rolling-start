@@ -1,6 +1,8 @@
 
 'use strict';
-const ids=[0xc272,0xc268];
+// Native G29 only. Compatibility-mode IDs can identify other wheels.
+const g29Id=0xc24f;
+const ids=[0xc272,0xc268,g29Id];
 const matches=d=>d.vendorId===0x046d&&ids.includes(d.productId);
 const hex=(n,len=4)=>'0x'+n.toString(16).padStart(len,'0');
 function describe(c){
@@ -18,10 +20,17 @@ function inspect(d){
   const collections=d.collections.map(describe);
   const flatten=c=>c.reports.concat(c.children.flatMap(flatten));
   const reports=collections.flatMap(flatten);
+  const identity={name:d.productName||'Unknown',vendor:hex(d.vendorId),product:hex(d.productId)};
+  if(d.productId===g29Id){
+    // Record what the browser exposes, including unnumbered and padded reports.
+    // The shape alone cannot establish which commands a wheel accepts.
+    const outputs=reports.filter(r=>r.type==='output').map(r=>({id:r.id,payloadBits:r.payloadBits}));
+    return {...identity,outputs,access:'Not checked',collections};
+  }
   const has=(type,id,size)=>reports.some(r=>r.type===type&&r.id===hex(id,2)&&r.payloadBits===(size-1)*8);
   const hidpp=[16,17,18].some((id,i)=>has('output',id,[7,20,64][i]))&&
     [16,17,18].some((id,i)=>has('input',id,[7,20,64][i]));
-  return {name:d.productName||'Unknown',vendor:hex(d.vendorId),product:hex(d.productId),
+  return {...identity,
     hidppLayout:hidpp,streamLayout:has('output',1,64),access:'Not checked',collections};
 }
 async function checkAccess(device){
@@ -33,10 +42,10 @@ async function checkAccess(device){
 export function setup(root,logo){
   root.classList.add('procheck');
   root.innerHTML=`
-    <div class="pc-top"><div class="pc-logo"></div><div><div class="pc-tag">Experimental</div><div class="pc-title">G PRO wheel check</div></div></div>
-    <div class="pc-intro">Check browser compatibility in native PRO mode on PC. No motor commands or setting changes.</div>
+    <div class="pc-top"><div class="pc-logo"></div><div><div class="pc-tag">Experimental</div><div class="pc-title">G29 / G PRO wheel check</div></div></div>
+    <div class="pc-intro">Use a G29 in PC mode or a G PRO in native PRO mode. No motor commands or setting changes.</div>
     <button data-pc="scan" class="wprimary">Run compatibility check</button>
-    <div data-pc="status" role="status" aria-live="polite">Select your Logitech G PRO when prompted.</div>
+    <div data-pc="status" role="status" aria-live="polite">Select your G29 or G PRO when prompted.</div>
     <div data-pc="results" hidden>
       <div class="pc-title" data-pc="model"></div><dl data-pc="facts"></dl>
       <button data-pc="access">Check open access</button><button data-pc="clear">Clear results</button>
@@ -62,12 +71,14 @@ export function setup(root,logo){
     el('model').textContent=el('advice').textContent='';
     el('scan').disabled=false;status(message);
   };
-  reset('Select your Logitech G PRO when prompted.');
+  reset('Select your G29 or G PRO when prompted.');
   function render(){
     const list=report.interfaces;
     const rs=list.some(x=>/rs\s*50/i.test(x.name));
-    const named=list.some(x=>/\bPRO Racing Wheel\b/i.test(x.name));
-    const title=rs?'RS50 in compatibility mode':named?'Logitech G PRO detected':'G PRO USB ID · model unconfirmed';
+    const g29=report.model==='G29';
+    const pattern=g29?/\bG29\b/i:/\bPRO Racing Wheel\b/i;
+    const named=list.some(x=>pattern.test(x.name));
+    const title=rs?'RS50 in compatibility mode':named?'Logitech '+report.model+' detected':report.model+' USB ID · model unconfirmed';
     el('model').textContent=title;
     const fact=(key,value)=>{
       const k=document.createElement('dt'),v=document.createElement('dd');
@@ -77,16 +88,24 @@ export function setup(root,logo){
     fact('USB product',list[0].name+' · '+list[0].product);
     fact('Visible interfaces',list.length);
     const layout=key=>list.some(x=>x[key])?'Matching layout visible':'No match visible';
-    fact('HID++ reports',layout('hidppLayout'));
-    fact('64-byte stream output',layout('streamLayout'));
+    const outputInfo=x=>x.outputs.slice(0,4).map(o=>o.id+' / '+
+      (o.payloadBits%8?o.payloadBits+' bits':o.payloadBits/8+' B')).join(', ')+(x.outputs.length>4?' …':'')||'None visible';
+    if(g29){
+      list.forEach((x,i)=>fact('USB '+(i+1)+' output ID / payload',outputInfo(x)));
+    }else{
+      fact('HID++ reports',layout('hidppLayout'));
+      fact('64-byte stream output',layout('streamLayout'));
+    }
     list.forEach((entry,i)=>fact('Interface '+(i+1)+' access',entry.access));
     el('advice').textContent=rs?'This USB ID is shared. The product name identifies an RS50.':
+      !named?'Model unconfirmed. Access check unavailable.':
+      g29?'Optional access check opens and closes each available interface. G29 motor feedback remains disabled.':
       'Optional access check opens and closes each interface once. It cannot verify safe torque cutoff.';
     el('raw').textContent=JSON.stringify(report,null,2);
     el('results').hidden=false;
     el('access').disabled=rs||!named||list.some(x=>x.access!=='Not checked');
     for(const id of ['github','copy','save','clear'])el(id).disabled=false;
-    const details=list.slice(0,8).map((x,i)=>'USB '+(i+1)+' · HID++ '+(x.hidppLayout?'yes':'—')+' · Stream '+(x.streamLayout?'yes':'—')+' · '+x.access);
+    const details=list.slice(0,8).map((x,i)=>'USB '+(i+1)+(g29?' · Output ID / payload '+outputInfo(x):' · HID++ '+(x.hidppLayout?'yes':'—')+' · Stream '+(x.streamLayout?'yes':'—'))+' · '+x.access);
     if(list.length>8)details.push('Additional interfaces omitted');
     el('summary').textContent=[title+' · '+list[0].vendor+' / '+list[0].product,
       report.browser+' · WebHID · '+list.length+' interface(s)',...details,'Layouts only · no motor test'].join('\n');
@@ -104,7 +123,7 @@ export function setup(root,logo){
   el('github').onclick=()=>{
     if(!report)return;
     const url=new URL('https://github.com/takJohn/rolling-start/issues/new');
-    url.searchParams.set('title','[Wheel] G PRO compatibility report');
+    url.searchParams.set('title','[Wheel] '+report.model+' compatibility report');
     url.searchParams.set('body',el('summary').textContent);
     window.open(url.href,'_blank','noopener,noreferrer');
     el('feedback').textContent='Review the draft on GitHub. If no tab opened, allow pop-ups or copy the report.';
@@ -127,17 +146,20 @@ export function setup(root,logo){
     try{
       const selected=await hid.requestDevice({filters:ids.map(productId=>({vendorId:0x046d,productId}))});
       if(rev!==revision)return;
-      if(!selected.length)return reset('No wheel selected. Check native PRO mode and USB connection if the list is empty.');
+      if(!selected.length)return reset('No wheel selected. Check USB and wheel mode (G29 PC or native G PRO) if the list is empty.');
       if(selected.some(d=>!matches(d)||d.productId!==selected[0].productId))return reset('Unexpected device selection. No interfaces opened.');
       devices=selected;
       const ua=navigator.userAgent||'';
       const browser=/Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chromium family':'Other browser';
-      report={browser,schema:'rolling-start-gpro-1',motorCommands:0,interfaces:devices.map(inspect)};
+      const g29=devices[0].productId===g29Id;
+      report={browser,model:g29?'G29':'G PRO',schema:g29?'rolling-start-g29-1':'rolling-start-gpro-1',
+        motorCommands:0,interfaces:devices.map(inspect)};
       render();status('Scan complete. No interfaces opened. Force feedback remains off in this tool.');
     }catch(e){reset('Scan unavailable ('+e.name+'). Check browser permissions and try again.')}
     finally{el('scan').disabled=false}
   };
   el('access').onclick=async()=>{
+    if(!report||el('access').disabled)return;
     const rev=revision;
     for(const id of ['scan','access','save','copy','github'])el(id).disabled=true;
     status('Checking open access without sending reports…');
@@ -155,7 +177,7 @@ export function setup(root,logo){
     if(!report)return;
     const a=document.createElement('a');
     a.href=URL.createObjectURL(new Blob([el('raw').textContent],{type:'application/json'}));
-    a.download='Rolling-Start-G-PRO.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    a.download='Rolling-Start-'+report.model.replace(' ','-')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
   };
   return ()=>{revision++;hid.removeEventListener('disconnect',onDisconnect);devices=[];report=null};
 }
