@@ -7,7 +7,8 @@
 #world small,#world b{color:#ffe34a}
 #world small{font-size:.73em;letter-spacing:.07em}
 #world main div{background:#051b4bde;border-left:.32em solid #21bffa;margin:.18em .3em;padding:.42em .8em;transform:skew(-8deg)}
-#world main div.you:not(.scrolling),#world button.chosen,#world button:not(.menu-back):hover{background:linear-gradient(#fff486,#ffbb02);color:#081738;border-color:#ff3344}
+#world main div.you:not(.scrolling),#world button.chosen{background:linear-gradient(#fff486,#ffbb02);color:#081738;border-color:#ff3344}
+#world button:not(.menu-back,.chosen):hover{filter:brightness(1.2);border-color:white}
 #world .you b{color:inherit}
 #world strong{flex:1;text-align:left}
 #world main b{min-width:3em;text-align:right}

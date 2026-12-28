@@ -603,7 +603,6 @@ class RollingStartGame {
     this.finish.hide();
     this.finishScreen.classList.add('hidden');
     this.phase = 'title';
-    this.pause.restoreHud();
     this.cameraMode = 0;
     this.resetWorld();
     this.hud.setVisible(false);

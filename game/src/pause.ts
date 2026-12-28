@@ -131,9 +131,11 @@ export class PitMenu {
     });
     this.settings[5].onclick=()=>{units();this.labels()};
     try{
+      this.hudHidden=localStorage.getItem('rollingstart.hudHidden')==='true';
       const saved=Number(localStorage.getItem('rollingstart.shake'));
       if(saved===1||saved===2)this.shake=saved;
     }catch{ /* Session only */ }
+    document.body.classList.toggle('hide-race-hud',this.hudHidden);
     this.settings[6].onclick=()=>this.changeShake(1);
     this.settings[7].hidden=!document.fullscreenEnabled;
     this.settings[7].onclick=()=>void this.toggleFullscreen();
@@ -191,10 +193,10 @@ export class PitMenu {
   private hudHidden=false;
   toggleHud(){
     this.hudHidden=!this.hudHidden;
+    try{localStorage.setItem('rollingstart.hudHidden',String(this.hudHidden))}catch{ /* Session only */ }
     document.body.classList.toggle('hide-race-hud',this.hudHidden);
     this.labels();
   }
-  restoreHud(){if(this.hudHidden)this.toggleHud()}
   private pageTo(page:PitPage,focus=0){
     this.stopSample();
     stopScroll();

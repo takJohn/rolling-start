@@ -794,8 +794,9 @@ body:has(.pit-menu[open]) #airflow i { animation-play-state:paused; }
 .pit-actions button:last-child {margin-top:.4em;background:transparent;color:#d4e6ff}
 .pit-actions b {color:var(--ice);font:900 .73em var(--sans)}
 .pit-actions button[aria-pressed=false] b {color:#c0cbe0}
-.pit-actions button:is(:hover,:focus) {background:linear-gradient(#fff375,#ffcd04);color:var(--ink);outline:0;border-color:#fff189;box-shadow:0 3px #c75c0d}
-.pit-actions button:is(:hover,:focus) b {color:inherit}
+.pit-actions button:hover:not(:focus) {filter:brightness(1.2);border-color:white}
+.pit-actions button:focus {background:linear-gradient(#fff375,#ffcd04);color:var(--ink);outline:0;border-color:#fff189;box-shadow:0 3px #c75c0d}
+.pit-actions button:focus b {color:inherit}
 .controller-art {grid-column:1/-1;display:block;margin:auto;height:5.5em;max-width:100%}
 #controls .shortcuts {display:block;margin-top:.5em;font-size:.9em;color:#a9c9f2}
 .liner small:first-of-type {margin-top:0}
@@ -1159,7 +1160,7 @@ body.hide-race-hud #hud{display:none!important}
 .mix-row em::before{content:"";position:absolute;inset:32% 0;pointer-events:none;
   background:linear-gradient(90deg,var(--bar) var(--level),#06102d66 var(--level));
   mask:repeating-linear-gradient(90deg,black 0 4%,transparent 4% 5%)}
-.mix-row:is(:focus,:hover) em{--bar:#08215b}
+.mix-row:focus em{--bar:#08215b}
 .pit-menu.mixing .pit-actions button{flex-shrink:0}
 @media(max-height:500px) and (orientation:landscape){
   .pit-menu.mixing[open]{height:98dvh;max-height:98dvh;width:min(92vw,560px)}
@@ -1188,6 +1189,14 @@ body[data-audio-notice]:not(.hide-race-hud)::after{
  border-bottom:.15em solid var(--gold);white-space:nowrap
 }
 
+@media(max-height:400px) and (orientation:landscape){
+  .pit-menu.mixing .pit-body{padding-block:3px}
+  .pit-menu.mixing .pit-actions{gap:2px}
+  .pit-menu.mixing .pit-actions button{height:clamp(26px,7.4dvh,29px)}
+  #controls section:has(.presets){row-gap:2px;padding-block:2px}
+  #controls .presets{margin-bottom:0;padding-bottom:2px}
+}
+
 /* Show a soft edge only while more menu content is available below. */
 .more-below {
   -webkit-mask-image:linear-gradient(black calc(100% - 14px),transparent);
@@ -1212,3 +1221,16 @@ body[data-audio-notice]:not(.hide-race-hud)::after{
 #controls .look-heading{margin-top:.4em;padding-top:.6em;border-top:1px solid #5477ac;color:var(--gold);text-transform:uppercase;font-size:.9em;letter-spacing:.06em}
 
 #controls #bind-shifting{flex-wrap:wrap}
+
+/* Share the keyboard header row so touch bindings keep their full hit areas. */
+@media(min-width:600px) and (max-height:440px) and (orientation:landscape){
+  body.touch-ui #controls section:has(.presets){
+    grid-template-columns:repeat(6,minmax(0,1fr));row-gap:1px;padding-block:1px
+  }
+  body.touch-ui #controls section:has(.presets)>button{grid-column:span 2}
+  body.touch-ui #controls section:has(.presets)>#bind-shifting{grid-area:1 / 1 / 2 / 4}
+  body.touch-ui #controls .presets{grid-area:1 / 4 / 2 / 7;margin:0;padding:0;gap:.3em}
+}
+@media(min-width:600px) and (max-height:365px) and (orientation:landscape){
+  body.touch-ui #controls:has(.presets) > :is(header,footer){padding-block:1px}
+}

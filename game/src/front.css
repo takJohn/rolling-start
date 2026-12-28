@@ -7,7 +7,8 @@
 #front small:empty,#front h2:empty{display:none}
 #front .choices{width:calc(var(--w)*.84);display:grid;gap:1.5vh;margin-left:1vw}
 #front .choices button,:is(#front,#world,#scores) button.menu-back{background:linear-gradient(170deg,#20488d,#071945 70%);color:white;border:2px solid #8db8f4;transform:skew(-11deg);font:inherit;font-size:calc(var(--w)*.052);text-align:left;padding:.24em .65em;min-height:40px;text-transform:uppercase;box-shadow:0 .14em #041130;transition:transform .12s}
-#front .choices button[aria-pressed=true],#front .choices button:hover{color:#081944;background:linear-gradient(#fff891,#ffda06 52%,#ffad00);border-color:white;transform:skew(-11deg) translateX(4%);box-shadow:-.22em 0 #f52740,0 .13em #091740}
+#front .choices button[aria-pressed=true]{color:#081944;background:linear-gradient(#fff891,#ffda06 52%,#ffad00);border-color:white;transform:skew(-11deg) translateX(4%);box-shadow:-.22em 0 #f52740,0 .13em #091740}
+#front .choices button:hover:not([aria-pressed=true]){filter:brightness(1.2);border-color:white}
 /* Top-level Back buttons use the viewport, independent of each page's type scale. */
 :is(#front,#world,#scores) button.menu-back{
  font:italic 1000 clamp(15px,min(2vw,3.5vh),23px)/1.15 var(--sans);

@@ -228,7 +228,9 @@ menu.navigate(1,false);
 assert.equal(document.activeElement,settings[8]);
 settings[8].click();
 assert.equal(settings[8].querySelector().textContent,'Off');
-menu.restoreHud();
+assert.equal(store.get('rollingstart.hudHidden'),'true');
+settings[8].click();
+assert.equal(store.get('rollingstart.hudHidden'),'false');
 assert.equal(settings[8].querySelector().textContent,'On');
 settings[9].click();
 assert(menu.open&&document.activeElement===main[3]);
@@ -279,7 +281,7 @@ function moduleFor(name){
  const mod={};
  new Function('exports','require','document',ts.transpileModule(fs.readFileSync('src/'+name+'.ts','utf8'),{
  compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}
- }).outputText)(mod,id=>id==='./menuRepeat'?repeat:id==='./practice'?{practiceSections:()=>Array(5)}:{},document);
+ }).outputText)(mod,id=>id==='./menuRepeat'?repeat:id==='./pad'?load('pad'):id==='./practice'?{practiceSections:()=>Array(5)}:{},document);
  return mod;
 }
 const front=Object.assign(Object.create(moduleFor('front').Front.prototype),{
@@ -438,3 +440,20 @@ for(const [id,name,wide] of [['cairn','Fort Cairn',marks.cairnLintel],['coast','
     assert.ok((svg.match(/<path transform="translate\(/g)||[]).length>=name.replace(' ','').length);
   }
 }
+
+let hiddenOnLoad;
+document.body.classList.toggle=(name,value)=>{if(name==='hide-race-hud')hiddenOnLoad=value};
+const restoredMenu=()=>new PitMenu(noop,noop,noop,audio,units.toggleUnits,noop,noop,noop,courses);
+store.set('rollingstart.hudHidden','true');
+const restored=restoredMenu();
+assert.equal(hiddenOnLoad,true);
+restored.toggleHud();
+assert.equal(hiddenOnLoad,false);
+assert.equal(store.get('rollingstart.hudHidden'),'false');
+store.delete('rollingstart.hudHidden');
+restoredMenu();
+assert.equal(hiddenOnLoad,false);
+global.localStorage={getItem(){throw Error('Blocked')},setItem(){throw Error('Blocked')}};
+restoredMenu().toggleHud();
+assert.equal(hiddenOnLoad,true);
+console.log('Race HUD reload, default and blocked storage passed.');

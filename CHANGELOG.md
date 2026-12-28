@@ -1,5 +1,11 @@
 # Rolling Start changelog
 
+## v1.0.18 — 28 December 2026
+
+- Mouse hover now uses a lighter highlight so the active menu option stays clear.
+- On small landscape screens, Audio & Display gives Back more room and the Keyboard tab shows more of the next row of bindings.
+- Race HUD now remembers your choice between races and browser sessions.
+
 ## v1.0.17 — 27 December 2026
 
 - Added two H-shifter options for Manual. Hold keeps your selected gear engaged. Neutral lets you coast and free-rev when you release the gear. Sequential remains the default.

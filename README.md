@@ -250,7 +250,7 @@ The same panel controls Master, Music, Engine, Effects and Voices. Voices contro
 
 During a race or countdown, **R** restarts immediately in all modes, **B** toggles music and **M** toggles all audio.
 
-Press **H** while driving or toggle **Race HUD** under **Audio & display** to hide the instruments for recording. Touch controls stay available. The HUD returns at the title screen. Custom driving bindings take priority over H.
+Press **H** while driving or toggle **Race HUD** under **Audio & display** to hide the instruments for recording. Touch controls stay available. The game remembers your Race HUD setting between races and browser sessions when storage is available. Custom driving bindings take priority over H.
 
 Course Select shows your best Arcade race and Time Attack lap in their respective modes, separately for AT and MT and for each layout. Only recorded times appear.
 
