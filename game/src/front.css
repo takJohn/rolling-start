@@ -143,3 +143,7 @@ body.touch-ui:not(.gamepad) #front .front-guide{display:none}
  #front[data-page=lan] .lan-guide b{display:inline;margin-right:.7em}
  #front[data-page=lan] .choices button{min-height:8vh}
 }
+
+#front[data-page=multiplayer] .choices{width:min(83vw,98vh,790px);gap:2.3vh}
+#front[data-page=multiplayer] .choices button{font-size:min(6vw,5.6vh,48px);padding:.4em .8em}
+#front[data-page=multiplayer] .choices span{display:block;float:none;padding:0;margin-top:.35em;font:700 clamp(12px,min(3.2vw,2.65vh),22px)/1.2 var(--sans);text-transform:none}

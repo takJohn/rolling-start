@@ -6,13 +6,13 @@ Race on five circuits with a 40-car grid. Play **two-player split-screen** in yo
 
 ## Split screen
 
-Choose **Split Screen** and **Start Race** to challenge King, or press **Start** on a second controller (Options on DualSense, Menu on Xbox) to take his place. Press **J** to join on keyboard. With one shared keyboard, P1 drives with the arrows and P2 uses WASD. Choose each transmission independently. Auto stacks the views top and bottom on standard screens and switches to side by side at 21:9 or wider. You can change the layout while paused.
+Choose **Multiplayer → Split Screen** and **Start Race** to challenge King, or press **Start** on a second controller (Options on DualSense, Menu on Xbox) to take his place. Press **J** to join on keyboard. With one shared keyboard, P1 drives with the arrows and P2 uses WASD. Choose each transmission independently. Auto stacks the views top and bottom on standard screens and switches to side by side at 21:9 or wider. You can change the layout while paused.
 
 ![Staged split-screen race with P1 and P2 drifting under the lanterns in Harbour City](screenshots/split-screen.jpg)
 
 ## LAN multiplayer
 
-Connect everyone to the same home network. Choose a single race or a five-round Championship. CPU drivers fill the rest of the grid.
+Choose **Multiplayer → LAN Multiplayer** for host instructions. Connect everyone to the same home network. Choose a single race or a five-round Championship. CPU drivers fill the rest of the grid.
 
 ![Eight simulated LAN players drifting through the banked turn at Bluewater Park](screenshots/lan-multiplayer.jpg)
 

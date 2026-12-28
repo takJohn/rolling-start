@@ -1,5 +1,10 @@
 # Rolling Start changelog
 
+## v1.1.3 — 28 December 2026
+
+- Choose Multiplayer on Mode Select to find Split Screen and LAN Multiplayer together. All four solo modes are still one selection away.
+- Leaving Split Screen or going back from the LAN instructions returns you to your last multiplayer choice.
+
 ## v1.1.2 — 28 December 2026
 
 - Calibrate gas and brake independently in Controls → Controller, even when the browser reports a standard layout. Check both readings before racing.

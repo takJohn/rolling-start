@@ -7,11 +7,11 @@ import {Showcase} from './showcase';
 import type {SpeedwayTrack} from './track';
 import './front.css';
 
-type Page = 'title'|'mode'|'course'|'section'|'gear'|'settings'|'lan';
-const modes=['Arcade Race','Time Attack','Section Practice','Records','Settings','World Championship','Split Screen','LAN Multiplayer'];
-const order=[0,5,1,2,6,7,3,4];
-const headings={title:'',mode:'Select mode',course:'Select circuit',section:'Select section',gear:'Transmission',settings:'Settings',lan:'LAN Multiplayer'};
-const previous:Record<Page,Page>={title:'title',mode:'title',course:'mode',section:'course',gear:'course',settings:'mode',lan:'mode'};
+type Page = 'title'|'mode'|'course'|'section'|'gear'|'settings'|'multiplayer'|'lan';
+const modes=['Arcade Race','Time Attack','Section Practice','Records','Settings','World Championship','Multiplayer'];
+const order=[0,5,1,2,6,3,4];
+const headings={title:'',mode:'Select mode',course:'Select circuit',section:'Select section',gear:'Transmission',settings:'Settings',multiplayer:'Multiplayer',lan:'LAN Multiplayer'};
+const previous:Record<Page,Page>={title:'title',mode:'title',course:'mode',section:'course',gear:'course',settings:'mode',multiplayer:'mode',lan:'multiplayer'};
 
 export class Front {
   page:Page='title';
@@ -29,6 +29,7 @@ export class Front {
     return index!==undefined && Number.isInteger(index) && index>=0 &&
       index<practiceSections(this.game.track()).length?index:0;
   }
+  private multiplayerIndex=0;
   private lanGuide=document.createElement('div');
   private chart=document.createElement('div');
   get section(){return practiceSections(this.game.track())[this.sectionIndex]}
@@ -129,6 +130,7 @@ export class Front {
     this.showcase.draw(this.game.track(),this.game.stage(),this.mode,this.game.bestTime);
   }
   private pageCaption(page:Page){
+    if(page==='multiplayer')return '';
     if(page==='lan')return '2–8 players  /  40 cars  /  Local network';
     if(page==='title'||page==='mode'||page==='settings')return '';
     if(page==='section'||(page==='gear'&&this.mode===2)){
@@ -166,14 +168,20 @@ export class Front {
       this.footer.querySelector('.key-controls')!.textContent='↑ ↓   Select　 Enter   '+(page==='gear'?'Start':'OK');
     }
     const choices={
-      lan:['Download LAN host ↗','Return to modes'],
+      multiplayer:['Split Screen','LAN Multiplayer'],
+      lan:['Download LAN host ↗','Back to Multiplayer'],
       title:['Press Start'],mode:order.map(id=>modes[id]),course:[],section:page==='section'?practiceSections(this.game.track()).map(s=>s.name):[],
       gear:['Automatic','Manual'],settings:['Audio & display','Controls','Ghost  •  '+(this.game.ghost()?'On':'Off'),'Credits']
     }[page];
-    this.index=page==='section'?this.sectionIndex:page==='mode'?order.indexOf(this.mode):page==='gear'?+this.game.manual():0;
+    this.index=page==='multiplayer'?this.multiplayerIndex:page==='section'?this.sectionIndex:page==='mode'?order.indexOf(this.mode):page==='gear'?+this.game.manual():0;
     this.list.replaceChildren(...choices.map((label,i)=>{
       const b=document.createElement('button');
       b.textContent=label;
+      if(page==='multiplayer'){
+        const detail=document.createElement('span');
+        detail.textContent=i===0?'2 players on one screen or challenge King':'2–8 players on the same network';
+        b.append(detail);
+      }
       if(page==='section'){
         const section=practiceSections(this.game.track())[i];
         b.textContent=String(i+1).padStart(2,'0')+'　'+label;
@@ -328,13 +336,16 @@ export class Front {
       case 'mode':
         this.mode=order[this.index];
         this.game.voice((['arcade','attack','practice',undefined,undefined,'championship'] as const)[this.mode]);
-        if(this.mode===7)return this.show('lan');
-        if(this.mode===6)return this.game.split();
+        if(this.mode===6)return this.show('multiplayer');
         if(this.mode===3)return this.game.records();
         if(this.mode===5)return this.game.world();
         return this.show(this.mode===4?'settings':'course');
+      case 'multiplayer':
+        this.multiplayerIndex=this.index;
+        if(this.index===0)return this.game.split();
+        return this.show('lan');
       case 'lan':
-        if(this.index===1)return this.show('mode');
+        if(this.index===1)return this.show('multiplayer');
         window.open('https://github.com/takJohn/rolling-start/releases/latest','_blank','noopener,noreferrer');
         return;
       case 'settings':

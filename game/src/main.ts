@@ -114,7 +114,7 @@ class RollingStartGame {
         this.secondCar?.root.removeFromParent();
         this.secondEffects?.group.removeFromParent();
         this.audio.setPaused(false);this.rearmPad=true;
-        this.returnToTitle();this.front.show('mode');
+        this.returnToTitle();this.front.show('multiplayer');
       }
     },circuits.indexOf(this.track.course),this.track.direction===-1);
   }
