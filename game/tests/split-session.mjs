@@ -24,9 +24,10 @@ class Element {
  children=[];elements=new Map();classList={toggle(){}};
  append(node){this.children.push(node)}
  set innerHTML(v){this.children=[];this.elements.clear();this.markup=v}
+ click(){this.onclick?.({detail:0})}
  style={};textContent='';
  querySelector(q){
-   if(q.startsWith('button'))return this.querySelectorAll('button').find(b=>b.pressed==='true');
+   if(q.startsWith('button['))return this.querySelectorAll('button').find(b=>b.pressed==='true');
    if(!this.elements.has(q))this.elements.set(q,new Element());
    return this.elements.get(q)
  }
@@ -41,7 +42,11 @@ const pad=(index,id='Twin')=>({index,id,mapping:'standard',connected:true,axes:[
  buttons:Array.from({length:17},()=>({pressed:false,value:0}))});
 const button=(pad,b,down)=>pad.buttons[b]={pressed:down,value:+down};
 const setup=(mirror=false,human=true)=>{
- const game={courses:Array.from({length:5},(_,i)=>({name:'course'+i})),
+ const game={celebrate:(paints,won,done)=>{
+   assert.equal(new Set(paints).size,3);
+   assert.equal(paints[0],split.cup.table.find(r=>r.human).paint);
+   return ()=>{};
+ },courses:Array.from({length:5},(_,i)=>({name:'course'+i})),
  audio:new Proxy({},{get:()=>()=>{}}),stop(){},exit(){game.exited=true},
  prepare:(course,flip)=>new Race([{gear:'AT'},{gear:'AT'}],course,flip)};
  const split=new Split(game,0,mirror);
@@ -101,6 +106,9 @@ if(!process.argv.includes('--inputs')){
    }
    const times=[0,1].map(i=>r.finish.get(i));
    console.log(challenge?'King':'P2',mirror?'Mirror':'Normal',r.track.course.name,times.map(t=>t?.toFixed(2)??'DNF'),r.finish.size,'finished');
+   if(round===4){
+     assert.equal(s.page,'parade');key(s,'Enter');
+   }
    assert.equal(s.page,'results');assert.equal(s.cup.completed,round+1);
    assert.equal(s.panel.querySelector('.split-rows').children.length,40);
    assert(times.every(Number.isFinite),'both drivers must actually cross the line');
@@ -218,7 +226,7 @@ if(!process.argv.includes('--seasons')){
   devices=[a];s.frame(frame);assert.equal(s.page,'race');
   s.race.limit=s.race.time+.01;s.frame(frame);
   assert.equal(s.panel.querySelector('.split-rows').children.length,40);
-  devices=[a,b];s.frame(frame);choose(s,'Setup');press(s,b,9);
+  devices=[a,b];s.frame(frame);choose(s,'Change course');press(s,b,9);
   choose(s,'Start race');assert(!s.race.king);assert.equal(s.drivers[1].gear,'AT');
   assert.equal(s.seats[1].device.index,b.index);assert.equal(s.race.numbers[39],'1');
  });

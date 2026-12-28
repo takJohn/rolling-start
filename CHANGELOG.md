@@ -1,5 +1,11 @@
 # Rolling Start changelog
 
+## v1.1.1 — 28 December 2026
+
+- Finished cars keep driving while the rest of the field races. Compare multiplayer positions and time gaps on the results screen.
+- The best multiplayer driver leads the Championship Victory Drive in Harbour City. Overall points still include every CPU.
+- Race again or change course after a single race. LAN guests confirm they're ready before each rematch.
+
 ## v1.1.0 — 28 December 2026
 
 - Race a friend in Split Screen or take on King in his #1 car. Press Start on a second controller or J on the keyboard to join.

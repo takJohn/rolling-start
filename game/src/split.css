@@ -41,3 +41,24 @@
 #split-race canvas{position:absolute;top:3%;right:2%;width:min(30cqw,41cqh);height:auto}
 
 #split-menu button:hover:not([aria-pressed=true]){border-color:white;filter:brightness(1.35)}
+
+/* The same race card is used on the shared screen and each LAN device. */
+.mp-podium{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:4px;text-transform:uppercase;font:italic 900 clamp(12px,1.85vh,17px)/1.2 var(--sans);color:white}
+.mp-podium strong{grid-column:1/-1;position:relative;overflow:hidden;padding:.3em .65em;background:linear-gradient(#fff675,#ffb200);color:#03143d;font-size:1.4em;letter-spacing:-.03em;border-bottom:3px solid white}
+.mp-podium strong:after{content:'';position:absolute;right:-8px;inset-block:0;width:14%;transform:skew(-12deg);background:repeating-conic-gradient(#071948 0 25%,white 0 50%) 0 0/22px 22px;mask-image:linear-gradient(90deg,transparent,black)}
+.mp-podium span{padding:.46em .7em;background:linear-gradient(110deg,#124f9d,#031643);white-space:pre-wrap}
+#split-menu:has(.mp-podium) .split-rows{max-height:34vh}
+#split-menu.parade{background:none;pointer-events:none;text-align:center;text-shadow:0 3px 6px black}
+#split-menu.parade article{margin:2vh auto auto}
+#split-menu.parade button{pointer-events:auto;position:absolute;bottom:5%;right:5%}
+#split-menu.parade h2{color:#ffdf00;paint-order:stroke fill;-webkit-text-stroke:.12em #041130}
+#split-race strong.finished{font-size:min(11cqw,14cqh);transform:translate(-50%,-50%) skew(-8deg)}
+#split-menu:has(.mp-podium) nav{display:flex;justify-content:center;gap:1vw;flex-wrap:wrap}
+#split-menu:has(.mp-podium) button{padding:.45em .65em;font-size:clamp(11px,min(2.5vh,3vw),20px)}
+#lan-summary strong{padding-right:14%}
+#lan-summary span{overflow-wrap:anywhere}
+@media(max-height:540px){
+  #split-menu:has(.mp-podium) .split-rows{max-height:29vh}
+  #split-menu:has(.mp-podium) article{width:min(91vw,620px)}
+  #lan-summary{grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));font-size:11px}
+}

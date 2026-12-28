@@ -41,7 +41,17 @@ while(room.phase==='race'&&now<610000){
 console.log('Simulated seconds',now/1000,'wall seconds',(performance.now()-start)/1000,'finish',room.race.finish.get(0),room.race.finish.get(1));
 assert.equal(room.phase,'results');assert(room.race.finish.has(0)&&room.race.finish.has(1));
 assert.equal(send(b,'reset').phase,'results');
-assert.equal(send(a,'reset').phase,'lobby');
+assert.equal(send(b,'rematch').phase,'results');
+assert.equal(send(b,'changeCourse').phase,'results');
+const replay=send(a,'rematch');
+assert.equal(replay.phase,'lobby');assert.equal(replay.course,0);
+assert(replay.drivers[0].ready&&!replay.drivers[1].ready);
+assert.equal(send(a,'start').phase,'lobby');
+send(b,'ready',{ready:true});send(a,'start');send(a,'loaded');send(b,'loaded');
+send(a,'retire');send(b,'retire');now+=500;
+assert.equal(send(a,'poll').phase,'results');
+assert.equal(send(a,'changeCourse').course,1);
+assert(room.members.every(m=>!m.ready));
 assert.equal(send(a,'course',{course:4,mirror:true}).mirror,true);
 send(a,'leave');assert(send(b,'poll').host);
 now+=13000;room.advance(now);assert.equal(room.members.length,0);
@@ -63,7 +73,11 @@ for(const reason of ['park','timeout','retire','finish']){
   testRoom.advance(501);assert(pair[1].input.park);
  }
  for(let i=0;i<240;i++)sim.tick();
- assert.equal(car.speed,0,reason);assert(!car.reversing,reason);
+ if(reason==='finish'){
+  assert(car.speed>50 && car.totalDistance>700);
+  assert.equal(sim.finish.get(1),0);
+ }else assert.equal(car.speed,0,reason);
+ assert(!car.reversing,reason);
  if(reason==='park'){
   pair[1].input={brakeAmount:1};
   for(let i=0;i<60;i++)sim.tick();

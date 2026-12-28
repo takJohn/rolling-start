@@ -80,10 +80,11 @@ class View {
     }
     this.label(0,rank+'/40');
     this.label(1,'LAP '+Math.min(p.lap,p.totalLaps)+'/'+p.totalLaps);
-    this.label(2,finish!==undefined?'FINISH':time < -3?track.course.name:time<0?String(Math.ceil(-time)):time<.8?'GO!':'');
+    this.labels[2].classList.toggle('finished',finish!==undefined);
+    this.label(2,finish!==undefined?'FINISH!':time < -3?track.course.name:time<0?String(Math.ceil(-time)):time<.8?'GO!':'');
     this.label(3,race.drivers[i].gear+' '+(p.reversing?'R':p.neutral?'N':p.gear));
     this.label(4,displaySpeed(Math.abs(p.speed))+' '+speedUnit());
-    this.label(5,finish!==undefined?formatTime(finish):race.limit-time<=60?Math.ceil(race.limit-time)+' SEC':formatTime(Math.max(0,time-race.drivers[i].lapStart)));
+    this.label(5,finish!==undefined?'#'+rank+'  '+formatTime(finish):race.limit-time<=60?Math.ceil(race.limit-time)+' SEC':formatTime(Math.max(0,time-race.drivers[i].lapStart)));
     ctx.clearRect(0,0,380,262);
     ctx.strokeStyle='#041238';ctx.lineWidth=17;ctx.stroke(this.path);
     ctx.strokeStyle='white';ctx.lineWidth=7;ctx.stroke(this.path);

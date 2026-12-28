@@ -99,12 +99,14 @@ export class Race {
    }
    // A held brake means reverse at rest in AT. Inactive drivers should
    // stop, even if the last packet arrived while already reversing.
-   const park=d.retired||this.finish.has(i)||d.input.park;
+   const coast=this.finish.has(i);
+   if(coast)d.input={};
+   const park=d.retired||d.input.park;
    if(park)p.reversing=false;
    const input=park?{brake:p.speed>0}:d.input;
-   const ev=p.update(step,input,track,!racing,racing?this.tow(p):0);
+   const ev=p.update(step,input,track,!racing||coast,racing&&!coast?this.tow(p):0);
    d.impact=Math.max(d.impact,ev.wallHitIntensity,i?0:hit.playerCollisionIntensity);
-   if(ev.lapCompleted)d.lapStart=this.time+step;
+   if(!coast&&ev.lapCompleted)d.lapStart=this.time+step;
    d.input.shiftUpPressed=d.input.shiftDownPressed=false;
    if(d.input.selectedGear!==0&&d.input.selectedGear!==-1)delete d.input.selectedGear;
   }

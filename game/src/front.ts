@@ -335,7 +335,7 @@ export class Front {
         return this.show(this.mode===4?'settings':'course');
       case 'lan':
         if(this.index===1)return this.show('mode');
-        window.open('https://github.com/takJohn/rolling-start/releases/tag/v1.1.0','_blank','noopener,noreferrer');
+        window.open('https://github.com/takJohn/rolling-start/releases/latest','_blank','noopener,noreferrer');
         return;
       case 'settings':
         if(this.index===0)return click('btn-settings');

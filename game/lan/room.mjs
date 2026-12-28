@@ -85,6 +85,13 @@ export class Room {
   const host=this.members.find(m=>!m.gone)===d;
   if(action==='leave'){d.gone=d.retired=true;this.advance(now);return {left:true}}
   if(host&&msg.round===this.round){
+   if(this.phase==='results'&&(!this.cup||this.cup.completed===rounds)&&
+      (action==='rematch'||(action==='changeCourse'&&!this.championship))){
+    if(this.cup){this.cup=null;this.course=0}
+    if(action==='changeCourse')this.course=(this.course+1)%rounds;
+    this.reset();
+    d.ready=action==='rematch';
+   }
    if(action==='reset'&&this.phase!=='lobby'&&(!this.championship||this.phase==='results')){
     if(this.cup){
      if(this.cup.completed===rounds){this.cup=null;this.course=0}

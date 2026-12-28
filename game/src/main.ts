@@ -73,12 +73,21 @@ class RollingStartGame {
   private splitScreen?:Split;
   private secondEffects?:RaceEffects;
   private secondCar?:ReturnType<typeof createStockCarMesh>;
+  private multiplayerParade=(paints:number[],won:boolean,done:()=>void)=>{
+    this.stopRaceAudio();
+    const podium=paints.map(id=>id===0?PLAYER_LIVERY:AI_LIVERIES[id-1]);
+    this.audio.championshipMusic();
+    if(won)this.audio.resultVoice('champion');
+    const cleanup=parade({renderer:this.renderer,scene:this.scene,track:this.track,daylight:this.daylight},
+      podium,time=>{if(time>=16)done()});
+    return ()=>{cleanup();this.stopRaceAudio()};
+  };
   private splitMenu(){
     stopScroll();
     this.keys.clear();this.touch.clear();this.haptics.stop();this.wheel.stop();
     this.titleScreen.classList.add('hidden');
     this.splitScreen=new Split({
-      courses:circuits,audio:this.audio,
+      courses:circuits,audio:this.audio,celebrate:this.multiplayerParade,
       prepare:(course,mirror,king)=>{
         this.audio.stopMenuVoice();this.audio.setMenuMusic(false);this.audio.stopPreview();this.audio.unlock();
         this.phase='title';this.practice=this.attack=false;
@@ -494,14 +503,9 @@ class RollingStartGame {
           this.stopRaceAudio();this.haptics.stop();this.wheel.stop();this.hud.setVisible(false);
           this.lan!.markers.reset();this.phase='finished';
         },
-        celebrate:(paints,won,done)=>{
-          const podium=paints.map(id=>id===0?PLAYER_LIVERY:AI_LIVERIES[id-1]);
-          this.audio.championshipMusic();
-          if(won)this.audio.resultVoice('champion');
-          const cleanup=parade({renderer:this.renderer,scene:this.scene,track:this.track,daylight:this.daylight},
-            podium,time=>{if(time>=16)done()});
-          return ()=>{cleanup();this.stopRaceAudio()};
-        },
+        finish:()=>{this.audio.playFinish(false);this.haptics.stop();this.wheel.stop()},
+        music:()=>void this.audio.playFinishMusic('attack'),
+        celebrate:this.multiplayerParade,
         load:s=>{
           this.phase='title';this.selectCircuit(circuits[s.course]);this.setLayout(s.mirror);
           this.setTransmission(s.drivers[s.index].gear);
@@ -1819,7 +1823,10 @@ class RollingStartGame {
     }else{
       this.phase='racing';
       if(oldTime>0){this.hud.showCallout('GO!','',650);this.audio.playBeep(true);this.audio.announce('countGo')}
-      if(this.player.lap>oldLap){
+      if(f.finished){
+        if(!lan.previousFinish)this.hud.showCallout('FINISH!',formatOrdinal(lan.rank),2200);
+        lan.previousFinish=true;
+      }else if(this.player.lap>oldLap){
         const final=this.player.lap===this.player.totalLaps;
         this.hud.showCallout(final?'FINAL LAP!':'LAP '+this.player.lap,lan.raceLabel,1300);
         this.audio.playCheckpointJingle();if(final)this.audio.startFinalLap();
@@ -1827,7 +1834,7 @@ class RollingStartGame {
     }
     const force=lan.impact;
     if(force>.1)this.audio.playCollision(force,'contact');
-    this.haptics.update(elapsed,this.player,force,false);
+    if(!f.finished)this.haptics.update(elapsed,this.player,force,false);
     this.particles.update(elapsed,this.player,this.track,force,false);
     this.renderFrame(elapsed);
     document.getElementById('hud-pos')!.textContent=String(lan.rank);

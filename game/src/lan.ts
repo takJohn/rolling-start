@@ -1,3 +1,4 @@
+import {showWinners,victoryOrder} from './multiplayerResults';
 import {scopedMark} from './courseMarks';
 import {LanMarkers,playerID,accents} from './lanMarkers';
 import type {InputState,PlayerCarPhysics} from './physics';
@@ -10,7 +11,7 @@ type Frame={time:number;limit:number;cars:Car[];mine:Partial<PlayerCarPhysics>;o
 type Driver={name:string;grid:number;paint:number;gear:'AT'|'MT';number:string;ready:boolean;loaded:boolean;retired:boolean};
 type Standing={paint:number;name:string;number:string;human:boolean;total:number;place:number;earned:number};
 type State={championship:boolean;completed:number;table?:Standing[];id:string;index:number;round:number;host:boolean;course:number;mirror:boolean;urls:string[];phase:'lobby'|'loading'|'race'|'results';drivers:Driver[];race?:Frame};
-type Callbacks={prepareMusic:(id:string)=>void;silenceDriver:()=>void;results:()=>void;celebrate:(paint:number[],won:boolean,done:()=>void)=>()=>void;load:(s:State)=>void;input:()=>InputState;unlock:()=>void;stop:()=>void;controls:()=>void};
+type Callbacks={prepareMusic:(id:string)=>void;silenceDriver:()=>void;finish:()=>void;music:()=>void;results:()=>void;celebrate:(paint:number[],won:boolean,done:()=>void)=>()=>void;load:(s:State)=>void;input:()=>InputState;unlock:()=>void;stop:()=>void;controls:()=>void};
 // Match the host's driver-name rules. The room code changes on each launch.
 const transmissionKey=(name:string)=>'rollingstart.lan.transmission.'+
  name.replace(/[^a-zA-Z0-9 _-]/g,'').trim().slice(0,12).toLowerCase();
@@ -161,17 +162,22 @@ export class Lan {
  private showingTable=false;
  private paradeStop?:()=>void;
  get raceLabel(){return this.state?.championship?'CHAMPIONSHIP · ROUND '+(this.state.course+1)+'/5':'LAN RACE'}
- private endParade(){
+ previousFinish=false;
+ private finishUntil=0;
+ private resultsShown=false;
+ private endParade(standings=false){
+  const replay=!!this.paradeStop&&standings;
   this.paradeStop?.();this.paradeStop=undefined;
   this.root.classList.remove('celebrating');
   this.el('parade').hidden=true;
+  if(replay)this.game.music();
  }
  private celebrate(s:State){
-  if(!s.table?.length||s.completed!==5||this.paradeStop)return;
-  const top=s.table.slice(0,3),winner=top[0];
-  this.el('winner').textContent=winner.name+' #'+winner.number+' · '+winner.total+' pts';
-  this.el('podium').textContent=top.map((r,i)=>(i+1)+'. '+r.name).join('     /     ');
-  this.paradeStop=this.game.celebrate(top.map(r=>r.paint),winner.paint===s.drivers[s.index].paint,()=>this.endParade());
+  if(!s.table?.some(p=>p.human&&p.total>0)||s.completed!==5||this.paradeStop)return;
+  const top=victoryOrder(s.table),winner=top[0];
+  this.el('winner').textContent=playerID(winner)+' · '+winner.name+' #'+winner.number+' · '+winner.total+' pts';
+  this.el('podium').textContent=top.map(r=>'#'+(s.table!.indexOf(r)+1)+' overall · '+r.name).join('     /     ');
+  this.paradeStop=this.game.celebrate(top.map(r=>r.paint),winner.paint===s.drivers[s.index].paint,()=>this.endParade(true));
   this.el('parade').hidden=false;
   this.root.classList.add('celebrating');
  }
@@ -179,7 +185,7 @@ export class Lan {
  private lastImpact=0;
  private lastOk=performance.now();
  private el<T extends HTMLElement=HTMLElement>(name:string){return this.root.querySelector<T>('#lan-'+name)!}
- get racing(){return this.state?.phase==='race'&&this.root.hidden}
+ get racing(){return this.root.hidden&&(this.state?.phase==='race'||(this.state?.phase==='results'&&!this.resultsShown))}
  get blocked(){return !this.root.hidden}
  get frame(){return this.state?.race}
  get index(){return this.state?.index??0}
@@ -213,6 +219,7 @@ export class Lan {
     </div>
    </section>
    <section id="lan-room" hidden>
+    <div class="mp-podium" id="lan-summary" hidden></div>
     <div class="series" id="lan-series" hidden></div>
     <div class="board">
      <div class="setup" id="lan-setup">
@@ -229,7 +236,7 @@ export class Lan {
     </div>
     <p id="lan-info" role="status"></p>
     <div class="row actions"><button id="lan-ready" class="primary">Ready</button><button id="lan-start" class="primary">Start race</button>
-    <button id="lan-controls">Controls</button><button id="lan-reset" class="primary">Return to lobby</button><button id="lan-victory" hidden>Victory drive</button>
+    <button id="lan-controls">Controls</button><button id="lan-reset" class="primary">Return to lobby</button><button id="lan-change" hidden>Change course</button><button id="lan-lobby" hidden>Return to lobby</button><button id="lan-victory" hidden>Victory drive</button>
     <button id="lan-end" hidden>End championship</button><button id="lan-leave">Leave</button></div>
     <details id="lan-links"><summary>Invite drivers</summary>
      <div class="invite"><img id="lan-qr" alt="Scan to join this LAN race">
@@ -240,7 +247,7 @@ export class Lan {
    <section id="lan-menu" hidden><h2>Race in progress</h2><p>Other drivers are still racing. Your car will brake while this menu is open.</p>
     <div class="row"><button id="lan-return" class="primary">Resume</button><button id="lan-retire">Retire from race</button></div></section>
    <p role="status" id="lan-error"></p></article>
-   <div id="lan-parade" hidden><div class="champion"><h2>World Champion</h2>
+   <div id="lan-parade" hidden><div class="champion"><h2>LAN Champion</h2>
     <strong id="lan-winner"></strong><span id="lan-podium"></span></div>
     <button id="lan-skip">View standings</button></div>`;
   document.body.append(this.root,this.warning);
@@ -286,7 +293,7 @@ export class Lan {
    this.showingTable=!this.showingTable;this.el('list').scrollTop=0;this.draw(this.state!);
   };
   this.el('victory').onclick=()=>this.celebrate(this.state!);
-  this.el('skip').onclick=()=>this.endParade();
+  this.el('skip').onclick=()=>this.endParade(true);
   this.el('end').onclick=()=>{
    if(confirm('End the championship for everyone and clear the standings?'))this.send('endCup');
   };
@@ -295,7 +302,9 @@ export class Lan {
   this.el('ready').onclick=()=>this.send('ready',{ready:!this.state?.drivers[this.index]?.ready,gear:gear.value});
   this.el('start').onclick=()=>this.send('start');
   this.el('controls').onclick=()=>this.game.controls();
-  this.el('reset').onclick=()=>this.send('reset');
+  this.el('reset').onclick=()=>this.send(this.state?.phase==='results'&&(!this.state.championship||this.state.completed===5)?'rematch':'reset');
+  this.el('change').onclick=()=>this.send('changeCourse');
+  this.el('lobby').onclick=()=>this.send('reset');
   this.el('return').onclick=()=>this.pause();
   this.el('retire').onclick=()=>{this.menu=false;this.send('retire')};
   this.el('leave').onclick=()=>this.send('leave');
@@ -357,7 +366,7 @@ export class Lan {
   this.listening=true;
   const start=performance.now();
   const cmd=this.pending.shift()??{action:'poll',round:this.state?.round};
-  const input=this.racing&&!document.hidden?this.game.input():{park:true,brakeAmount:1};
+  const input=this.racing&&!this.frame?.finished&&!document.hidden?this.game.input():{park:true,brakeAmount:1};
   const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),3500);
   try{
    const res=await fetch('sync',{method:'POST',headers:{'Content-Type':'application/json'},signal:abort.signal,
@@ -373,6 +382,7 @@ export class Lan {
    this.el('error').textContent='';
    const changed=s.phase!==this.state?.phase||s.round!==this.state?.round;
    if(changed){
+    if(s.phase!=='results'){this.finishUntil=0;this.previousFinish=false;this.resultsShown=false}
     this.endParade();this.showingTable=s.phase==='results'&&s.championship;
     this.el('list').scrollTop=0;this.root.scrollTop=0;
    }
@@ -387,11 +397,20 @@ export class Lan {
     this.game.load(s);this.loaded=s.round;this.menu=false;
    }
    if(s.phase==='loading'&&!s.drivers[s.index].loaded)this.send('loaded');
+   if(s.race?.finished&&!this.finishUntil){
+    this.finishUntil=performance.now()+1800;
+    this.game.finish();
+   }
+   if(s.phase==='results'&&performance.now()<this.finishUntil){
+    this.root.hidden=true;this.lastView='';return;
+   }
    this.draw(s);
-   if(changed&&s.phase==='results'){
+   if(!this.resultsShown&&s.phase==='results'){
+    this.resultsShown=true;
     this.game.results();
     if(s.championship&&s.completed<this.courses.length)this.game.prepareMusic(this.courses[s.completed].id);
     if(s.completed===5)this.celebrate(s);
+    if(!this.paradeStop)this.game.music();
    }
   }catch(e){
    if(!this.state)this.el('error').textContent='Cannot reach the host. Check Wi-Fi and try again.';
@@ -407,7 +426,7 @@ export class Lan {
  }
  private draw(s:State){
   const me=s.drivers[s.index],frame=s.race,room=s.phase==='lobby',loading=s.phase==='loading';
-  const driving=s.phase==='race'&&!me.retired&&!frame?.finished;
+  const driving=s.phase==='race'&&!me.retired;
   if(!driving)this.menu=false;
   // No further render frames update the local motor while waiting or paused.
   if(this.root.hidden&&(!driving||this.menu))this.game.silenceDriver();
@@ -421,6 +440,10 @@ export class Lan {
   const key=JSON.stringify([s.phase,s.round,series,s.completed,!!table,s.drivers,s.host,s.course,s.mirror,frame?.order,frame?.times]);
   if(key===this.lastView)return;
   this.lastView=key;
+  const summary=this.el('summary');
+  summary.hidden=!results;
+  if(results&&frame)showWinners(summary,s.drivers.map(d=>({...d,name:playerID(d)+' '+d.name})),frame.order,
+    j=>frame.times[frame.order.indexOf(j)],table?.map(r=>({...r,name:r.human?playerID(r)+' '+r.name:r.name})),final);
   this.el('setup').hidden=!room;
   this.el('links').hidden=!room||!s.host||locked;
   const mode=this.el<HTMLSelectElement>('mode');
@@ -430,7 +453,7 @@ export class Lan {
   this.el('table').hidden=!s.table?.length;
   this.el('table').textContent=table?(room?'Starting grid':'Race results'):'Standings';
   this.el('end').hidden=!room||!locked||!s.host;
-  this.el('victory').hidden=!final;
+  this.el('victory').hidden=!final||!s.table?.some(p=>p.human&&p.total>0);
   if(room&&s.host&&!this.el('url').textContent)this.showInvite();
   if(room&&this.shownCourse!==s.course){
    const c=this.courses[s.course];
@@ -467,7 +490,7 @@ export class Lan {
    frame.order.forEach((j,i)=>{
     const d=s.drivers[j],time=frame.times[i];
     if(!d&&i>=3&&s.phase!=='results')return;
-    const div=row([String(i+1),d?playerID(d)+' · '+d.name:'CPU','#'+frame.numbers[j],time!=null?formatTime(time):series&&results&&!d?'Classified':d?.retired||results?'DNF':'Racing'],j===s.index);
+    const div=row([String(i+1),d?playerID(d)+' · '+d.name:'CPU','#'+frame.numbers[j],time!=null?formatTime(time):results&&!d?'Classified':d?.retired||results?'DNF':'Racing'],j===s.index);
     if(d)highlight(div,d.paint);
    });
   }else{
@@ -489,7 +512,9 @@ export class Lan {
   this.el('start').hidden=!room||!s.host;
   this.el<HTMLButtonElement>('start').disabled=!canStart;
   this.el('reset').hidden=!s.host||room||(series&&!results);
-  this.el('reset').textContent=series&&!final?'Next round':'Return to lobby';
+  this.el('reset').textContent=results?(series&&!final?'Next round':'Race again'):'Return to lobby';
+  this.el('change').hidden=!results||series||!s.host;
+  this.el('lobby').hidden=!results||!s.host||(series&&!final);
   this.el('start').textContent=series?'Start round '+(s.course+1):'Start race';
   const hint=locked&&s.drivers.length===1&&!me.ready?'You can finish the series with 39 CPUs. Press Ready to continue.':
    s.drivers.length===1&&!locked?'Invite another driver to race. You need at least two players.':
@@ -499,10 +524,10 @@ export class Lan {
    s.host?'Choose a course and transmission, then press Ready.':'Choose your transmission and press Ready. '+s.drivers[0].name+' starts the race.';
   const rank=s.table?.findIndex(r=>r.paint===me.paint)??-1;
   const score=rank>=0&&s.table?'You · '+formatOrdinal(rank+1)+' · '+s.table[rank].total+' pts. ':'';
-  const next=final&&s.table?'Champion · '+s.table[0].name+' #'+s.table[0].number:
+  const next=final&&s.table?'Overall champion · '+s.table[0].name+' #'+s.table[0].number:
    results&&series?'Next · '+this.courses[s.completed].name+(s.host?'':' · Waiting for the host'):'';
   this.el('info').textContent=room?(table?score:'')+hint:
-   loading?'Waiting for every driver to load the course.':results?(series?score+next:'The host can return everyone to the lobby for another race.'):'Waiting for the other drivers to finish.';
+   loading?'Waiting for every driver to load the course.':results?(series?score+next:(s.host?'Race again keeps this course. Guests confirm with Ready.':'Waiting for the host to choose the next race.')):'Waiting for the other drivers to finish.';
 
  }
  apply(player:PlayerCarPhysics,cars:AICar[],track:SpeedwayTrack){
