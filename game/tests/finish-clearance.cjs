@@ -17,7 +17,10 @@ document.getElementById=()=>({querySelector:()=>({replaceChildren(){}}),classLis
 const {FinishSequence}=load('finish');
 const finish=new FinishSequence();
 const {PlayerCarPhysics}=load('physics');
-cache['./carMesh']={AI_LIVERIES:Array.from({length:39},()=>({number:'7'})),
+cache['./carPaint']={};
+const {AI_LIVERIES}=load('carMesh');
+const {classify}=load('championship');
+cache['./carMesh']={AI_LIVERIES,
   createStockCarMesh:()=>({damage:{reset(){}},setCrash(){},brakeLights:{color:new cache.three.Color()},root:new cache.three.Group()})};
 const {AIPackManager}=load('ai');
 const T=cache.three;
@@ -37,6 +40,53 @@ function verify(boxes,label,tick){
     if(delta.subVectors(a.pos,b.pos).lengthSq()>32)continue;
     if(![a.x,a.z,b.x,b.z].some(v=>Math.abs(delta.dot(v))>=radius(a,v)+radius(b,v)))
       throw Error(label+' frame '+tick+' cars '+j+' / '+i+' intersect');
+  }
+}
+// A rival alongside the player has no room to move towards the wall.
+// The cars ahead must make room, including across the lap seam.
+function barrierQueue(track,won){
+  const player=new PlayerCarPhysics(),pack=new AIPackManager();
+  const boxes=Array.from({length:40},box);
+  const side=track.direction,edge=track.halfWidthAt(0)-1.4;
+  const nova=AI_LIVERIES.findIndex(l=>l.sponsor==='NOVA');
+  assert(nova>=0);
+  for(let n=0;n<pack.cars.length;n++){
+    const id=(nova+n)%pack.cars.length;
+    player.resetForRollingStart(track,'MT',0);
+    pack.resetForRollingStart(track);
+    Object.assign(player,{speed:86,lateral:side*(edge-2.2)});
+    pack.cars.forEach((c,i)=>{
+      const slot=(i-id+pack.cars.length)%pack.cars.length;
+      const d=slot<3?3+5*slot:-10*slot;
+      Object.assign(c,{s:track.wrapS(d),totalDistance:d-(won&&d>0?track.totalLength:0),speed:83,lateral:side*edge});
+    });
+    const order=classify(pack.cars,player.totalDistance,false);
+    const rank=pack.getPlayerRank(player);
+    assert.equal(rank,won?1:4);
+    finish.start(player,won?'1st':'4th',false,true,won);
+    player.syncTransform(track);
+    pack.syncVisuals(track);
+    if(finish.separateRunout(track,player,pack.cars))pack.syncVisuals(track);
+    pose(boxes[0],player.worldPos,player.worldQuat);
+    pack.cars.forEach((c,i)=>pose(boxes[i+1],c.visual.root.position,c.visual.root.quaternion));
+    verify(boxes,track.course.name+' barrier queue '+AI_LIVERIES[id].sponsor,0);
+    assert.equal(player.lateral,side*(edge-2.2));
+    assert.equal(player.totalDistance,0);
+    assert.deepEqual(classify(pack.cars,player.totalDistance,false),order);
+    // Follow Nova for the entire flag shot, including the change in speed
+    // as the cars settle into the convoy. The recorded result is locked.
+    if(id===nova){
+      const dt=1/60;
+      for(let frame=1;frame<=6*60;frame++){
+        pack.updateRunout(dt,track,player,finish.runoutSpeed);
+        finish.advance(dt,player,track,pack.cars);
+        pack.syncVisuals(track);
+        if(finish.separateRunout(track,player,pack.cars))pack.syncVisuals(track);
+        pose(boxes[0],player.worldPos,player.worldQuat);
+        pack.cars.forEach((c,i)=>pose(boxes[i+1],c.visual.root.position,c.visual.root.quaternion));
+        verify(boxes,track.course.name+' Nova runout',frame);
+      }
+    }
   }
 }
 function race(track,won,hz,stress=false){
@@ -94,6 +144,7 @@ for(const course of courses){
   for(const mirror of [false,true]){
     track.setMirror(mirror);
     for(const won of [false,true]){
+      barrierQueue(track,won);
       for(const hz of [30,120])race(track,won,hz);
       race(track,won,60,true);
       race(track,won,60,'traffic');
@@ -106,13 +157,14 @@ for(const course of courses){
 let draw;
 global.requestAnimationFrame=f=>{draw=f;return 1};
 global.cancelAnimationFrame=()=>{};
-global.matchMedia=()=>({matches:true});
+
 const {parade}=load('podium');
 const city=new SpeedwayTrack({...courses[4],scenery:()=>()=>{}});
 city.updateScenery=()=>{};
 const scene=new T.Scene();
 const daylight={follow(){}};
-for(const mirror of [false,true])for(const portrait of [false,true]){
+for(const reduced of [true,false])for(const mirror of [false,true])for(const portrait of [false,true]){
+  global.matchMedia=()=>({matches:reduced});
   city.setMirror(mirror);
   const cars=[],boxes=[box(),box(),box()];
   cache['./carMesh'].createStockCarMesh=()=>{
@@ -121,7 +173,12 @@ for(const mirror of [false,true])for(const portrait of [false,true]){
     return {root,bodyGroup:new T.Group(),setWheelTravel(){}};
   };
   let frame=0;
-  const renderer={domElement:{width:portrait?600:1600,height:900},render(){
+  const renderer={domElement:{width:portrait?600:1600,height:900},render(scene,camera){
+    camera.updateMatrixWorld();
+    for(const car of cars){
+      const p=car.position.clone().project(camera);
+      assert(Math.abs(p.x)<.9 && Math.abs(p.y)<.9 && Math.abs(p.z)<1,'Podium framing '+[portrait,mirror,frame,p.x,p.y]);
+    }
     cars.forEach((c,i)=>pose(boxes[i],c.position,c.quaternion));
     verify(boxes,'Victory Drive',frame++);
   }};

@@ -37,15 +37,15 @@ export function carSponsors({sponsor,number}: CarLivery) {
   return {associates, wing:sponsor==='REDLINE' ? associates[0] : sponsor};
 }
 
-export function paintCar(livery: CarLivery) {
+export function paintCar(livery: CarLivery, fullResolution: boolean) {
   const {number, primary, secondary, accent, spoiler} = livery;
-  const key = [livery.sponsor, number, primary, secondary, accent, spoiler].join('');
+  const scale = fullResolution ? 1 : .375;
+  const key = [livery.sponsor, number, primary, secondary, accent, spoiler, scale].join('|');
   const existing = maps.get(key);
   if (existing) return existing;
 
   const canvas = document.createElement('canvas');
   const hero = livery.sponsor === 'REDLINE';
-  const scale = hero ? 1 : .375;
   canvas.width = 1024 * scale;
   canvas.height = 2048 * scale;
   const c = canvas.getContext('2d')!;
@@ -776,7 +776,8 @@ export function paintCar(livery: CarLivery) {
     rect(col,i*144,2013,144,35);
   }
   const map = texture(canvas);
-  maps.set(key,map);
+  // Full-size guest paints belong to one local car and are released on slot changes.
+  if(!fullResolution || hero)maps.set(key,map);
   return map;
 }
 

@@ -1,3 +1,9 @@
+import {drivingSound} from './drivingSound';
+import {Split} from './split';
+import {parade} from './podium';
+import {lanPaintOrder} from './lanGrid';
+import {Lan} from './lan';
+declare const __LAN__:boolean;
 import {installScrollCues} from './scrollCues';
 import {Wheel} from './wheel';
 import {startScroll,stopScroll} from './menuRepeat';
@@ -30,7 +36,7 @@ import * as THREE from 'three';
 import { AIPackManager } from './ai';
 import { ArcadeAudio } from './audio';
 import { RaceEffects } from './raceEffects';
-import { createStockCarMesh, PLAYER_LIVERY, batchRivals } from './carMesh';
+import { createStockCarMesh, PLAYER_LIVERY, AI_LIVERIES, batchRivals } from './carMesh';
 import { ArcadeHUD, formatDelta, formatOrdinal, formatTime } from './hud';
 import { InputState, MPS_TO_MPH, PlayerCarPhysics, TransmissionMode, ROLLING_START_SECONDS, GRID_DISTANCE, TOP_KPH } from './physics';
 import { SpeedwayTrack, bluewater } from './track';
@@ -63,6 +69,55 @@ function warnSave(record:string){
 }
 
 class RollingStartGame {
+  private lan?:Lan;
+  private splitScreen?:Split;
+  private secondEffects?:RaceEffects;
+  private secondCar?:ReturnType<typeof createStockCarMesh>;
+  private splitMenu(){
+    stopScroll();
+    this.keys.clear();this.touch.clear();this.haptics.stop();this.wheel.stop();
+    this.titleScreen.classList.add('hidden');
+    this.splitScreen=new Split({
+      courses:circuits,audio:this.audio,
+      prepare:(course,mirror,king)=>{
+        this.audio.stopMenuVoice();this.audio.setMenuMusic(false);this.audio.stopPreview();this.audio.unlock();
+        this.phase='title';this.practice=this.attack=false;
+        this.selectCircuit(circuits[course]);this.setLayout(mirror);
+        this.playerVisual.bodyGroup.rotation.set(0,0,0);
+        this.playerVisual.bodyGroup.position.y=0;
+        if(!this.secondCar){
+          this.secondCar=createStockCarMesh(PLAYER_LIVERY);
+        }
+        this.secondCar.setLivery(AI_LIVERIES[king?AI_LIVERIES.length-1:0]);
+        this.secondEffects??=new RaceEffects();
+        this.secondEffects.reset();
+        this.scene.add(this.secondEffects.group);
+        this.secondCar.damage.reset();
+        this.scene.add(this.secondCar.root);
+        this.glow(this.playerVisual,this.aiPack.cars,false,this.track.harbour);
+        this.lastFrameTime=performance.now();
+        return {scene:this.scene,renderer:this.renderer,daylight:this.daylight,track:this.track,
+          pack:this.aiPack,effects:[this.particles,this.secondEffects],fleet:this.updateFleet,cars:[this.playerVisual,this.secondCar]};
+      },
+      stop:()=>this.stopRaceAudio(),
+      exit:()=>{
+        this.splitScreen=undefined;
+        this.secondCar?.root.removeFromParent();
+        this.secondEffects?.group.removeFromParent();
+        this.audio.setPaused(false);this.rearmPad=true;
+        this.returnToTitle();this.front.show('mode');
+      }
+    },circuits.indexOf(this.track.course),this.track.direction===-1);
+  }
+  private setLanPaint(slot:number,drivers:{paint:number}[]){
+    const order=lanPaintOrder(drivers);
+    // Lan.apply renders field index zero in the local player's rival mesh.
+    [order[0],order[slot]]=[order[slot],order[0]];
+    order.forEach((paint,i)=>{
+      const visual=i===0?this.playerVisual:this.aiPack.cars[i-1].visual;
+      visual.setLivery(paint===0?PLAYER_LIVERY:AI_LIVERIES[paint-1]);
+    });
+  }
   private readonly touch = new TouchControls(code=>{
     if (this.pause.open) return;
     if (this.phase==='runout') return this.showResults();
@@ -399,6 +454,7 @@ class RollingStartGame {
       updates:()=>this.pause.updates(),
       credits:()=>this.pause.credits(),
       world:()=>this.championshipMenu(),
+      split:()=>this.splitMenu(),
       records:()=>this.scores.browse(circuits,circuits.indexOf(this.track.course),this.track.direction===-1,this.transmission),
       race:(mode,manual)=>{
         this.setTransmission(manual?'MT':'AT');
@@ -411,6 +467,8 @@ class RollingStartGame {
     // Some browsers need a keyboard or pointer gesture to resume Web Audio.
     const wake = (event:Event) => {
       if(!event.isTrusted)return;
+      if(this.splitScreen){this.audio.unlock();return}
+      if(this.lan){this.audio.unlock();return}
       if(this.phase==='title'){
         this.audio.primeAudio();
         if(this.front.courseMusic)this.audio.resumePreview();
@@ -421,6 +479,40 @@ class RollingStartGame {
     window.addEventListener('pointerdown',()=>stopScroll(),true);
     window.addEventListener('pointerup', wake, true);
     window.addEventListener('keydown', wake, true);
+    if(typeof __LAN__!=='undefined'&&__LAN__){
+      this.titleScreen.classList.add('hidden');
+      this.lan=new Lan(circuits,{
+        prepareMusic:id=>this.audio.prepareCourseMusic(id),
+        silenceDriver:()=>this.audio.updateEngine(0,0,0,false),
+        input:()=>this.readInput(),unlock:()=>this.audio.unlock(),controls:()=>this.showControls(),
+        stop:()=>{
+          this.lan!.markers.reset();
+          this.stopRaceAudio();this.haptics.stop();this.wheel.stop();this.hud.setVisible(false);
+          this.phase='title';this.touch.clear();this.keys.clear();
+        },
+        results:()=>{
+          this.stopRaceAudio();this.haptics.stop();this.wheel.stop();this.hud.setVisible(false);
+          this.lan!.markers.reset();this.phase='finished';
+        },
+        celebrate:(paints,won,done)=>{
+          const podium=paints.map(id=>id===0?PLAYER_LIVERY:AI_LIVERIES[id-1]);
+          this.audio.championshipMusic();
+          if(won)this.audio.resultVoice('champion');
+          const cleanup=parade({renderer:this.renderer,scene:this.scene,track:this.track,daylight:this.daylight},
+            podium,time=>{if(time>=16)done()});
+          return ()=>{cleanup();this.stopRaceAudio()};
+        },
+        load:s=>{
+          this.phase='title';this.selectCircuit(circuits[s.course]);this.setLayout(s.mirror);
+          this.setTransmission(s.drivers[s.index].gear);
+          this.setLanPaint(s.index,s.drivers);
+          this.lan!.markers.load(this.scene,this.aiPack.cars,s.drivers,s.index);
+          this.hud.lanMarkers=this.lan!.markers;
+          this.keys.clear();this.touch.clear();this.startRace();
+          this.renderFrame(0);
+        }
+      });
+    }
     // World construction time is not a simulation tick.
     this.lastFrameTime = performance.now();
     this.loop(this.lastFrameTime);
@@ -575,6 +667,12 @@ class RollingStartGame {
   }
 
   private pauseRace(disconnected=false): void {
+    if(this.splitScreen)return this.splitScreen.pause();
+    if(this.lan){
+      if(!this.lan.blocked)this.lan.pause();
+      this.keys.clear();this.touch.clear();this.haptics.stop();this.wheel.stop();
+      return;
+    }
     if (this.pause.open || (this.phase !== 'racing' && this.phase !== 'countdown')) return;
     this.keys.clear();
     this.selectedGear = undefined;
@@ -614,6 +712,7 @@ class RollingStartGame {
   }
 
   private restart() {
+    if(this.lan)return;
     if (this.practice) this.resetCorner();
     else this.startRace();
   }
@@ -774,7 +873,7 @@ class RollingStartGame {
       if((this.phase==='countdown'||this.phase==='racing') && !document.hidden &&
           this.audio.raceAudioBlocked)this.audioNotice('TAP OR CLICK FOR SOUND');
     },900);
-    if(!practice){
+    if(!practice&&!this.lan){
       this.hud.showCallout(this.track.course,this.attack?'TIME ATTACK':this.cup.active?'WORLD • ROUND '+(this.cup.active.rounds.length+1)+'/5'+(this.track.direction===-1?' • MIRROR':''):this.track.direction===-1?'MIRROR':'ARCADE RACE',1550);
     }
     this.countdownTimer = ROLLING_START_SECONDS;
@@ -792,6 +891,11 @@ class RollingStartGame {
     this.rearGap=Infinity;
     this.sampleTrafficAt=0;
     this.hud.showSplit(null);
+    if(this.lan){
+      this.hud.showCallout(this.track.course,this.lan.raceLabel,1550);
+      this.audio.startBGM(this.track.course.id,this.track.direction);
+      return;
+    }
     if(this.attack){
       this.solo.start(this.recordId,this.ghostOn,this.playerVisual.root,this.player);
       this.raceTimer=0;
@@ -931,6 +1035,14 @@ class RollingStartGame {
 
     window.addEventListener('keydown', (e) => {
       const code = e.code;
+      if(this.splitScreen&&code!=='F8'){
+        if(!e.metaKey&&!e.altKey&&!e.ctrlKey){e.preventDefault();this.splitScreen.key(code,true,e.repeat)}
+        return;
+      }
+      if(this.lan?.blocked){
+        if(code==='Escape'&&!e.repeat&&!this.controls.open)this.lan.pause();
+        return;
+      }
       if(code==='KeyF' && !e.metaKey && !e.altKey && !e.ctrlKey && !e.shiftKey &&
           !this.controls.open && !this.scores.open && !this.ending.open && document.fullscreenEnabled &&
           !Object.values(layout).flat().includes(code)){
@@ -1053,6 +1165,7 @@ class RollingStartGame {
     });
 
     window.addEventListener('keyup', (e) => {
+      if(this.splitScreen)return this.splitScreen.key(e.code,false);
       stopScroll(e.code||e.key);
       this.keys.delete(e.code);
     });
@@ -1071,7 +1184,7 @@ class RollingStartGame {
     document.addEventListener('visibilitychange', () => {
       this.audio.syncVisibility();
       if(document.hidden){stopScroll();this.audio.stopMenuVoice();this.rearmPad=true;this.audio.setMenuMusic(false);this.audio.stopPreview();this.pauseRace()}
-      else if(this.phase==='title'){
+      else if(!this.splitScreen&&this.phase==='title'){
         if(this.front.courseMusic)this.audio.previewCourse(this.track.course.id);
         else this.audio.setMenuMusic(true);
       }
@@ -1175,6 +1288,11 @@ class RollingStartGame {
     stopScroll('pad',active?+pad.held(13)-+pad.held(12):0);
     stopScroll('pad-x',active?+pad.held(15)-+pad.held(14):0);
     if(this.controls.open){this.controls.poll();return}
+    if(this.lan?.blocked){
+      if(active)this.lan.navigate(+pad.pressed(15)-+pad.pressed(14),+pad.pressed(13)-+pad.pressed(12),
+        pad.pressed(0),pad.pressed(1),pad.pressed(9),pad.tabDirection);
+      return;
+    }
     // A replacement pad can already have Confirm held. Require a fresh
     // press before resuming, skipping the finish or starting another race.
     if(pad.deviceChanged||!ready)this.resultsGasReady=false;
@@ -1681,16 +1799,68 @@ class RollingStartGame {
     if (finishing) this.finish.transition(this.camera, car, this.track, this.aiPack.cars, onboard);
   }
 
+  private lanFrame(elapsed:number){
+    const lan=this.lan!,f=lan.frame;
+    if(!f||!lan.racing||document.hidden)return;
+    const oldLap=this.player.lap,oldTime=this.countdownTimer;
+    lan.apply(this.player,this.aiPack.cars,this.track);
+    this.totalRaceTime=Math.max(0,f.time);this.currentLapTime=f.lapTime;
+    this.raceTimer=f.limit-f.time;
+    this.countdownTimer=Math.max(0,-f.time);
+    this.hud.advanceCallout(elapsed);
+    if(f.time<0){
+      const step=Math.ceil(-f.time);
+      if(step<=3&&step!==this.lastCountdownStep){
+        this.lastCountdownStep=step;this.audio.playBeep(false);this.audio.announce('count'+step);
+        this.hud.showCallout(String(step),'',950);
+      }
+      if(step<=3)this.updateCountdownHint(this.gas>.05);
+      this.needsFourth=this.transmission==='MT'&&step===1&&(this.player.neutral||this.player.gear<4);
+    }else{
+      this.phase='racing';
+      if(oldTime>0){this.hud.showCallout('GO!','',650);this.audio.playBeep(true);this.audio.announce('countGo')}
+      if(this.player.lap>oldLap){
+        const final=this.player.lap===this.player.totalLaps;
+        this.hud.showCallout(final?'FINAL LAP!':'LAP '+this.player.lap,lan.raceLabel,1300);
+        this.audio.playCheckpointJingle();if(final)this.audio.startFinalLap();
+      }
+    }
+    const force=lan.impact;
+    if(force>.1)this.audio.playCollision(force,'contact');
+    this.haptics.update(elapsed,this.player,force,false);
+    this.particles.update(elapsed,this.player,this.track,force,false);
+    this.renderFrame(elapsed);
+    document.getElementById('hud-pos')!.textContent=String(lan.rank);
+    const timer=document.getElementById('hud-timer')!;
+    timer.style.visibility=this.raceTimer>60?'hidden':'';
+  }
+
   private loop = (now: number): void => {
     requestAnimationFrame(this.loop);
 
+    if(this.splitScreen){
+      const dt=Math.max(0,Math.min(.1,(now-this.lastFrameTime)/1000));
+      this.lastFrameTime=now;
+      const ratio=this.budget.sample(dt);
+      if(ratio)this.renderer.setPixelRatio(ratio);
+      const info=this.renderer.info;
+      if(this.meter){info.autoReset=false;info.reset()}
+      this.splitScreen.frame(dt);
+      if(this.meter){
+        info.autoReset=true;
+        if(info.render.calls)this.meter.sample(now);else this.meter.reset();
+      }
+      return;
+    }
     this.pollController();
+    if(this.splitScreen)return;
     if(this.wheel.armed && (this.phase!=='racing'||this.pause.open||this.controls.open))this.wheel.stop();
     if(this.scores.open)this.scores.repeatLetter(performance.now());
-    this.touch.sync(this.phase, this.pause.open || this.pad.connected, this.transmission==='MT', this.practice||this.attack);
+    this.touch.sync(this.phase, !!this.lan?.blocked || this.pause.open || this.pad.connected, this.transmission==='MT', this.practice||this.attack);
     const elapsed = Math.max(0, Math.min(.1, (now-this.lastFrameTime)/1000));
     // The first animation timestamp can predate construction or a race reset.
     this.lastFrameTime = Math.max(this.lastFrameTime, now);
+    if(this.lan){this.lanFrame(elapsed);return}
     if(this.ending.open){
       if(!document.hidden){
         this.ending.tick(elapsed);
@@ -1818,7 +1988,7 @@ class RollingStartGame {
       }
     }
     if (this.phase === 'racing' || this.phase === 'countdown') {
-      if (!this.practice && !this.attack) this.timing.live(this.currentLapTime);
+      if (!this.lan && !this.practice && !this.attack) this.timing.live(this.currentLapTime);
       this.hud.update(this.player, this.raceTimer,
         this.currentLapTime, this.track, this.practice || this.attack ? this.noRivals : this.aiPack.cars);
       if (this.needsFourth && ((!this.player.neutral && this.player.gear === 4) || this.totalRaceTime >= 2.5)) this.needsFourth = false;
@@ -1838,20 +2008,7 @@ class RollingStartGame {
         if(this.cornerStart&&!this.cornerScored)this.solo.renderGhost();
         this.updatePracticeCue();
       }
-      const backing = this.transmission === 'AT' && reverse;
-      const drivePedal = backing ? this.brake : this.gas;
-      const brakePedal = backing ? 0 : this.brake;
-      this.audio.updateEngine(this.player.rpm, this.player.speed*MPS_TO_MPH,
-        this.player.spinning ? Math.sin(this.player.heading) : this.player.isDrifting ? this.player.driftAngle : 0, true, {
-          airborne:this.player.crash.flying,
-          throttle:drivePedal > .05, brake:brakePedal > .05,
-          gasAmount:drivePedal, brakeAmount:brakePedal, rearSlip:this.player.rearSlip, frontScrub:this.player.frontScrub,
-          spinYaw:this.player.spinning ? this.player.heading-this.player.travelHeading : undefined,
-          slipAngle:this.player.driftAngle + Math.atan2(this.player.lateralVel, Math.max(15, this.player.speed)),
-          intakeRise:this.player.intakeRise, shiftCue:this.player.shiftCue,
-          gear:this.player.gear, overRev:this.player.overRev, draft:this.player.draftStrength, steering:this.player.steerInput,
-          tunnel: shade, curb:Math.abs(this.player.lateral)>this.track.halfWidthAt(this.player.s)
-        });
+      drivingSound(this.audio,this.player,this.track,this.gas,this.brake);
     }
     if (this.phase === 'runout') {
       this.audio.updateEngine(this.player.rpm, this.player.speed*MPS_TO_MPH, 0, true, {
@@ -1863,6 +2020,7 @@ class RollingStartGame {
     this.syncPlayerVisual();
     this.daylight.follow(this.player.worldPos, this.track.sampleAt(this.player.s).tangent);
     this.updateFleet(this.camera,this.track,this.practice||this.attack,this.daylight);
+    this.lan?.markers.update(this.camera,this.bufferHeight);
     this.glow(this.playerVisual,this.aiPack.cars,this.aiPack.group.visible,this.track.harbour);
     this.renderer.render(this.scene, this.camera);
   };

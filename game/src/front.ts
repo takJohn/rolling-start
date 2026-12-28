@@ -7,11 +7,11 @@ import {Showcase} from './showcase';
 import type {SpeedwayTrack} from './track';
 import './front.css';
 
-type Page = 'title'|'mode'|'course'|'section'|'gear'|'settings';
-const modes=['Arcade Race','Time Attack','Section Practice','Records','Settings','World Championship'];
-const order=[0,5,1,2,3,4];
-const headings={title:'',mode:'Select mode',course:'Select circuit',section:'Select section',gear:'Transmission',settings:'Settings'};
-const previous:Record<Page,Page>={title:'title',mode:'title',course:'mode',section:'course',gear:'course',settings:'mode'};
+type Page = 'title'|'mode'|'course'|'section'|'gear'|'settings'|'lan';
+const modes=['Arcade Race','Time Attack','Section Practice','Records','Settings','World Championship','Split Screen','LAN Multiplayer'];
+const order=[0,5,1,2,6,7,3,4];
+const headings={title:'',mode:'Select mode',course:'Select circuit',section:'Select section',gear:'Transmission',settings:'Settings',lan:'LAN Multiplayer'};
+const previous:Record<Page,Page>={title:'title',mode:'title',course:'mode',section:'course',gear:'course',settings:'mode',lan:'mode'};
 
 export class Front {
   page:Page='title';
@@ -29,6 +29,7 @@ export class Front {
     return index!==undefined && Number.isInteger(index) && index>=0 &&
       index<practiceSections(this.game.track()).length?index:0;
   }
+  private lanGuide=document.createElement('div');
   private chart=document.createElement('div');
   get section(){return practiceSections(this.game.track())[this.sectionIndex]}
   chooseSection(reset=false){
@@ -61,7 +62,7 @@ export class Front {
     track:()=>SpeedwayTrack,stage:()=>number,mirrorCourse:()=>void,resetCourse:()=>void,
     voice:(line?:MenuLine)=>void,
     music:(active:boolean)=>void,enter:(resume:boolean)=>void,leave:()=>void, move:(x:number)=>void,next:()=>void,startDemo:()=>void,stopDemo:()=>void,courseCount:number, sound:(select:boolean)=>void,
-    race:(mode:number,manual:boolean)=>void, toggleGhost:()=>void, updates:()=>void, credits:()=>void, world:()=>void, records:()=>void
+    race:(mode:number,manual:boolean)=>void, toggleGhost:()=>void, updates:()=>void, credits:()=>void, world:()=>void, split:()=>void, records:()=>void
   }){
     this.root.id='front';
     const build=document.createElement('span');
@@ -82,7 +83,12 @@ export class Front {
     this.footer.innerHTML='<span class="key-controls">← ↑ ↓ → &nbsp; Select　 Enter &nbsp; OK</span><span class="pad-controls">✥ &nbsp; Select　 <kbd data-pad="confirm">A</kbd> OK</span>';
     this.chart.className='section-chart';
     this.chart.setAttribute("aria-live","polite");
-    this.root.append(this.chart,this.logo,this.header,this.caption,this.showcase.root,this.list,this.back,this.footer);
+    this.lanGuide.className='lan-guide';
+    this.lanGuide.innerHTML=`
+      <p><b>Host a race</b>On one Mac or Windows PC, extract the LAN download and double-click Start LAN. Keep the host window open.</p>
+      <p><b>Join a race</b>Connect to the same home network. Scan the host’s QR code or open their address in your browser. No install needed.</p>
+      <p><b>Ready up</b>Choose your transmission and select Ready. The first driver to join picks the event and starts the race.</p>`;
+    this.root.append(this.chart,this.logo,this.header,this.caption,this.showcase.root,this.lanGuide,this.list,this.back,this.footer);
     document.getElementById('title-screen')!.append(this.root);
     window.addEventListener('resize',()=>{
       if(this.page==='section'){
@@ -123,6 +129,7 @@ export class Front {
     this.showcase.draw(this.game.track(),this.game.stage(),this.mode,this.game.bestTime);
   }
   private pageCaption(page:Page){
+    if(page==='lan')return '2–8 players  /  40 cars  /  Local network';
     if(page==='title'||page==='mode'||page==='settings')return '';
     if(page==='section'||(page==='gear'&&this.mode===2)){
       return this.game.track().course.name+(this.game.mirror()?' • Mirror':'')+
@@ -135,6 +142,7 @@ export class Front {
     const continuing=this.courseMusic;
     this.page=page;
     this.chart.hidden=page!=='section';
+    this.lanGuide.hidden=page!=='lan';
     if(page==='section'&&!continuing)this.game.enter(false);
     if(continuing&&!this.courseMusic)this.game.leave();
     this.game.music(!this.courseMusic);
@@ -158,6 +166,7 @@ export class Front {
       this.footer.querySelector('.key-controls')!.textContent='↑ ↓   Select　 Enter   '+(page==='gear'?'Start':'OK');
     }
     const choices={
+      lan:['Download LAN host ↗','Return to modes'],
       title:['Press Start'],mode:order.map(id=>modes[id]),course:[],section:page==='section'?practiceSections(this.game.track()).map(s=>s.name):[],
       gear:['Automatic','Manual'],settings:['Audio & display','Controls','Ghost  •  '+(this.game.ghost()?'On':'Off'),'Credits']
     }[page];
@@ -319,9 +328,15 @@ export class Front {
       case 'mode':
         this.mode=order[this.index];
         this.game.voice((['arcade','attack','practice',undefined,undefined,'championship'] as const)[this.mode]);
+        if(this.mode===7)return this.show('lan');
+        if(this.mode===6)return this.game.split();
         if(this.mode===3)return this.game.records();
         if(this.mode===5)return this.game.world();
         return this.show(this.mode===4?'settings':'course');
+      case 'lan':
+        if(this.index===1)return this.show('mode');
+        window.open('https://github.com/takJohn/rolling-start/releases/tag/v1.1.0','_blank','noopener,noreferrer');
+        return;
       case 'settings':
         if(this.index===0)return click('btn-settings');
         if(this.index===1)return click('pad-config');

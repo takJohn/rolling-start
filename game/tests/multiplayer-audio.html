@@ -1,0 +1,80 @@
+<!doctype html><meta charset="utf-8"><title>Multiplayer audio checks</title>
+<pre>Rendering silent Web Audio tests…</pre>
+<script type="module">
+import {ArcadeAudio} from '../src/audio.ts';
+import {drivingSound} from '../src/drivingSound.ts';
+import {Lan} from '../src/lan.ts';
+import {Race} from '../lan/race.mjs';
+import {PlayerCarPhysics} from '../src/physics.ts';
+const log=document.querySelector('pre');
+const check=(v,msg)=>{if(!v)throw Error(msg); log.textContent+='\nPASS '+msg};
+async function audit(){
+ const ctx=new OfflineAudioContext(2,48000*4,48000);
+ const a=new ArcadeAudio();
+ a.muted=false;a.masterVolume=1;a.levels.engine=a.levels.effects=1;
+ a.launchContext=()=>ctx;a.prepareFinishCues=()=>{};
+ a.unlock();a.mix.master.gain.value=.87;
+ const race=new Race([{gear:'AT'},{gear:'MT'}],0,false);
+ const [p,q]=race.players;
+ Object.assign(p,{rpm:.52,speed:40,gear:2});
+ Object.assign(q,{rpm:.94,speed:79,gear:4});
+ const play=(i,on)=>drivingSound(a,race.players[i],race.track,1,0,i,on);
+ const stops=[];let error;
+ function at(time,f){stops.push(ctx.suspend(time).then(()=>{try{f()}catch(e){error??=e}return ctx.resume()}))}
+ play(0,true);play(1,false);
+ at(.5,()=>{play(1,true);play(0,true)});
+ at(1,()=>{play(0,false);play(1,true)});
+ at(1.5,()=>{
+   Object.assign(q,{gear:3,rearSlip:1,isDrifting:true,driftAngle:.52});play(1,true);
+   check(a.secondMotor.gear===3&&a.mix.motor.gear===0,'Independent shift and finish');
+   a.levels.engine=0;a.applyChannels();
+ });
+ at(2,()=>{
+   a.playCollision(.7,'contact',0,0);a.playCollision(.8,'contact',0,1);
+   check(a.lastHit===ctx.currentTime&&a.secondHit===ctx.currentTime,'Simultaneous impacts');
+   a.levels.effects=0;a.applyChannels();play(1,true);
+ });
+ at(2.5,()=>{
+   a.stopBGM();a.updateEngine(0,0,0,false);
+   check(!a.secondMotor,'Teardown removes second motor');
+   a.levels.engine=a.levels.effects=1;a.applyChannels();
+   play(0,false);play(1,true);
+ });
+ at(3,()=>{
+   a.stopBGM();a.updateEngine(0,0,0,false);
+   const state={drivers:race.drivers,phase:'race'};
+   const client=Object.assign(Object.create(Lan.prototype),{markers:{sync(){}},state,root:{hidden:true},
+      el:()=>({}),game:{silenceDriver:()=>a.updateEngine(0,0,0,false)}});
+   const car=new PlayerCarPhysics();
+   const visuals=race.pack.cars.map(()=>({visual:{brakeLights:{color:{setHex(){}}}},crash:{reset(){}}}));
+   for(const i of [0,1]){
+     state.index=i;state.race=JSON.parse(JSON.stringify(race.snapshot(i)));
+     client.apply(car,visuals,race.track);
+     check(car.rpm===race.players[i].rpm&&car.gear===race.players[i].gear&&car.speed===race.players[i].speed,'LAN P'+(i+1)+' local telemetry');
+   }
+   drivingSound(a,car,race.track,1,0);
+   check(!a.secondMotor&&a.mix.motor.gear===3,'LAN P2 drives the single local motor');
+   client.pause();
+   check(a.mix.motor.gear===0,'LAN menu silences local car');
+   client.pause();drivingSound(a,car,race.track,1,0);
+   atFinish=()=>{state.race.finished=true;client.lastView=JSON.stringify(['race',null,null,null,false,state.drivers,null,null,null,state.race.order,state.race.times]);client.draw(state)};
+ });
+ let atFinish;
+ at(3.5,()=>{atFinish();check(a.mix.motor.gear===0,'LAN finish silences local car')});
+ at(3.25,()=>check(!a.mix.motor.seatOutput,'Teardown restores centre'));
+ const out=await ctx.startRendering();await Promise.all(stops);if(error)throw error;
+ function rms(t){
+   return [0,1].map(c=>{
+    const x=out.getChannelData(c).slice((t+.27)*48000,(t+.48)*48000);
+    return Math.sqrt(x.reduce((n,v)=>n+v*v,0)/x.length);
+   });
+ }
+ const [left,both,right,tyres,mute,restart,lan,finished]=Array.from({length:8},(_,i)=>rms(i*.5));
+ for(const pair of [left,both,right,tyres,mute,restart,lan,finished])log.textContent+='\n'+pair.map(x=>x.toFixed(5)).join(' / ');
+ check(left[0]>left[1]*1.1&&right[1]>right[0]*1.1,'Opposite stereo placement');
+ check([left,right,both,tyres,restart,lan].every(x=>Math.min(...x)>.001),'Both sides audible including tyres, restart and LAN');
+ check(Math.max(...mute,...finished)<.001,'Engine/effects mute and LAN finish quiet');
+ log.textContent+='\nDONE';
+}
+audit().catch(e=>log.textContent+='\nFAIL '+e.stack);
+</script>

@@ -16,6 +16,31 @@ Leave the title screen idle for 12 seconds to watch live CPU races on all five c
 
 If you spot a bug or have feedback, [open an issue](https://github.com/takJohn/rolling-start/issues/new). Include the course, mode, transmission, browser and controls you used. For a bug, tell me what happened and how to reproduce it.
 
+## Split screen
+
+Choose **Split Screen** and **Start Race** to challenge King, or press **Start** on a second controller (Options on DualSense, Menu on Xbox) to take his place. Press **J** to join on keyboard. With one shared keyboard, P1 drives with the arrows and P2 uses WASD. Choose each transmission independently. Auto uses side-by-side views on widescreen displays. You can change the layout while paused.
+
+## LAN multiplayer
+
+Race with **2–8 players on the same home network**. CPUs fill the remaining places on the 40-car grid. Choose a single race or a five-round Championship. GitHub Pages runs the browser game. One computer on your network runs the LAN lobby.
+
+**Joining a race?** Scan the QR code on the host’s screen or open the full local address shown there. Guests need only a browser. Pick your transmission and select **Ready**. The first driver to join chooses the event and starts the race.
+
+**Hosting on Mac or Windows** — [Download the LAN edition](https://github.com/takJohn/rolling-start/releases/tag/v1.1.0). Extract the ZIP and double-click **Start LAN.command** on Mac or **Start LAN.cmd** on Windows. Keep the window open while racing. The runtime is included. Open **RollingStart.html** for solo and split-screen play.
+
+**Hosting from source**
+
+1. On a computer with Node.js 22 and npm, [download the source ZIP](https://github.com/takJohn/rolling-start/archive/refs/heads/main.zip) and extract it. Alternatively, clone this repository.
+2. Open a terminal in the extracted **game** folder and run these commands. The first setup needs internet access.
+
+```sh
+npm ci
+npm run lan
+```
+
+3. Keep the terminal open. The host opens the lobby in a browser. Allow local network access on your private network if prompted. Share the QR code with your guests. The 127.0.0.1 address works only on the host.
+4. Press **Ctrl+C** in the terminal when everyone has finished. To host again, run `npm run lan` in the same folder.
+
 ## Modes and records
 
 Choose **Records** on the mode menu to browse the local top five for each course, mode, layout and transmission. Up and Down select a filter. Left and Right change it. On a touchscreen, tap the arrows. Arcade Race ranks total race times and Time Attack ranks fastest laps. Browsing leaves your race settings unchanged.

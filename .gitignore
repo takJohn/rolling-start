@@ -2,5 +2,7 @@ node_modules/
 dist/
 .DS_Store
 /game/RollingStart.html
+/game/RollingStart-LAN/
+/game/lan/.test-bundle.mjs
 *.log
 .env*

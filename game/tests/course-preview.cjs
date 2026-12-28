@@ -19,7 +19,7 @@ const tick=async delay=>{
 };
 const noop=()=>{},size=192*1024;
 const ctx={state:'running',currentTime:3,async resume(){this.state='running'},
- createBufferSource(){return {connect:noop,start(at,offset){plays.push({source:this,at,offset})},stop(){this.stopped=true}}},
+ createBufferSource(){return {playbackRate:{value:1},connect:noop,start(at,offset){plays.push({source:this,at,offset})},stop(){this.stopped=true}}},
  createGain:()=>({context:ctx,connect:noop,disconnect:noop,gain:{cancelScheduledValues:noop,setTargetAtTime:noop,setValueAtTime:noop,linearRampToValueAtTime:noop}}),
  async decodeAudioData(data){
    if(!partial&&data.byteLength===size)throw Error('complete files only');
@@ -73,5 +73,39 @@ async function send(r,end=false){
  audio.setPaused(true);assert(race.paused);audio.setPaused(false);assert(!race.paused);
  audio.startFinalLap();assert(race.preservesPitch && race.playbackRate>1);
  audio.stopBGM();assert(race.paused);assert.equal(timers.size,0);
+ partial=true;
+ const before=plays.length;
+ audio.prepareCourseMusic('coast');
+ const discarded=requests.at(-1);
+ audio.prepareCourseMusic('777');
+ assert(discarded.signal.aborted);
+ const warm=requests.at(-1);
+ audio.prepareCourseMusic('777');await flush();
+ await send(warm);
+ assert.equal(plays.length,before,'setup must stay silent');
+ audio.startBGM('777');
+ assert.equal(requests.at(-1),warm);
+ const intro=plays.at(-1);
+ assert.equal(intro.source.loop,false);
+ ctx.currentTime+=1.75;await send(warm,true);
+ assert(intro.source.stopped);assert(plays.at(-1).source.loop);
+ assert.equal(plays.at(-1).offset,1.75);
+ audio.startBGM('777');await flush();
+ assert.equal(requests.at(-1),warm);assert.equal(plays.at(-1).offset,0);
+ audio.stopBGM();audio.releaseSong();
+ audio.startBGM('777');await flush();
+ const cold=requests.at(-1);await send(cold);
+ assert.equal(plays.at(-1).source.loop,false);
+ ctx.currentTime+=1;audio.setPaused(true);const parked=plays.length;
+ await send(cold,true);assert.equal(plays.length,parked);
+ ctx.currentTime+=5;audio.setPaused(false);
+ assert.equal(plays.at(-1).offset,1);assert(plays.at(-1).source.loop);
+ audio.stopBGM();audio.releaseSong();
+ audio.prepareCourseMusic('777');await flush();
+ const ready=requests.at(-1);await send(ready);await send(ready,true);
+ const count=plays.length;audio.startBGM('777');await flush();
+ assert.equal(plays.length,count+1);assert(plays.at(-1).source.loop);
+ assert.equal(requests.at(-1),ready);
+ console.log('Silent preparation, cold start, in-flight handoff, pause and instant replay passed.');
  console.log('Preview handoff, retry, mute, cancellation, stream fallback, pause and final lap passed.');
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -172,7 +172,10 @@ function report(src, check = false) {
       if (['grip', 'auto grip', 'brake only'].includes(name)) {
         assert(trials.every(r => r.wallX > track.roadHalfWidth), name + ' should reach the outside wall');
       } else if (name === 'long catch') {
-        assert(trials.every(r => r.exit.x > 9 && (!r.walls || (r.end < r.firstWall && r.wallX > track.roadHalfWidth))),
+        // Measure the wide line at first contact. The stronger wall penalty
+        // changes how far the car rebounds before it reaches the exit gate.
+        assert(trials.every(r => r.walls > 0 && r.end < r.firstWall &&
+          r.wallX > Math.max(9,track.roadHalfWidth) && r.exit.x > 0),
           'Sustained opposite lock should catch the slide but run wide');
       } else {
         assert(trials.every(r => !r.walls), name + ' hit a wall');

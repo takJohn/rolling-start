@@ -129,3 +129,17 @@ body.touch-ui:not(.gamepad) #front .front-guide{display:none}
  display:inline-block;margin-left:1em;vertical-align:middle;color:var(--gold);
  font-size:.54em;font-variant-numeric:tabular-nums;letter-spacing:.015em;white-space:nowrap
 }
+
+#front[data-page=lan]{background:linear-gradient(105deg,#021744eb,#061949a8 57%,transparent)}
+#front .lan-guide{display:grid;gap:1.6vh;width:min(85vw,69vh,650px);font:600 clamp(13px,min(2.45vh,2vw),21px)/1.32 var(--sans);text-transform:none}
+#front .lan-guide p{margin:0;padding:.52em .9em;background:#061e4ee6;border-left:.3em solid #00cfff}
+#front .lan-guide b{display:block;color:var(--gold);text-transform:uppercase;font:italic 1000 1.08em var(--sans)}
+#front[data-page=lan] .choices button{font-size:min(4vw,3.4vh,28px)}
+@media(max-height:520px) and (orientation:landscape){
+ #front[data-page=lan]{gap:1.2vh}
+ #front[data-page=lan] h2{font-size:6vh}
+ #front[data-page=lan] .lan-guide{width:77vw;gap:1vh;font-size:clamp(11px,3.4vh,16px)}
+ #front[data-page=lan] .lan-guide p{padding:.28em .7em}
+ #front[data-page=lan] .lan-guide b{display:inline;margin-right:.7em}
+ #front[data-page=lan] .choices button{min-height:8vh}
+}

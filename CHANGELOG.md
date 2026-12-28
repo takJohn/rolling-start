@@ -1,5 +1,13 @@
 # Rolling Start changelog
 
+## v1.1.0 — 28 December 2026
+
+- Race a friend in Split Screen or take on King in his #1 car. Press Start on a second controller or J on the keyboard to join.
+- Choose Single Race or a five-round Championship. Auto splits widescreen displays vertically. You can also choose either layout yourself.
+- Both cars have their own engine, gear, tyre and collision sounds. Race music starts loading during setup.
+- Open LAN Multiplayer for instructions on racing over your home network with 2–8 players and a full 40-car grid. Only the host needs the game files.
+- Wall hits cost more speed across all race modes.
+
 ## v1.0.18 — 28 December 2026
 
 - What’s New has moved from Settings to the bottom right of Mode Select. Press W, Triangle or Y, or tap the button.

@@ -69,6 +69,7 @@ export const AI_LIVERIES: CarLivery[] = [
 export interface StockCarVisual {
   damage: BodyDamage;
   setCrash(crash:Rollover):void;
+  setLivery(livery:CarLivery):void;
   root: THREE.Group;
   bodyGroup: THREE.Group;
   frontWheels: THREE.Mesh[];
@@ -641,7 +642,8 @@ export function createStockCarMesh(livery: CarLivery): StockCarVisual {
   pivot.position.y = .68;
   chassis.position.y = -.68;
   chassis.add(bodyGroup);
-  const map=paintCar(livery);
+  const localDetail=model===shared.hero;
+  const map=paintCar(livery,localDetail);
   const shell=new THREE.MeshPhongMaterial({
     map,vertexColors:true,side:THREE.DoubleSide,shininess:84,specular:0x55545b,
     emissive:0xffffff,emissiveMap:map,emissiveIntensity:.32,
@@ -661,6 +663,14 @@ export function createStockCarMesh(livery: CarLivery): StockCarVisual {
   const glazing=new THREE.MeshBasicMaterial({
     map,side:THREE.DoubleSide,envMap:shared.sky,combine:THREE.AddOperation,reflectivity:.42
   });
+  let currentLivery=livery;
+  function setLivery(next:CarLivery){
+    if(next===currentLivery)return;
+    const previous=shell.map;
+    shell.map=shell.emissiveMap=glazing.map=paintCar(next,localDetail);
+    if(localDetail && currentLivery.sponsor!=='REDLINE')previous?.dispose();
+    currentLivery=next;
+  }
   const overhead=model===shared.hero ? tunnelLights(glazing) : null;
   const brakeLights=new THREE.MeshBasicMaterial({color:0x99131a,side:THREE.DoubleSide,vertexColors:true});
   const shellMesh=new THREE.Mesh(model.body,shell);
@@ -720,7 +730,7 @@ export function createStockCarMesh(livery: CarLivery): StockCarVisual {
     shadow.scale.setScalar(1-THREE.MathUtils.smoothstep(crash.height,0,1.2));
     shadow.visible = crash.height < 1.2;
   }
-  return {setCrash,damage,root,bodyGroup,frontWheels,wheels,shellMesh,lampMesh,contact:shadow,brakeLights,setWheelTravel};
+  return {setCrash,setLivery,damage,root,bodyGroup,frontWheels,wheels,shellMesh,lampMesh,contact:shadow,brakeLights,setWheelTravel};
 }
 
 // Batch repeated parts only. Each rival retains its own paint, glazing and damage.
@@ -753,7 +763,7 @@ export function batchRivals(group:THREE.Group, cars:ReadonlyArray<{
   }
   const view=new THREE.Frustum(), projection=new THREE.Matrix4(), matrix=new THREE.Matrix4();
   const sphere=new THREE.Sphere(new THREE.Vector3(),9);
-  return (camera:THREE.PerspectiveCamera,track:SpeedwayTrack,practice:boolean,daylight:Daylight)=>{
+  return (camera:THREE.PerspectiveCamera,track:SpeedwayTrack,practice:boolean,daylight:Daylight,skip?:StockCarVisual)=>{
     group.visible=!practice;
     if(practice)return;
     lamps.castShadow=farLeft.castShadow=farRight.castShadow=false;
@@ -762,6 +772,7 @@ export function batchRivals(group:THREE.Group, cars:ReadonlyArray<{
     for(const mesh of batches)mesh.count=0;
     for(const car of cars) {
       const v=car.visual;
+      if(v===skip){v.root.visible=false;continue}
       const d2=v.root.position.distanceToSquared(camera.position);
       sphere.center.copy(v.root.position);
       const inView=view.intersectsSphere(sphere);

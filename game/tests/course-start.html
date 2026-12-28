@@ -1,0 +1,32 @@
+<!doctype html><meta charset="utf-8"><title>Course music timing</title>
+<pre>Checking the local course audio…</pre>
+<script type="module">
+import {ArcadeAudio} from '../src/audio.ts';
+const log=document.querySelector('pre');
+async function check(){
+ const audio=new ArcadeAudio(),ctx=new OfflineAudioContext(2,48000*3,48000);
+ audio.launchContext=()=>ctx;audio.prepareFinishCues=()=>{};
+ audio.muted=false;audio.masterVolume=audio.musicVolume=1;audio.musicOn=true;audio.announcerOn=false;
+ audio.unlock();audio.mix.master.gain.value=.87;
+ const setup=performance.now();
+ audio.prepareCourseMusic('777');
+ const song=audio.song;
+ if(!song)throw Error('Open the test in a foreground tab');
+ const opening=await new Promise(resolve=>{
+   song.onOpening=()=>resolve(performance.now()-setup);
+   song.decoded.then(()=>resolve(null));
+ });
+ await song.decoded;
+ if(audio.score)throw Error('Played during setup');
+ const start=performance.now();
+ audio.startBGM('777');
+ await Promise.resolve();
+ if(audio.song!==song||audio.score?.buffer!==await song.decoded)throw Error('Cache miss');
+ const scheduled=performance.now()-start;
+ const data=(await ctx.startRendering()).getChannelData(0);
+ const first=data.findIndex(v=>Math.abs(v)>.001)/48;
+ if(first<0)throw Error('Silent first three seconds');
+ log.textContent=JSON.stringify({openingMs:opening,fullDecodeMs:start-setup,startToScheduleMs:scheduled,firstSoundMs:first,pass:true},null,2);
+}
+check().catch(e=>log.textContent=e.stack);
+</script>

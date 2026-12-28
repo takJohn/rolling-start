@@ -199,9 +199,11 @@ export function wallContact(car: BarrierCar, limit: number, velocity: number, ap
   const strike = lerp(impact, Math.max(impact, side * approach), fraction);
   const hard = smoothstep(strike, 30, 44) * smoothstep(car.speed, 45, 70);
   const loss = clamp(.09 + impact * .011, .09, .38);
-  // Charge the extra speed loss once on a hard grounded hit. Keep throttle
-  // recovery independent of impact cost and leave airborne rolls alone.
-  car.speed *= 1 - loss - (car.crash.flying ? 0 : .24 * hard);
+  // A fast glancing strike should cost more than a brush even if the
+  // rebound immediately points the car back down the track. Blend into
+  // the existing severe-hit ceiling without stacking a second penalty.
+  const strikeLoss = .115 * smoothstep(strike, 5, 17) * smoothstep(car.speed, 35, 65);
+  car.speed *= 1 - loss - (car.crash.flying ? 0 : lerp(strikeLoss, .24, hard));
   car.wallScrub = Math.max(car.wallScrub, WALL_PULL_SECONDS * hard);
   // Avoid stacking the tall-gear penalty on a single collision that
   // knocked a valid gear below its power band. CPU drivers kick down instead.

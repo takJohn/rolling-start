@@ -145,10 +145,10 @@ export class AIPackManager {
   private readonly basis = new THREE.Matrix4();
   private readonly back = new THREE.Vector3();
 
-  constructor(private readonly playerDamage?: StockCarVisual['damage']) {
+  constructor(private readonly playerDamage?: StockCarVisual['damage'], makeCar=createStockCarMesh) {
     for (let i = 0; i < this.count; i++) {
       const livery = AI_LIVERIES[i];
-      const visual = createStockCarMesh(livery);
+      const visual = makeCar(livery);
       this.group.add(visual.root);
 
       // The straight-line specialists have to give up more speed in the bends.
@@ -174,7 +174,12 @@ export class AIPackManager {
   private skid = -1;
   public wallStrike: AICar | null = null;
 
-  public resetForRollingStart(track: SpeedwayTrack, seed=0, start=START_DISTANCE): void {
+  // King moves from pole into the second player's slot. Keep all other
+  // identities stable and shift their grid positions forward by one.
+  private kingChallenge=false;
+  private gridSlot(car:AICar){return this.kingChallenge?(car.id+1)%this.cars.length:car.id}
+  public resetForRollingStart(track: SpeedwayTrack, seed=0, start=START_DISTANCE, kingChallenge=false): void {
+    this.kingChallenge=kingChallenge;
     // A zero seed gives the repeatable reference field used in driving tests.
     this.variation = seed * Math.PI * 2;
     this.incidentAt = seed > 0 && seed < .32 ? 5 + (seed * 307 % 1) * 59 : Infinity;
@@ -202,7 +207,7 @@ export class AIPackManager {
       car.crash.reset();
       car.lineSlip = car.slip = car.slideYaw = car.slideCooldown = 0;
       car.defendTime = car.defendLine = 0;
-      const col = car.id % 2;
+      const col = this.gridSlot(car) % 2;
       this.placeOnGrid(car,track,start);
       car.lateral = track.direction * (col === 0 ? -3.65 : 3.65);
       car.targetLateral = car.lateral;
@@ -215,8 +220,8 @@ export class AIPackManager {
   }
 
   private placeOnGrid(car:AICar, track:SpeedwayTrack, start:number) {
-    // Stable livery IDs run from the back of the field up to pole on every course.
-    car.totalDistance = start + 9 + Math.floor(car.id/2) * (track.course?.gridSpacing ?? 11.5) + (car.id%2) * (track.course?.gridStagger ?? 1.8);
+    const slot=this.gridSlot(car);
+    car.totalDistance = start + 9 + Math.floor(slot/2) * (track.course?.gridSpacing ?? 11.5) + (slot%2) * (track.course?.gridStagger ?? 1.8);
     car.s = track.wrapS(car.totalDistance);
   }
 
@@ -270,7 +275,8 @@ export class AIPackManager {
     dt: number,
     track: SpeedwayTrack,
     player: PlayerCarPhysics,
-    racing: boolean
+    racing: boolean,
+    humanSlots = 0, humanStart = 0
   ): { playerCollisionIntensity: number; draftFactor: number; draftTarget: number } {
     this.impactCount = 0;
     this.wallStrike = null;
@@ -284,6 +290,7 @@ export class AIPackManager {
     const fullLimit = track.roadHalfWidth - 2;
     for (const car of this.cars) {
       const i = car.id;
+      if (!racing && i>=humanStart&&i<humanStart+humanSlots)continue;
       if (!racing) {
         car.lineSlip = car.slip = car.slideYaw = 0;
         this.lateralSpeed[i] = damp(this.lateralSpeed[i], 0, 6, dt);
@@ -314,6 +321,14 @@ export class AIPackManager {
         }
       }
 
+      // The LAN host integrates these grid slots with player physics. They
+      // still participate in traffic, drafting, and the pack contact pass.
+      if(i>=humanStart&&i<humanStart+humanSlots){
+        this.contactTimer[i]=Math.max(0,this.contactTimer[i]-dt);
+        if(Math.abs(ahead)<6.5&&spacing<4&&car.crash.height<1.6&&player.crash.height<1.6)
+          playerCollisionIntensity=Math.max(playerCollisionIntensity,this.resolveContact(player,car,ahead,track,limit,dt));
+        continue;
+      }
       car.wallRecovery = Math.max(0, car.wallRecovery - dt);
       car.wallScrub = Math.max(0, car.wallScrub - dt);
       car.crash.step(dt);
@@ -355,11 +370,12 @@ export class AIPackManager {
     }
     if (racing) {
       // Measure longitudinal gaps before advancing any driver.
-      for (const car of this.cars) this.advance(car, track, dt, true);
+      for (const car of this.cars) if(car.id<humanStart||car.id>=humanStart+humanSlots)this.advance(car, track, dt, true);
       this.separateCars(track, fullLimit, player);
       // A rival may have been knocked sideways after choosing a clear gap.
       if(track.course?.hall)for(const car of this.cars){
         const i=car.id;
+        if(i>=humanStart&&i<humanStart+humanSlots)continue;
         const ds=this.travel[i];
         const yaw=car.slip-Math.atan2(this.lateralSpeed[i],Math.max(35,car.speed));
         const hit=track.pillarHit(car.s,car.lateral,yaw,ds);

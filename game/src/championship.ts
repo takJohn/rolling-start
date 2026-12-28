@@ -7,15 +7,17 @@ export function points(place:number){
   return [50,44,41][place-1]??Math.max(0,41-place);
 }
 export function standings(s:Season){
-  const scores=field.map(id=>{
-    const places=s.rounds.map(order=>order[40]===-1&&id===YOU?41:order.indexOf(id)+1);
+  return rankPlaces(field.map(id=>s.rounds.map(order=>order[40]===-1&&id===YOU?41:order.indexOf(id)+1)));
+}
+export function rankPlaces(results:number[][]){
+  const scores=results.map((places,id)=>{
     return {id,places,total:places.reduce((sum,p)=>sum+points(p),0)};
   });
   // Countback by best finishes, then the most recent result.
   const best=scores.map(row=>row.places.slice().sort((a,b)=>a-b));
   return scores.sort((a,b)=>{
     if(a.total!==b.total)return b.total-a.total;
-    for(let i=0;i<s.rounds.length;i++){
+    for(let i=0;i<a.places.length;i++){
       const d=best[a.id][i]-best[b.id][i];
       if(d)return d;
     }

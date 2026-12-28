@@ -1,3 +1,4 @@
+import type {LanMarkers} from './lanMarkers';
 import { scopedMark } from './courseMarks';
 import { setButton, plainKey } from './buttons';
 import { AICar } from './ai';
@@ -105,6 +106,7 @@ export class ArcadeHUD {
   private readonly airflow = document.getElementById('airflow')!;
   private airflowLevel = 0;
 
+  lanMarkers?:LanMarkers;
   private readonly minimapCanvas = document.getElementById('minimap') as HTMLCanvasElement;
   private readonly minimapCtx = this.minimapCanvas.getContext('2d')!;
   private readonly mapBase = document.createElement('canvas');
@@ -430,8 +432,14 @@ export class ArcadeHUD {
       ctx.font = '900 34px Arial, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('P1',bx,by+2);
+      if(this.lanMarkers){
+        // A crown denotes the leader. P1–P8 are fixed LAN player IDs.
+        ctx.beginPath();ctx.moveTo(bx-18,by+11);ctx.lineTo(bx-22,by-10);
+        ctx.lineTo(bx-10,by-2);ctx.lineTo(bx,by-14);ctx.lineTo(bx+10,by-2);
+        ctx.lineTo(bx+22,by-10);ctx.lineTo(bx+18,by+11);ctx.fill();
+      }else ctx.fillText('P1',bx,by+2);
       ctx.restore();
+      this.lanMarkers?.drawMap(ctx,this.mapScale,this.offsetX,this.offsetY,px,py,bx,by);
     }
     if (ridge) {
       // Project the car's local -Z axis onto the same (-z, x) plane as the map.
@@ -451,14 +459,14 @@ export class ArcadeHUD {
       ctx.lineWidth = 6;
       ctx.strokeStyle = '#fff100';
       ctx.stroke();
-      ctx.fillStyle = '#ff211b';
+      ctx.fillStyle = this.lanMarkers?.localColor ?? '#ff211b';
       ctx.fill();
       ctx.restore();
       return;
     }
     ctx.beginPath();
     ctx.arc(this.mapX(player.worldPos.z), this.mapY(player.worldPos.x), 14, 0, TAU);
-    ctx.fillStyle = '#ff211b';
+    ctx.fillStyle = this.lanMarkers?.localColor ?? '#ff211b';
     ctx.fill();
     ctx.strokeStyle = '#fff100';
     ctx.lineWidth = 7;

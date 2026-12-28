@@ -46,6 +46,16 @@ const results=[],sideByMode=new Map();
 close(physics.recoveryGrip(.25),.6);
 close(physics.recoveryGrip(.125),.8);
 close(physics.recoveryGrip(0),1);
+// Brush, glancing strike, heavy side hit and maximum grounded loss.
+for(const [normal,loss] of [[4,.134],[11,.2685],[20,.425],[44,.62]]){
+  const car={speed:80,lateral:11.01,wallRecovery:0,wallScrub:0,crash:{flying:false}};
+  physics.wallContact(car,11,normal,normal,80,false,dt);
+  close(car.speed,80*(1-loss));
+  const after=car.speed;
+  car.lateral=11.01;
+  physics.wallContact(car,11,normal,normal,after,false,dt);
+  close(car.speed,after);
+}
 for(const course of [undefined,cairn,redrock,coast,harbour]){
   const t=new SpeedwayTrack(course);
   // Check the indexed road lookup against an independent linear walk,

@@ -354,6 +354,7 @@ function play(out: AudioNode, buffer: AudioBuffer, at: number, level: number, ra
   return src;
 }
 
+const seatPan=.38;
 function layer(ctx: AudioContext, out: AudioNode, buffer: AudioBuffer,
                type: BiquadFilterType, frequency: number, q = 0.7, offset = 0) {
   const src = ctx.createBufferSource();
@@ -366,17 +367,37 @@ function layer(ctx: AudioContext, out: AudioNode, buffer: AudioBuffer,
   src.loop = true;
   src.connect(filter).connect(volume);
   src.start(0, offset);
-  return (level: number, rate: number, cutoff: number, response = 0.045) => {
+  const update = (level: number, rate: number, cutoff: number, response = 0.045) => {
     const t = ctx.currentTime;
     volume.gain.setTargetAtTime(level, t, response);
     src.playbackRate.setTargetAtTime(rate, t, response);
     filter.frequency.setTargetAtTime(cutoff, t, response);
   };
+  return Object.assign(update,{stop:()=>src.stop(ctx.currentTime+.2)});
 }
 
 class Motor {
   private readonly intakeHarmonic: ReturnType<typeof layer>;
   private readonly out;
+  private seatOutput?:ChannelMergerNode;
+  setSeat(seat:0|1|undefined){
+    this.out.disconnect();
+    this.seatOutput?.disconnect();
+    this.seatOutput=undefined;
+    if(seat===undefined){
+      this.out.connect(this.master);
+      return;
+    }
+    // Keep a quieter copy on the opposite speaker, even with mono engine
+    // loops and wide stereo tyre effects feeding the same output.
+    const merge=this.seatOutput=this.ctx.createChannelMerger(2);
+    for(const side of [0,1]){
+      const level=this.ctx.createGain();
+      level.gain.value=side===seat ? .84 : .48;
+      this.out.connect(level).connect(merge,0,side);
+    }
+    merge.connect(this.master);
+  }
   readonly power:GainNode;
   readonly surfaces:GainNode;
   private readonly engine;
@@ -430,7 +451,7 @@ class Motor {
   private lastThrottle = false;
   private lastPop = -10;
 
-  constructor(private ctx: AudioContext, master: AudioNode, private sounds: Sounds) {
+  constructor(private ctx: AudioContext, private master: AudioNode, private sounds: Sounds) {
     this.out = gain(ctx, master, 0);
     this.power=gain(ctx,this.out,1);
     this.surfaces=gain(ctx,this.out,1);
@@ -452,6 +473,12 @@ class Motor {
     this.screech = layer(ctx, this.ground, sounds.air, 'bandpass', 1950, 22, .39);
     this.tyreL = layer(ctx, pan(ctx, this.ground, -0.63), sounds.air, 'bandpass', 1050, 14, 1.1);
     this.tyreR = layer(ctx, pan(ctx, this.ground, 0.63), sounds.air, 'bandpass', 1230, 17, 1.79);
+  }
+
+  dispose(){
+    this.update(0,0,0,false);
+    for(const source of [this.engine,this.induction,this.intakeHarmonic,this.gearbox,this.wake,
+      this.wind,this.road,this.grit,this.frontTyres,this.scrub,this.screech,this.tyreL,this.tyreR])source.stop();
   }
 
   update(rpm: number, speedMph: number, drift: number, active: boolean, input?: DrivingInput) {
@@ -813,6 +840,9 @@ export class ArcadeAudio {
   private lastMusicVolume = 1;
   private paused = false;
   private mix?: ReturnType<typeof createMixer>;
+  private secondMotor?:Motor;
+  private firstTunnel=0;
+  private secondHit=-1;
   private songLevel?: GainNode;
   public musicOn = true;
   private levels={engine:savedGain('engine'),effects:savedGain('effects'),voice:savedGain('voice')};
@@ -901,6 +931,10 @@ export class ArcadeAudio {
       };
       set(m.motor.power,this.levels.engine);
       set(m.motor.surfaces,this.levels.effects);
+      if(this.secondMotor){
+        set(this.secondMotor.power,this.levels.engine);
+        set(this.secondMotor.surfaces,this.levels.effects);
+      }
       set(m.effectsLevel,this.levels.effects);
       set(m.pa,this.levels.voice);
       set(m.announcer,this.levels.voice);
@@ -951,17 +985,43 @@ export class ArcadeAudio {
   }
   // One course buffer serves selection, grid and retries, even if the player
   // starts the race before the preview has finished decoding.
-  private song?: { url: string, decoded: Promise<AudioBuffer>, request:AbortController };
+  private song?: { url:string, decoded:Promise<AudioBuffer>, request:AbortController,
+    opening?:AudioBuffer, onOpening?:(buffer:AudioBuffer)=>void };
+
+  // Multiplayer skips the solo course preview. Warm the same one-song cache
+  // silently while players choose their seats or wait in the LAN lobby.
+  public prepareCourseMusic(id:string){
+    const url=courseMusic.get(id)??raceMusic;
+    if(this.song?.url===url||this.muted||!this.musicOn||document.hidden)return;
+    try{
+      const ctx=this.mix?.ctx??this.menu??this.raceContext();
+      const song=this.loadSong(ctx,url);
+      void song.decoded.catch(()=>{if(this.song===song)this.song=undefined});
+    }catch{ /* Retry from startBGM when the audio context is available. */ }
+  }
   private releaseSong(){
     this.song?.request.abort();
     this.song=undefined;
   }
   private loadSong(ctx:AudioContext,url:string,opening?:(buffer:AudioBuffer)=>void){
-    if(this.song?.url===url)return this.song;
-    this.releaseSong();
-    const request=new AbortController();
-    const decoded=this.decodeMusic(ctx,url,request.signal,opening);
-    return this.song={url,decoded,request};
+    if(this.song?.url!==url){
+      this.releaseSong();
+      const request=new AbortController();
+      let settled=false;
+      const decoded=this.decodeMusic(ctx,url,request.signal,buffer=>{
+        const song=this.song;
+        if(settled||song?.request!==request||buffer.duration<=1)return;
+        song.opening=buffer;
+        song.onOpening?.(buffer);
+      });
+      this.song={url,decoded,request};
+      const song=this.song;
+      const clear=()=>{settled=true;song.opening=undefined;song.onOpening=undefined};
+      void decoded.then(clear,clear);
+    }
+    this.song.onOpening=opening;
+    if(this.song.opening)opening?.(this.song.opening);
+    return this.song;
   }
   private async decodeMusic(ctx:AudioContext,url:string,signal:AbortSignal,opening?:(buffer:AudioBuffer)=>void){
     const response=await fetch(url,{signal});
@@ -1425,7 +1485,7 @@ export class ArcadeAudio {
       if(paused && this.score?.buffer){
         const now=ctx.currentTime;
         const extra=this.stopStretch?lapExtraTime(now-this.stretchStart):0;
-        this.parkedSong={buffer:this.score.buffer,offset:(now-this.scoreStarted+extra)%this.score.buffer.duration};
+        this.parkedSong={buffer:this.score.buffer,full:this.score.loop,offset:(now-this.scoreStarted+extra)%this.score.buffer.duration};
         if(this.stopStretch){
           this.stopStretch(now);
           this.stopStretch=undefined;
@@ -1433,9 +1493,9 @@ export class ArcadeAudio {
         this.score.stop(now);
         this.score=undefined;
       }else if(!paused && this.parkedSong){
-        const {buffer,offset}=this.parkedSong;
+        const {buffer,offset,full}=this.parkedSong;
         this.parkedSong=undefined;
-        this.playScore(buffer,offset);
+        this.playScore(buffer,offset,full);
       }
     }else if(paused)void ctx.suspend().catch(()=>{});
     if(!paused && ctx.state!=='running')void ctx.resume().catch(()=>{});
@@ -1446,10 +1506,24 @@ export class ArcadeAudio {
     return this.muted;
   }
 
-  public updateEngine(rpm: number, speedMph: number, driftAngle: number, active: boolean, input?: DrivingInput) {
-    if (this.mix) this.mix.tunnel.gain.setTargetAtTime(
-      active ? (input?.tunnel ?? 0) * .26 : 0, this.mix.ctx.currentTime, .045);
-    this.mix?.motor.update(rpm, speedMph, driftAngle, active, input);
+  public updateEngine(rpm:number,speedMph:number,driftAngle:number,active:boolean,input?:DrivingInput,seat?:number){
+    const m=this.mix;
+    if(!m)return;
+    // Only split screen needs a second set of looping sources. Both motors
+    // share samples and the master limiter, but have independent envelopes.
+    if(seat!==undefined&&!this.secondMotor){
+      const second=this.secondMotor=new Motor(m.ctx,m.vehicle,m.sounds);
+      second.cairn=m.motor.cairn;
+      second.power.gain.value=this.levels.engine;
+      second.surfaces.gain.value=this.levels.effects;
+      m.motor.setSeat(0);
+      second.setSeat(1);
+    }
+    const motor=seat===1?this.secondMotor!:m.motor;
+    motor.update(rpm,speedMph,driftAngle,active,input);
+    const shade=active?(input?.tunnel??0):0;
+    if(seat===0)this.firstTunnel=shade;
+    else m.tunnel.gain.setTargetAtTime((seat===1?(this.firstTunnel+shade)*.5:shade)*.26,m.ctx.currentTime,.045);
   }
 
   private ridge?:RidgeAmbience;
@@ -1585,12 +1659,15 @@ export class ArcadeAudio {
     play(effects,this.cannon,start,1,1,reportLength,0,reports[mirror ? 1 : 0]);
   }
 
-  public playCollision(intensity: number, kind: 'contact'|'wreck'|'landing'|'rival' = 'contact', wallSide=0) {
+  public playCollision(intensity: number, kind: 'contact'|'wreck'|'landing'|'rival' = 'contact', wallSide=0, seat?:number) {
     if (!this.mix || this.paused || this.muted) return;
     const { ctx, effects, sounds } = this.mix;
     const t = ctx.currentTime;
     if(!this.levels.effects)return;
-    const impact=wallSide ? pan(ctx,effects,wallSide*.46) : effects;
+    const position=seat===undefined?wallSide*.46:seat===0?-seatPan:seatPan;
+    const last=seat===1?this.secondHit:this.lastHit;
+    if(kind==='contact'&&t-last<.105)return;
+    const impact=position?pan(ctx,effects,position):effects;
     // An earlier sideswipe or a distant crash must never swallow a rollover.
     if (kind === 'wreck') {
       this.lastHit = t;
@@ -1616,9 +1693,8 @@ export class ArcadeAudio {
       play(impact,sounds.strip,t+.016,.42*intensity,.78,.16);
       return;
     }
-    if (t - this.lastHit < 0.105) return;
-    const hit = clip(intensity) * (t - this.lastHit < 0.42 ? 0.61 : 1);
-    this.lastHit = t;
+    const hit=clip(intensity)*(t-last<.42 ? .61 : 1)*(seat===undefined?1:.8);
+    if(seat===1)this.secondHit=t;else this.lastHit=t;
     // Light brushes scrape, heavy contacts land lower with a second body knock.
     const rate = 1.26 - .36 * hit + Math.random() * .1;
     play(impact, sounds.thud, t, (.34 + .27 * hit) * hit, rate);
@@ -1695,7 +1771,7 @@ export class ArcadeAudio {
     this.songGain = MUSIC_LEVEL * musicTrim;
     // Keep the music underneath radio calls at its previous level.
     this.radioDuck = (cairn ? .65 : .69) / musicTrim;
-    this.lastHit = -1;
+    this.lastHit = this.secondHit = -1;
     this.nextCrunch = 0;
     if (this.mix) {
       const { ctx, music, motor, bed, commentary, output, vehicle, soundtrack } = this.mix;
@@ -1761,17 +1837,27 @@ export class ArcadeAudio {
       motor.update(0, 0, 0, false);
       const id = this.raceId;
       this.finalLap = false;
-      const song=this.loadSong(ctx,url);
+      // If the full download is still in flight, play its opening once.
+      // The complete track takes over at the same playhead, never a second intro.
+      const song=this.loadSong(ctx,url,buffer=>{
+        if(this.raceId!==id||this.paused||this.score||this.finalLap)return;
+        this.songLevel=gain(ctx,soundtrack,this.musicOn?this.songGain*this.musicVolume:0);
+        this.playScore(buffer,0,false);
+      });
       song.decoded.then(buffer => {
         if (this.raceId !== id) return;
-        this.songLevel = gain(ctx, soundtrack, this.musicOn ? this.songGain * this.musicVolume : 0);
-        if(this.paused && ctx===this.menu)this.parkedSong={buffer,offset:0};
-        else this.playScore(buffer,0);
+        const offset=this.parkedSong?.offset??(this.score?Math.max(0,ctx.currentTime-this.scoreStarted):0);
+        this.songLevel??=gain(ctx,soundtrack,this.musicOn?this.songGain*this.musicVolume:0);
+        if(this.paused && ctx===this.menu)this.parkedSong={buffer,offset};
+        else this.playScore(buffer,offset);
       }).catch(error => {
         if (this.song === song) this.song = undefined;
         if(id!==this.raceId || song.request.signal.aborted)return;
         try{
-          this.songLevel=gain(ctx,soundtrack,this.musicOn?this.songGain*this.musicVolume:0);
+          this.score?.stop();
+          this.score=undefined;
+          this.parkedSong=undefined;
+          this.songLevel??=gain(ctx,soundtrack,this.musicOn?this.songGain*this.musicVolume:0);
           this.raceStream=this.stream(ctx,url,this.songLevel);
           if(this.finalLap)this.raceStream.track.playbackRate=LAP_TEMPO;
           if(!this.paused)this.raceStream.resume();
@@ -1780,27 +1866,29 @@ export class ArcadeAudio {
     }
   }
 
-  private parkedSong?:{buffer:AudioBuffer,offset:number};
+  private parkedSong?:{buffer:AudioBuffer,offset:number,full?:boolean};
   private stretchStart=0;
-  private playScore(buffer:AudioBuffer,offset:number){
+  private playScore(buffer:AudioBuffer,offset:number,full=true){
     if(!this.mix || !this.songLevel)return;
     const {ctx}=this.mix;
+    const now=ctx.currentTime;
+    this.score?.stop(now);
     const source=ctx.createBufferSource();
     source.buffer=buffer;
-    source.loop=true;
+    source.loop=full;
     source.loopEnd=buffer.duration;
     source.playbackRate.value=1;
     source.connect(this.songLevel);
     this.score=source;
-    this.scoreStarted=ctx.currentTime-offset;
-    source.start(ctx.currentTime,offset);
+    this.scoreStarted=now-offset;
+    source.start(now,offset);
     if(this.finalLap)this.startFinalLap();
   }
 
   public startFinalLap() {
     this.finalLap = true;
     if(this.raceStream)this.raceStream.track.playbackRate=LAP_TEMPO;
-    if(this.score && this.mix && this.songLevel && !this.stopStretch){
+    if(this.score?.loop && this.mix && this.songLevel && !this.stopStretch){
       this.stretchStart=this.mix.ctx.currentTime+.12;
       this.stopStretch=stretchLap(this.mix.ctx,this.score,this.songLevel,this.scoreStarted);
     }
@@ -1873,6 +1961,11 @@ export class ArcadeAudio {
   }
 
   public stopBGM(preserveFinish=false) {
+    if(this.secondMotor&&this.mix){
+      this.secondMotor.dispose();
+      this.secondMotor=undefined;
+      this.mix.motor.setSeat(undefined);
+    }
     if(!preserveFinish){
       this.stopTheme();
       this.stopVoice();
