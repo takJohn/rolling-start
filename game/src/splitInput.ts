@@ -29,7 +29,7 @@ export class Seat {
   poll(pads:Gamepad[],focused:boolean){
     const d=this.device;
     this.source[0]=d?pads.find(p=>sameDevice(d,p))??null:null;
-    this.pad.poll(this.source,focused);
+    this.pad.poll(this.source,focused,false,true);
     return !d||this.pad.connected;
   }
   reset(){

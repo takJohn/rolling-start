@@ -310,3 +310,50 @@ console.log('Held remaps, focus recovery and background calibration passed.');
     console.log(shift.shifting,'race input and dedicated reverse verified');
   }
 }
+
+// Xbox raw layouts and a browser presenting the right stick as trigger buttons.
+{
+  global.localStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};
+  const make=(id,axes,count,mapping='')=>({index:3,id,axes,mapping,connected:true,
+    buttons:Array.from({length:count},()=>({value:0,pressed:false}))});
+  for(const left of [2,4]){
+    const device=make('Xbox Linux '+left,[0,0,0,0,0,-1,0,0],11);
+    device.axes[left]=-1;
+    const game=new lib.RacePad(),poll=()=>game.poll([device],true,false,true);
+    poll();assert(game.connected&&!game.gas&&!game.brake);
+    device.axes[left===2?3:2]=-1;device.axes[left===2?4:3]=.22;
+    poll();assert(!game.gas&&!game.brake);
+    device.axes[5]=1;device.axes[left]=0;poll();
+    assert(game.gas===1&&game.brake>.47&&game.brake<.5);
+    device.axes[5]=-1;device.buttons[7]={value:1,pressed:true};poll();
+    assert(game.pressed(9)&&!game.gas);
+  }
+  const device=make('Xbox misreported',[0,0,0,0,1,-1],17,'standard');
+  const game=new lib.RacePad(),poll=()=>game.poll([device]);
+  device.buttons[7]={value:1,pressed:true};device.axes[2]=-1;
+  poll();assert.equal(game.gas,1);
+  device.axes[2]=0;game.setup=new lib.TriggerSetup();poll();poll();
+  device.axes[5]=1;poll();device.axes[5]=-1;poll();
+  device.axes[5]=1;poll();assert.match(game.calibrationPrompt(),/Same trigger/);
+  device.axes[5]=-1;poll();device.axes[4]=-1;poll();device.axes[4]=1;poll();
+  assert(!game.setup);device.axes[2]=-1;poll();
+  assert(game.lookYaw<0&&!game.gas&&!game.brake);
+  device.axes[4]=0;device.axes[5]=1;device.buttons[12]={value:1,pressed:true};poll();
+  assert(game.held(12)&&game.gas===1&&game.brake>.47&&game.brake<.5);
+  const again=new lib.RacePad();again.poll([device]);assert.equal(again.brake,game.brake);
+  again.poll([device],false);assert(!again.gas&&!again.brake);
+  again.setup=new lib.TriggerSetup();again.poll([device]);again.setup=undefined;
+  again.poll([device]);assert.equal(again.gas,1);
+  again.reset();device.buttons[7]={value:0,pressed:false};again.poll([device]);assert(!again.gas);
+  const shared=make('Xbox shared',[0,0,0,0],17,'standard');
+  game.poll([shared]);game.setup=new lib.TriggerSetup();game.poll([shared]);
+  for(const v of [1,0,-1,0,.7]){shared.axes[2]=v;game.poll([shared])}
+  assert(game.gas>.65&&!game.brake&&!game.lookYaw&&!game.dualStick);
+  const normal=make('DualSense triggers',[0,0,0,0],17,'standard');
+  game.poll([normal]);game.setup=new lib.TriggerSetup();game.poll([normal]);
+  for(const i of [7,6])for(const v of [1,0]){normal.buttons[i].value=v;game.poll([normal])}
+  assert(!game.setup&&game.dualStick);
+  normal.buttons[6].value=.76;game.poll([normal]);assert(game.brake>.73&&!game.gas);
+  delete global.localStorage;
+  console.log('Raw Xbox axes, phantom pedal buttons, inverted and shared triggers, reset and reload passed.');
+}

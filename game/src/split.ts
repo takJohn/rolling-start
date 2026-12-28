@@ -1,7 +1,7 @@
 import {showWinners,victoryOrder} from './multiplayerResults';
 import {Race,type Driver} from '../lan/race.mjs';
 import {LanChampionship,rounds} from '../lan/championship.mjs';
-import {RacePad,promptsFor} from './pad';
+import {RacePad,promptsFor,rawXbox} from './pad';
 import {drivingSound} from './drivingSound';
 import {layouts,savedLayout,Seat,sameDevice} from './splitInput';
 import {SplitView,type SplitWorld} from './splitView';
@@ -107,7 +107,7 @@ export class Split {
   }
   private detect(){
     let devices:Gamepad[]=[];
-    try{devices=Array.from(navigator.getGamepads()).filter((p):p is Gamepad=>!!p?.connected&&p.mapping==='standard')}catch{}
+    try{devices=Array.from(navigator.getGamepads()).filter((p):p is Gamepad=>!!p?.connected&&(p.mapping==='standard'||rawXbox(p)))}catch{}
     const changed=devices.length!==this.devices.length||devices.some((d,i)=>!sameDevice(d,this.devices[i]));
     if(changed)for(const index of this.joinPads.keys())
       if(!devices.some(p=>p.index===index))this.joinPads.delete(index);

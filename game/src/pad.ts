@@ -24,6 +24,64 @@ function value(pad:Gamepad, binding:Binding) {
   return Math.min(1, Math.max(0, ((pad.axes[axis] ?? rest)-rest)/(end-rest)));
 }
 
+// Some browser/driver combinations expose triggers as signed axes, even
+// when the browser advertises a standard layout. Learn the two independently.
+function movedAxis(pad:Gamepad, rest:number[]): Binding | undefined {
+  let best=.65, found:Binding|undefined;
+  pad.axes.forEach((v,axis)=>{
+    const delta=v-rest[axis];
+    if(axis>=2 && Math.abs(delta)>best){
+      best=Math.abs(delta);
+      found={axis,rest:rest[axis],end:delta>0?1:-1};
+    }
+  });
+  return found;
+}
+function sameBinding(a:Binding,b:Binding){
+  return 'button' in a?'button' in b&&a.button===b.button:
+    'axis' in b&&a.axis===b.axis&&a.end===b.end;
+}
+
+export class TriggerSetup {
+  private rest?:number[];
+  private pedals:Binding[]=[];
+  private releasing=false;
+  private warning='';
+  private armed=new Set<number>();
+  prompt(labels:PadPrompts){
+    if(this.warning)return this.warning;
+    if(!this.rest)return 'Release both triggers and centre both sticks.';
+    if(this.releasing)return 'Release the trigger.';
+    return this.pedals.length?'2 / 2 · Fully press '+labels.brake+' for brake.':'1 / 2 · Fully press '+labels.gas+' for gas.';
+  }
+  sample(pad:Gamepad){
+    if(!this.rest){
+      // Ignore phantom trigger values at rest, but wait for menu select to lift.
+      if(pad.buttons[0]?.pressed)return;
+      this.rest=Array.from(pad.axes);
+      for(const i of [7,6])if(pad.buttons[i]?.value<.1)this.armed.add(i);
+      return;
+    }
+    if(this.releasing){
+      if(this.pedals.some(b=>value(pad,b)>.1))return;
+      this.releasing=false;
+      if(this.pedals.length===2)return this.pedals;
+      return;
+    }
+    for(const i of [7,6])if(pad.buttons[i]?.value<.1)this.armed.add(i);
+    const button=[7,6].find(i=>this.armed.has(i)&&pad.buttons[i]?.value>.9);
+    const b=movedAxis(pad,this.rest)??(button===undefined?undefined:{button});
+    if(!b)return;
+    if(this.pedals.some(other=>sameBinding(other,b))){
+      this.warning='Same trigger detected. Release it and press the other trigger.';
+      return;
+    }
+    this.warning='';
+    this.pedals.push(b);
+    this.releasing=true;
+  }
+}
+
 export class PadSetup {
   private rest?: number[];
   private bindings: Binding[] = [];
@@ -53,16 +111,12 @@ export class PadSetup {
     let binding: Binding | undefined;
     if (slot === 6 || slot === 7) {
       // Separate triggers can rest at -1, 0 or +1. Ignore the steering stick.
-      const i = pad.axes.findIndex((v,i) => i >= 2 && Math.abs(v-this.rest![i]) > .65);
-      if (i >= 0) binding = {axis:i,rest:this.rest[i],end:pad.axes[i] > this.rest[i] ? 1 : -1};
+      binding=movedAxis(pad,this.rest);
     }
     const button = pad.buttons.findIndex(b => b.pressed || b.value > .55);
     if (!binding && button >= 0) binding = {button};
     if (!binding) return;
-    for (const used of this.bindings) {
-      if ('button' in used && 'button' in binding && used.button === binding.button) return;
-      if ('axis' in used && 'axis' in binding && used.axis === binding.axis && used.end === binding.end) return;
-    }
+    for(const used of this.bindings)if(sameBinding(used,binding))return;
     this.bindings.push(binding);
     this.releasing = true;
   }
@@ -70,6 +124,24 @@ export class PadSetup {
 
 function raw(p:Gamepad|null): p is Gamepad {
   return !!p?.connected && !p.mapping && p.axes.length >= 2 && p.buttons.length >= 4;
+}
+
+export function rawXbox(p:Gamepad|null):p is Gamepad {
+  return raw(p)&&promptsFor(p.id).family==='xbox';
+}
+
+// Only infer a raw Xbox layout when the released triggers are unmistakable.
+// A centred stick must never be treated as a half-pressed pedal.
+function xboxLayout(p:Gamepad):Binding[]|undefined {
+  if(!rawXbox(p)||p.axes.length<6||p.buttons.length<10||p.buttons.length>11)return;
+  const left=p.axes[2]<-.95?2:4;
+  if(p.axes[left]>-.95||p.axes[5]>-.95)return;
+  if([2,3,4].some(i=>i!==left&&Math.abs(p.axes[i])>.2))return;
+  const map:Binding[]=steps.map(([button])=>({button}));
+  map[6]={axis:5,rest:-1,end:1};
+  map[7]={axis:left,rest:-1,end:1};
+  map[8]={button:7};
+  return map;
 }
 
 function readBindings(key:string, pad:Gamepad): Binding[] | undefined {
@@ -115,7 +187,7 @@ export class RacePad {
   }
   private spareButton(button:number){
     if(button<0||this.wheel||this.lookButtons.includes(button))return false;
-    if(this.bindings)return !this.bindings.some(b=>'button' in b&&b.button===button);
+    if(this.fallback&&this.bindings)return !this.bindings.some(b=>'button' in b&&b.button===button);
     return button!==14&&button!==15&&!steps.some(([slot])=>slot===button);
   }
   bindNeutral(button:number){
@@ -148,7 +220,24 @@ export class RacePad {
   deviceChanged = false;
   labels = prompts.generic;
   fallback = false;
-  setup?: PadSetup;
+  setup?: PadSetup | TriggerSetup;
+  private defaultBindings?:Binding[];
+  private axisCount=0;
+  private updateSticks(){
+    this.dualStick=!this.wheel&&!this.fallback&&this.axisCount>=4&&
+      !this.bindings?.some(b=>'axis' in b&&b.axis<4);
+  }
+  private applyTriggers(pair:Binding[]){
+    const map=this.bindings?.slice()??steps.map(([button])=>({button} as Binding));
+    // Returning the pedals to RT/LT should also undo previous logical swaps.
+    for(const slot of [6,7]){
+      const old=this.order.indexOf(slot);
+      [this.order[slot],this.order[old]]=[slot,this.order[slot]];
+    }
+    map[6]=pair[0];map[7]=pair[1];
+    this.save(map);
+    this.store();
+  }
   private bindings?: Binding[];
   private storageKey = '';
   private deviceId = '';
@@ -181,7 +270,6 @@ export class RacePad {
     } catch { /* Session only */ }
   }
   private load(buttonCount:number){
-    this.buttonCount=buttonCount;
     this.lookButtons.fill(-1);
     this.lookStick='Right';
     this.neutralButton=-1;
@@ -242,7 +330,8 @@ export class RacePad {
   calibrationPrompt(){return this.setup?.prompt(promptsFor(this.deviceId))}
 
   save(bindings?: Binding[]) {
-    this.bindings = bindings;
+    this.bindings = bindings??this.defaultBindings;
+    this.updateSticks();
     this.updateReverse();
     if(this.neutralButton>=0&&!this.spareButton(this.neutralButton)){this.neutralButton=-1;this.store()}
     this.setup = undefined;
@@ -267,26 +356,30 @@ export class RacePad {
   held(button: number) { return Boolean(this.previous & (1 << button)); }
   pressed(button: number) { return Boolean(this.edges & (1 << button)); }
 
-  poll(pads: (Gamepad | null)[], focused=true, wheelPreview=false) {
+  poll(pads: (Gamepad | null)[], focused=true, wheelPreview=false, assigned=false) {
     const pad = pads.find(p => p?.connected && p.mapping === 'standard' && p.index === this.index)
       ?? pads.find(p => p?.connected && p.mapping === 'standard')
       ?? pads.find(p => raw(p) && this.fallback && p.index === this.index && p.id === this.deviceId)
-      ?? pads.find(p => raw(p) && (p.buttons.some(b => b.pressed) ||
+      ?? pads.find(p => raw(p) && (assigned || p.buttons.some(b => b.pressed) ||
         Math.abs(p.axes[0]) > .6 || Math.abs(p.axes[1]) > .6));
     this.connected = !!pad;
     const id = pad?.id ?? '';
     const fallback = !!pad && !pad.mapping;
-    this.deviceChanged = id !== this.deviceId || fallback !== this.fallback || (pad?.index ?? -1) !== this.index;
+    const layoutChanged=pad&&(pad.axes.length!==this.axisCount||pad.buttons.length!==this.buttonCount);
+    this.deviceChanged = !!layoutChanged || id !== this.deviceId || fallback !== this.fallback || (pad?.index ?? -1) !== this.index;
     if (this.deviceChanged) {
       this.previous = this.bumpers = 0;
       this.setup = undefined;
       this.fallback = fallback;
-      this.bindings = undefined;
+      this.bindings = this.defaultBindings = undefined;
       this.deviceId = id;
       if (pad) {
         this.storageKey = JSON.stringify([fallback?'rolling-start-pad-v1':'rolling-start-standard-v1',id,pad.axes.length,pad.buttons.length]);
-        if(fallback)this.bindings = readBindings(this.storageKey,pad);
-        this.dualStick=!this.wheel&&!fallback&&pad.axes.length>=4;
+        this.axisCount=pad.axes.length;
+        this.buttonCount=pad.buttons.length;
+        this.defaultBindings=xboxLayout(pad);
+        if(!this.wheel)this.bindings = readBindings(this.storageKey,pad)??this.defaultBindings;
+        this.updateSticks();
         if(this.wheel){
           this.gearSlots=[2,0,3,1];
           this.order=steps.map((_,i)=>i);
@@ -310,7 +403,10 @@ export class RacePad {
       this.previous = 0;
       if (!focused) return pad;
       const result = this.setup.sample(pad);
-      if (result) this.save(result);
+      if (result) {
+        if(this.setup instanceof TriggerSetup)this.applyTriggers(result);
+        else this.save(result);
+      }
       return pad;
     }
     for (let i=0; i<steps.length; i++) {
@@ -333,7 +429,7 @@ export class RacePad {
     const tapped=bumpers & ~this.bumpers;
     this.tabDirection=Number(!!(tapped & 32) && this.tabAvailable(5))-Number(!!(tapped & 16) && this.tabAvailable(4));
     this.bumpers=bumpers;
-    if (!this.bindings) for(let i=12;i<16;i++) if(pad.buttons[i]?.pressed)down |= 1<<i;
+    if (!this.fallback||!this.bindings) for(let i=12;i<16;i++) if(pad.buttons[i]?.pressed)down |= 1<<i;
     const swap=this.dualStick&&this.lookStick==='Left';
     const axis = pad.axes[swap?2:0] ?? 0;
     const dead=this.deadzone/100;

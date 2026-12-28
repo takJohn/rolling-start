@@ -3,7 +3,7 @@ import type {Wheel} from './wheel';
 import {startScroll,stopScroll} from './menuRepeat';
 import { setButton } from './buttons';
 import { layout, keyActions, type KeyAction, keyLabel, useLayout, bindKey, resetKeyboard } from './keyboard';
-import { RacePad, PadSetup, steps, type PadPrompts } from './pad';
+import { RacePad, PadSetup, TriggerSetup, steps, type PadPrompts } from './pad';
 import { touchLevel, cycleTouchLevel, resetTouchLevel } from './touch';
 
 function controller(keys: PadPrompts, look?: RacePad['lookStick']) {
@@ -49,6 +49,12 @@ export class Controls {
   private waiting=false;
   private active=false;
   private calibrating=false;
+  private pedalReadout?:HTMLElement;
+  private showPedals(){
+    if(!this.pedalReadout)return;
+    const line='Gas '+Math.round(this.pad.gas*100)+'%  ·  Brake '+Math.round(this.pad.brake*100)+'%';
+    if(this.pedalReadout.textContent!==line)this.pedalReadout.textContent=line;
+  }
   private message:HTMLElement;
   private body:HTMLElement;
   private tabButtons:HTMLButtonElement[];
@@ -233,6 +239,7 @@ export class Controls {
     const isPad=this.tab===1;
     this.reset.disabled=isPad&&!this.pad.connected;
     this.dialog.querySelector('footer button:last-child')!.textContent=this.calibrating||this.capture!==undefined?'Cancel':'Done';
+    this.pedalReadout=undefined;
     this.body.replaceChildren();
     const row=(id:string,name:string,label:string,fn:()=>void)=>{
       const b=document.createElement('button');
@@ -269,6 +276,14 @@ export class Controls {
       } else {
         const stick=this.pad.dualStick?this.pad.lookStick:undefined;
         this.body.innerHTML=controller(this.pad.labels,stick);
+        const pedals=row('triggers','Calibrate triggers','Start',()=>{
+          this.capture=undefined;this.calibrating=true;this.pad.setup=new TriggerSetup();this.render();
+        });
+        pedals.style.gridColumn='1 / -1';
+        this.pedalReadout=document.createElement('small');
+        this.pedalReadout.className='stick-help';
+        this.body.append(this.pedalReadout);
+        this.showPedals();
         if(stick){
           const value=stick==='Off'?'Off':stick==='Right'?'RS · Right stick':'LS · Left stick';
           row('look-stick','360° look around',value,()=>{
@@ -349,7 +364,7 @@ export class Controls {
       this.message.textContent=this.capture===reverseSlot?'Press a spare button for reverse. Back cancels.':
         this.capture===neutralSlot||this.capture==='neutral'?
         'Choose an unused '+(isPad?'button':'key')+'. Repeat the binding to clear it.':gearCapture?'Press a gear button to swap. Move left to cancel.':lookCapture?'Press a D-pad direction or spare button. Repeat the same binding to clear it. Back cancels.':this.capture!==undefined?
-        (isPad?'Press a button or trigger. Move left to cancel.':'Press a new key. Esc cancels.')+' Used bindings swap.':
+        (isPad?'Press a button or trigger. If triggers do not respond, use Calibrate triggers. Move left to cancel.':'Press a new key. Esc cancels.')+' Used bindings swap.':
         direct?'Gear bindings follow the four menu and action buttons. Changing a gear swaps only the two gears.':isPad?'Steer with the '+(this.pad.lookStick==='Left'?'right':'left')+' stick. Hold brake in Automatic or shift below 1st in Manual to reverse.':
         'Select an action to customise. Enter starts a race. Esc pauses.';
       if(!isPad && this.capture===undefined){
@@ -368,10 +383,14 @@ export class Controls {
       return;
     }
     if(this.calibrating){
-      if(!p.setup)this.update();
+      if(!p.setup){
+        this.update();
+        this.message.textContent='Calibration complete. Test gas and brake before racing.';
+      }
       else this.message.textContent=p.calibrationPrompt()!;
       return;
     }
+    this.showPedals();
     if(this.wheel.capturing||(this.wheel.open&&p.fallback))return;
     if(!p.connected||!document.hasFocus()||document.hidden)return;
     if(typeof this.capture==='number'){

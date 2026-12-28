@@ -1,5 +1,10 @@
 # Rolling Start changelog
 
+## v1.1.2 — 28 December 2026
+
+- Calibrate gas and brake independently in Controls → Controller, even when the browser reports a standard layout. Check both readings before racing.
+- Improved Xbox trigger detection for non-standard layouts. Split Screen now recognises these Xbox controllers too.
+
 ## v1.1.1 — 28 December 2026
 
 - Split Screen now defaults to top and bottom on standard screens. Auto switches to side by side at 21:9 or wider. You can still choose either layout while paused.
