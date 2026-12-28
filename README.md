@@ -2,7 +2,7 @@
 
 **[Play on itch.io](https://takjohn.itch.io/rolling-start)** · [Gameplay trailer](https://www.youtube.com/watch?v=Dem9Unt2IKM) · [Changelog](CHANGELOG.md) · [Fork and build](#fork-and-build)
 
-**[Play on GitHub Pages](https://takjohn.github.io/rolling-start/)** · [Time Attack](#modes-and-records) · [Harbour City](#stage-5--harbour-city) · [Crescent Bay](#stage-4--crescent-bay) · [CPU rivals](#racing-the-cpu) · [Controls](#controls) · [How to drift](#how-to-drift)
+**[Play on GitHub Pages](https://takjohn.github.io/rolling-start/)** · [Time Attack](#modes-and-records) · [Harbour City](#stage-5--harbour-city) · [Crescent Bay](#stage-4--crescent-bay) · [CPU rivals](#racing-the-cpu) · [System requirements](#system-requirements) · [Controls](#controls) · [How to drift](#how-to-drift)
 
 **Best played with an analogue controller** for finer steering and mid-drift corrections. Keyboard and touchscreen controls are also supported.
 
@@ -196,6 +196,12 @@ Tap the brake as you turn left. The gearbox handles the downshift. Release the b
 Turn your phone sideways. Drag anywhere on the left side to steer and lift your thumb to centre the wheel. Hold **GAS** with your right thumb. For an automatic drift, slide across to **BRAKE** briefly as you turn, then slide back to **GAS**. In Manual at high speed, tap **▼** as you turn in and **▲** as the rear steps out. Keep **GAS** held throughout.
 
 Tap **Ⅱ → Controls → Touch** to change steering sensitivity. Start with **Normal**. Try **Quick** or **Fast** if you prefer shorter thumb movements.
+
+## System requirements
+
+Rolling Start runs directly in your browser. No installation is needed.
+
+Use a modern browser with WebGL 2.0 support and enable hardware acceleration for smooth gameplay. A dedicated graphics card is recommended for higher resolutions.
 
 ## Controls
 
