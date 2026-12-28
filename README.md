@@ -1,20 +1,8 @@
 # Rolling Start
 
-**[Play on itch.io](https://takjohn.itch.io/rolling-start)** · [Gameplay trailer](https://www.youtube.com/watch?v=Dem9Unt2IKM) · [Changelog](CHANGELOG.md) · [Fork and build](#fork-and-build)
+**[Play in your browser](https://takjohn.github.io/rolling-start/)** · **[Download for Mac](https://github.com/takJohn/rolling-start/releases/download/v1.1.0/RollingStart-LAN-Mac-v1.1.0.zip)** · **[Download for Windows x64](https://github.com/takJohn/rolling-start/releases/download/v1.1.0/RollingStart-LAN-Windows-x64-v1.1.0.zip)**
 
-**[Play on GitHub Pages](https://takjohn.github.io/rolling-start/)** · [Time Attack](#modes-and-records) · [Harbour City](#stage-5--harbour-city) · [Crescent Bay](#stage-4--crescent-bay) · [CPU rivals](#racing-the-cpu) · [System requirements](#system-requirements) · [Controls](#controls) · [How to drift](#how-to-drift)
-
-**Best played with an analogue controller** for finer steering and mid-drift corrections. Keyboard and touchscreen controls are also supported.
-
-You’re behind the wheel of the red, yellow and blue **REDLINE #42**, starting 40th. Pick a circuit, catch the slipstream and work your way through the pack before the clock runs out.
-
-Press **Enter**, **✕** on PlayStation or **A** on Xbox, or tap **Press Start**. Choose a mode, then browse courses with Left and Right, the D-pad, the left stick or a swipe. Toggle Mirror here with **T**, **△** on PlayStation, **Y** on Xbox or the on-screen button. Confirm the course to choose your transmission. Confirm the transmission to start. **Esc**, **Circle** or **B** goes back.
-
-On Mode Select, press **W**, **△** on PlayStation or **Y** on Xbox, or tap **What’s New** in the bottom-right corner to read the latest updates.
-
-Leave the title screen idle for 12 seconds to watch live CPU races on all five courses. The cameras follow drivers through each drift so you can see them correct their steering and straighten up on exit. Press Start at any time to enter Mode Select. Course selection always starts at Bluewater Park.
-
-If you spot a bug or have feedback, [open an issue](https://github.com/takJohn/rolling-start/issues/new). Include the course, mode, transmission, browser and controls you used. For a bug, tell me what happened and how to reproduce it.
+Race on five circuits with a 40-car grid. Play **two-player split-screen** in your browser or race **2–8 players over LAN**. Only the LAN host needs a download.
 
 ## Split screen
 
@@ -22,13 +10,16 @@ Choose **Split Screen** and **Start Race** to challenge King, or press **Start**
 
 ## LAN multiplayer
 
-Race with **2–8 players on the same home network**. CPUs fill the remaining places on the 40-car grid. Choose a single race or a five-round Championship. GitHub Pages runs the browser game. One computer on your network runs the LAN lobby.
+Connect everyone to the same home network. Choose a single race or a five-round Championship. CPU drivers fill the rest of the grid.
 
-**Joining a race?** Scan the QR code on the host’s screen or open the full local address shown there. Guests need only a browser. Pick your transmission and select **Ready**. The first driver to join chooses the event and starts the race.
+1. **Host** — Download the Mac or Windows ZIP above, extract it and double-click **Start LAN.command** on Mac or **Start LAN.cmd** on Windows. The lobby opens in your browser. Keep the terminal window open while racing.
+2. **Guests** — Scan the QR code on the host’s screen or open the full local address in your browser. You can join from a phone, tablet or computer.
+3. **Drivers** — Pick your transmission and select **Ready**. The first driver to join chooses the event and starts the race.
 
-**Hosting on Mac or Windows** — [Download the LAN edition](https://github.com/takJohn/rolling-start/releases/tag/v1.1.0). Extract the ZIP and double-click **Start LAN.command** on Mac or **Start LAN.cmd** on Windows. Keep the window open while racing. The runtime is included. Open **RollingStart.html** for solo and split-screen play.
+Both [standalone editions](https://github.com/takJohn/rolling-start/releases/tag/v1.1.0) include the runtime. For offline solo or split-screen play, open **RollingStart.html**.
 
-**Hosting from source**
+<details>
+<summary>Hosting from source</summary>
 
 1. On a computer with Node.js 22 and npm, [download the source ZIP](https://github.com/takJohn/rolling-start/archive/refs/heads/main.zip) and extract it. Alternatively, clone this repository.
 2. Open a terminal in the extracted **game** folder and run these commands. The first setup needs internet access.
@@ -40,6 +31,26 @@ npm run lan
 
 3. Keep the terminal open. The host opens the lobby in a browser. Allow local network access on your private network if prompted. Share the QR code with your guests. The 127.0.0.1 address works only on the host.
 4. Press **Ctrl+C** in the terminal when everyone has finished. To host again, run `npm run lan` in the same folder.
+
+</details>
+
+## Getting started
+
+**[Play on itch.io](https://takjohn.itch.io/rolling-start)** · [Gameplay trailer](https://www.youtube.com/watch?v=Dem9Unt2IKM) · [Changelog](CHANGELOG.md) · [Fork and build](#fork-and-build)
+
+[Time Attack](#modes-and-records) · [Harbour City](#stage-5--harbour-city) · [Crescent Bay](#stage-4--crescent-bay) · [CPU rivals](#racing-the-cpu) · [System requirements](#system-requirements) · [Controls](#controls) · [How to drift](#how-to-drift)
+
+**Best played with an analogue controller** for finer steering and mid-drift corrections. Keyboard and touchscreen controls are also supported.
+
+In Arcade Race, you’re behind the wheel of the red, yellow and blue **REDLINE #42**, starting 40th. Pick a circuit, catch the slipstream and work your way through the pack before the clock runs out.
+
+Press **Enter**, **✕** on PlayStation or **A** on Xbox, or tap **Press Start**. Choose a mode, then browse courses with Left and Right, the D-pad, the left stick or a swipe. Toggle Mirror here with **T**, **△** on PlayStation, **Y** on Xbox or the on-screen button. Confirm the course to choose your transmission. Confirm the transmission to start. **Esc**, **Circle** or **B** goes back.
+
+On Mode Select, press **W**, **△** on PlayStation or **Y** on Xbox, or tap **What’s New** in the bottom-right corner to read the latest updates.
+
+Leave the title screen idle for 12 seconds to watch live CPU races on all five courses. The cameras follow drivers through each drift so you can see them correct their steering and straighten up on exit. Press Start at any time to enter Mode Select. Course selection always starts at Bluewater Park.
+
+If you spot a bug or have feedback, [open an issue](https://github.com/takJohn/rolling-start/issues/new). Include the course, mode, transmission, browser and controls you used. For a bug, tell me what happened and how to reproduce it.
 
 ## Modes and records
 
