@@ -2,6 +2,7 @@
 
 ## v1.0.18 — 28 December 2026
 
+- What’s New has moved from Settings to the bottom right of Mode Select. Press W, Triangle or Y, or tap the button.
 - Mouse hover now uses a lighter highlight so the active menu option stays clear.
 - On small landscape screens, Audio & Display gives Back more room and the Keyboard tab shows more of the next row of bindings.
 - Race HUD now remembers your choice between races and browser sessions.

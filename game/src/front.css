@@ -34,6 +34,22 @@
   text-shadow:0 1px 3px #031334,0 0 5px #031334;
   pointer-events:none;
 }
+#front .menu-news{display:none}
+#front[data-page=mode] .menu-news{
+  position:absolute;right:max(4%,env(safe-area-inset-right));
+  bottom:max(calc(6vh + 24px),env(safe-area-inset-bottom));
+  display:flex;align-items:center;gap:.4em;min-height:44px;padding:.38em .75em;
+  font:italic 1000 clamp(14px,min(2vw,3.5vh),23px)/1.15 var(--sans);
+  text-transform:uppercase;white-space:nowrap;cursor:pointer;transform:skew(-11deg);
+  background:linear-gradient(170deg,#20488d,#071945 70%);color:white;
+  border:2px solid #8db8f4;box-shadow:0 .14em #041130;
+}
+#front[data-page=mode] .menu-news:is(:hover,:focus-visible){border-color:var(--gold);filter:brightness(1.2)}
+body.touch-ui:not(.gamepad) #front[data-page=mode] .menu-news{bottom:max(4%,env(safe-area-inset-bottom))}
+@media(max-aspect-ratio:1/1){
+  #front[data-page=mode]{padding-bottom:max(120px,calc(7vh + 84px))}
+  body.touch-ui:not(.gamepad) #front[data-page=mode]{padding-bottom:max(90px,calc(60px + env(safe-area-inset-bottom)))}
+}
 #front[data-page=title] .game-title{position:absolute;top:max(7vh,env(safe-area-inset-top));animation-name:titleLaunch}
 #front[data-page=title] .choices{width:var(--w);margin:0}
 #front[data-page=title] .choices button{background:none;color:var(--gold);text-align:center;text-shadow:0 .08em #de1934,0 .16em #041539,0 0 .25em #041539;border:none;box-shadow:none;letter-spacing:.05em;transform:none;font-size:calc(var(--w)*.076);animation:flashStart 1.1s steps(1) infinite}

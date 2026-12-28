@@ -106,3 +106,32 @@ console.log('Countdown, low-time warning, time extension and lap hundredths pass
  assert.equal(pending.size,1);pending.get(serial)();assert.equal(body.dataset.audioNotice,undefined);
  console.log('Independent countdown audio notices and replacement passed.');
 }
+
+// The Mode Select shortcut shares the top face button with Mirror on Course Select.
+{
+  let opened=0,flips=0;
+  game.phase='title';
+  Object.assign(game.front,{page:'title',openUpdates(){opened++},mirror(){flips++}});
+  send('KeyW');
+  assert.equal(opened,0);
+  game.front.page='mode';
+  send('KeyW');
+  events.keydown({code:'KeyW',repeat:true,preventDefault(){}});
+  assert.equal(opened,1);
+  const end=main.indexOf('if (pad.pressed(9)) return this.pauseRace()');
+  const start=main.lastIndexOf("if (this.phase === 'title') {",end);
+  assert(start>0);
+  const titlePad=new Function('pad','confirm',compile(main.slice(start,end)));
+  const top={pressed:n=>n===3};
+  game.front.page='title';
+  titlePad.call(game,top,false);
+  assert.equal(opened,1);
+  game.front.page='mode';
+  titlePad.call(game,top,false);
+  assert.equal(opened,2);
+  game.front.page='course';
+  titlePad.call(game,top,false);
+  assert.equal(flips,1);
+  assert.equal(opened,2);
+  console.log('Mode Select W, held key suppression and top face button versus Mirror passed.');
+}

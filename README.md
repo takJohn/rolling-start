@@ -10,6 +10,8 @@ You’re behind the wheel of the red, yellow and blue **REDLINE #42**, starting 
 
 Press **Enter**, **✕** on PlayStation or **A** on Xbox, or tap **Press Start**. Choose a mode, then browse courses with Left and Right, the D-pad, the left stick or a swipe. Toggle Mirror here with **T**, **△** on PlayStation, **Y** on Xbox or the on-screen button. Confirm the course to choose your transmission. Confirm the transmission to start. **Esc**, **Circle** or **B** goes back.
 
+On Mode Select, press **W**, **△** on PlayStation or **Y** on Xbox, or tap **What’s New** in the bottom-right corner to read the latest updates.
+
 Leave the title screen idle for 12 seconds to watch live CPU races on all five courses. The cameras follow drivers through each drift so you can see them correct their steering and straighten up on exit. Press Start at any time to enter Mode Select. Course selection always starts at Bluewater Park.
 
 If you spot a bug or have feedback, [open an issue](https://github.com/takJohn/rolling-start/issues/new). Include the course, mode, transmission, browser and controls you used. For a bug, tell me what happened and how to reproduce it.

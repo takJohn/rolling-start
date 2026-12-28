@@ -67,7 +67,11 @@ export class Front {
     const build=document.createElement('span');
     build.className='game-version';
     build.textContent='v'+version;
-    this.root.append(build);
+    const news=document.createElement('button');
+    news.className='menu-news';
+    news.innerHTML=`<span class="action-key" aria-hidden="true"><kbd class="key-controls">W</kbd><kbd class="pad-controls" data-pad="camera">Y</kbd></span>What’s New`;
+    news.onclick=()=>this.openUpdates();
+    this.root.append(build,news);
     this.showcase=new Showcase(x=>this.input(x,0,false,false),()=>this.mirror(),
       ()=>this.input(0,0,true,false),()=>this.input(0,0,false,true));
     this.back.className='menu-back';
@@ -87,6 +91,12 @@ export class Front {
       }
     });
     this.show('title');
+  }
+  openUpdates(){
+    if(this.page!=='mode'||this.loading)return;
+    stopScroll();
+    this.game.sound(true);
+    this.game.updates();
   }
   mirror(){
     if(this.mode===5&&this.page==='gear')return;
@@ -149,7 +159,7 @@ export class Front {
     }
     const choices={
       title:['Press Start'],mode:order.map(id=>modes[id]),course:[],section:page==='section'?practiceSections(this.game.track()).map(s=>s.name):[],
-      gear:['Automatic','Manual'],settings:['Audio & display','Controls','Ghost  •  '+(this.game.ghost()?'On':'Off'),"What’s New",'Credits']
+      gear:['Automatic','Manual'],settings:['Audio & display','Controls','Ghost  •  '+(this.game.ghost()?'On':'Off'),'Credits']
     }[page];
     this.index=page==='section'?this.sectionIndex:page==='mode'?order.indexOf(this.mode):page==='gear'?+this.game.manual():0;
     this.list.replaceChildren(...choices.map((label,i)=>{
@@ -315,8 +325,7 @@ export class Front {
       case 'settings':
         if(this.index===0)return click('btn-settings');
         if(this.index===1)return click('pad-config');
-        if(this.index===3)return this.game.updates();
-        if(this.index===4)return this.game.credits();
+        if(this.index===3)return this.game.credits();
         this.game.toggleGhost();
         this.show('settings');this.index=2;this.highlight();return;
       case 'course':

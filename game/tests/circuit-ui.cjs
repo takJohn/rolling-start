@@ -193,7 +193,7 @@ menu.navigate(1,false);
 assert.deepEqual(scrolls,{updates:0,credits:100});
 menu.back();
 assert(!menu.open && !resumes);
-console.log('What’s New, version, separate Credits scroll and return to Settings passed.');
+console.log('What’s New, version, separate Credits scroll and dismissal passed.');
 menu.show(true);
 assert.equal(document.activeElement,settings[0]);
 assert.equal(settings[5].querySelector().textContent,'MPH');
@@ -281,7 +281,7 @@ function moduleFor(name){
  const mod={};
  new Function('exports','require','document',ts.transpileModule(fs.readFileSync('src/'+name+'.ts','utf8'),{
  compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}
- }).outputText)(mod,id=>id==='./menuRepeat'?repeat:id==='./pad'?load('pad'):id==='./practice'?{practiceSections:()=>Array(5)}:{},document);
+ }).outputText)(mod,id=>id==='../package.json'?require(id):id==='./menuRepeat'?repeat:id==='./pad'?load('pad'):id==='./practice'?{practiceSections:()=>Array(5)}:{},document);
  return mod;
 }
 const front=Object.assign(Object.create(moduleFor('front').Front.prototype),{
@@ -295,14 +295,19 @@ courseId='coast';front.chooseSection(true);assert.equal(front.sectionIndex,0);
 courseId='777';front.lastSections.clear();front.chooseSection(true);assert.equal(front.sectionIndex,3);
 store.set('rollingstart.lastSection.777','99');front.chooseSection(true);assert.equal(front.sectionIndex,0);
 front.page='settings';
-for(const [index,target] of [[3,'updates'],[4,'credits']]){
- let opened;
- front.game.updates=()=>opened='updates';
- front.game.credits=()=>opened='credits';
- front.index=index;
- front.input(0,0,true,false);
- assert.equal(opened,target);
-}
+let opened;
+front.game.updates=()=>opened='updates';
+front.game.credits=()=>opened='credits';
+front.index=3;
+front.input(0,0,true,false);
+front.openUpdates();
+assert.equal(opened,'credits');
+front.page='title';front.openUpdates();
+assert.equal(opened,'credits');
+front.page='mode';
+front.openUpdates();
+assert.equal(opened,'updates');
+
 for(const page of ['mode','settings','section','gear'])for(const source of ['pad','ArrowDown']){
  front.page=page;front.index=0;
  front.input(0,1,false,false,source);

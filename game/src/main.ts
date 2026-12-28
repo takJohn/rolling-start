@@ -953,6 +953,11 @@ class RollingStartGame {
         return;
       }
       if (this.ending.open || this.scores.open || this.controls.open || this.pause.open || e.metaKey || e.altKey || e.ctrlKey) return;
+      if(this.phase==='title' && this.front.page==='mode' && code==='KeyW'){
+        e.preventDefault();
+        if(!e.repeat)this.front.openUpdates();
+        return;
+      }
       if(this.phase==='title' && (code.startsWith('Arrow')||['Enter','NumpadEnter','Space','Escape'].includes(code))){
         e.preventDefault();
         // Keep held throttle through confirmation, without carrying menu steering or braking into the race.
@@ -1218,6 +1223,7 @@ class RollingStartGame {
     if (this.phase === 'title') {
       const dx=Number(pad.pressed(15))-Number(pad.pressed(14));
       const dy=Number(pad.pressed(13))-Number(pad.pressed(12));
+      if(this.front.page==='mode'&&pad.pressed(3))return this.front.openUpdates();
       if((this.front.page==='course'||this.front.page==='section')&&pad.pressed(3))return this.front.mirror();
       if(this.front.confirmingGear)return;
       if(this.front.page==='gear'&&pad.tabDirection){
