@@ -1,6 +1,6 @@
 # Rolling Start
 
-**[Play in your browser](https://takjohn.github.io/rolling-start/)** · **[Download for Mac](https://github.com/takJohn/rolling-start/releases/download/v1.1.1/RollingStart-LAN-Mac-v1.1.1.zip)** · **[Download for Windows x64](https://github.com/takJohn/rolling-start/releases/download/v1.1.1/RollingStart-LAN-Windows-x64-v1.1.1.zip)**
+**[Play in your browser](https://takjohn.github.io/rolling-start/)** · **[Download for Mac](https://github.com/takJohn/rolling-start/releases/download/v1.1.2/RollingStart-LAN-Mac-v1.1.2.zip)** · **[Download for Windows x64](https://github.com/takJohn/rolling-start/releases/download/v1.1.2/RollingStart-LAN-Windows-x64-v1.1.2.zip)**
 
 Race on five circuits with a 40-car grid. Play **two-player split-screen** in your browser or race **2–8 players over LAN**. Only the LAN host needs a download.
 
@@ -20,7 +20,7 @@ Connect everyone to the same home network. Choose a single race or a five-round 
 2. **Guests** — Scan the QR code on the host’s screen or open the full local address in your browser. You can join from a phone, tablet or computer.
 3. **Drivers** — Pick your transmission and select **Ready**. The first driver to join chooses the event and starts the race.
 
-Both [standalone editions](https://github.com/takJohn/rolling-start/releases/tag/v1.1.1) include the runtime. For offline solo or split-screen play, open **RollingStart.html**.
+Both [standalone editions](https://github.com/takJohn/rolling-start/releases/tag/v1.1.2) include the runtime. For offline solo or split-screen play, open **RollingStart.html**.
 
 <details>
 <summary>Hosting from source</summary>
@@ -249,7 +249,7 @@ Open **Settings → Controls** from mode selection, or **Controls** in the pause
 
 - **Keyboard** — Use the arrows beside **Keyboard layout** to choose Arrows, WASD or Custom. Select an action and press a new key. If the key is already assigned, the two actions swap. Custom uses one key per action. Enter, Esc, K, T and the 1–8 shortcuts stay fixed.
 - **Controller** — Press a button to connect. Select an action, then press another listed button or trigger to swap their functions. On standard twin-stick controllers, **360° look around** defaults to RS. Choose LS to swap sticks or Off to disable stick look. Assign spare buttons or D-pad directions under **Optional camera buttons**. Adjust steering sensitivity and stick deadzone separately. Turn **Vibration** on or off for each controller. If your browser reports a non-standard layout, use **Calibrate controller** first.
-- **Trigger calibration (web v1.1.2)** — If the triggers do nothing or the right stick controls acceleration, open **Controls → Controller → Calibrate triggers**. Centre the sticks, then fully press and release the gas trigger followed by the brake trigger. Check that each reading goes from 0% to 100% independently.
+- **Trigger calibration** — If the triggers do nothing or the right stick controls acceleration, open **Controls → Controller → Calibrate triggers**. Centre the sticks, then fully press and release the gas trigger followed by the brake trigger. Check that each reading goes from 0% to 100% independently.
 - **Touch** — Choose Normal, Quick or Fast steering.
 - **Wheel (experimental)** — Open **Controls → Wheel** and press a button on the wheel. Choose the device, then capture centre, left lock, right lock, full throttle and full brake. The browser must expose the steering and both pedals on one device. Separate pedal axes, shared axes and analogue buttons can be calibrated. Use **Response** to tune steering and pedal travel, and **Buttons** to assign paddles, menu actions and camera directions. A D-pad reported as buttons can control menus and look around during races. Assign the same look button again to clear it. Check the live gauges before racing. **Disable wheel** returns to normal controller handling.
 
