@@ -1,3 +1,4 @@
+import {RaceScreen} from './screenWakeLock';
 import {drivingSound} from './drivingSound';
 import {Split} from './split';
 import {parade} from './podium';
@@ -167,6 +168,7 @@ class RollingStartGame {
   private readonly timing = new RaceTiming(true,warnSave);
   private readonly finish = new FinishSequence();
   private completedRace = false;
+  private readonly raceScreen = new RaceScreen();
   private phase: GamePhase = 'title';
   private transmission: TransmissionMode = 'AT';
   private lookingBack = false;
@@ -1185,7 +1187,9 @@ class RollingStartGame {
       this.brakeTap = this.shiftUpQueued = this.shiftDownQueued = false;
     });
 
+    window.addEventListener('pagehide', () => this.raceScreen.update(false));
     document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this.raceScreen.update(false);
       this.audio.syncVisibility();
       if(document.hidden){stopScroll();this.audio.stopMenuVoice();this.rearmPad=true;this.audio.setMenuMusic(false);this.audio.stopPreview();this.pauseRace()}
       else if(!this.splitScreen&&this.phase==='title'){
@@ -1844,6 +1848,10 @@ class RollingStartGame {
 
   private loop = (now: number): void => {
     requestAnimationFrame(this.loop);
+    const playing = this.splitScreen ? this.splitScreen.racing
+      : this.lan ? this.lan.racing && !this.lan.frame?.finished
+      : (this.phase === 'countdown' || this.phase === 'racing') && !this.pause.open && !this.controls.open;
+    this.raceScreen.update(playing && !document.hidden);
 
     if(this.splitScreen){
       const dt=Math.max(0,Math.min(.1,(now-this.lastFrameTime)/1000));

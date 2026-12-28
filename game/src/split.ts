@@ -60,6 +60,7 @@ export class Split {
   private keys=new Set<string>();
   private taps=new Set<string>();
   private page:Page='setup';
+  get racing(){return this.page==='race'}
   private selection=0;
   private actions:((dir:number)=>void)[]=[];
   private adjustable=new Set<number>();

@@ -1,5 +1,9 @@
 # Rolling Start changelog
 
+## v1.1.4 — 28 December 2026
+
+- Rolling Start now asks supported browsers to keep the display awake during races, including controller-only play. Pausing, leaving the tab or finishing releases the request. Browser permissions and power-saving settings may limit support.
+
 ## v1.1.3 — 28 December 2026
 
 - Choose Multiplayer on Mode Select to find Split Screen and LAN Multiplayer together. All four solo modes are still one selection away.
