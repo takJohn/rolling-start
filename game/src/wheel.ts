@@ -121,6 +121,7 @@ export class Wheel {
     this.enabled='';this.cancel();this.disconnect();this.save();this.render();
   }
   private diagnosticModel(id:string){
+    if(/0eb7(?:[ -]+|\s+Product:\s*)000[14]\b|clubsport\s*(?:wheel\s*)?base\s*v2\b/i.test(id))return 'Fanatec';
     if(/c24f|\bg29\b/i.test(id))return 'G29';
     if(/c272|c268|pro racing wheel/i.test(id))return 'G PRO';
   }
@@ -257,7 +258,7 @@ export class Wheel {
     this.note(this.temporary?'Settings are temporary.':this.active?(this.armed?'Feedback on. Press F8 to disconnect.':'Wheel settings saved in this browser.'):'Use the keyboard or mouse to set up your wheel.');
     if(this.tab===3&&(!p||!c)){
       this.showCheck();
-      this.note('G29 and G PRO checks work without calibration. Use Setup for driving controls.');
+      this.note('Wheel checks work without calibration. Use Setup for driving controls.');
       return;
     }
     if(!p){
@@ -265,7 +266,7 @@ export class Wheel {
       return;
     }
     if(!this.tab||!c){
-      if(!c)this.note('Calibrate for driving controls. G29 and G PRO checks are available in Force.');
+      if(!c)this.note('Calibrate for driving controls. Compatibility checks are available in Force.');
       if(this.rest){
         const n=this.ranges.length+1;
         this.body.innerHTML='<small>CALIBRATION　'+(n+1)+' / 5</small><progress max="5" value="'+(n+1)+'"></progress><h3>'+steps[n]+'</h3><p>Keep it there while you capture the position.</p>';
@@ -317,7 +318,7 @@ export class Wheel {
       if(model){
         this.showCheck();this.note(model+' · Steering input only. Force feedback is unavailable.');return;
       }
-      this.body.innerHTML='<h3>Force feedback · Input only</h3><p>Experimental feedback supports OpenFFBoard (single axis), Logitech G920 and G923 Xbox in matching USB modes. G PRO, RS50, G29 and TRUEFORCE are unsupported.</p><p>Steering and pedals still work through Setup.</p>';
+      this.body.innerHTML='<h3>Force feedback · Input only</h3><p>Experimental feedback supports OpenFFBoard (single axis), Logitech G920 and G923 Xbox in matching USB modes. Fanatec, G PRO, RS50, G29 and TRUEFORCE are unsupported.</p><p>Steering and pedals still work through Setup.</p>';
       this.showCheck();
       return;
     }

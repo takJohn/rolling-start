@@ -1,9 +1,19 @@
 
 'use strict';
-// Native G29 only. Compatibility-mode IDs can identify other wheels.
-const g29Id=0xc24f;
-const ids=[0xc272,0xc268,g29Id];
-const matches=d=>d.vendorId===0x046d&&ids.includes(d.productId);
+// Match complete USB identities. Fanatec compatibility modes can emulate older bases.
+const pro={model:'G PRO',schema:'rolling-start-gpro-1',pattern:/\bPRO Racing Wheel\b/i,pro:true};
+const profiles=[
+  {vendorId:0x046d,productId:0xc272,...pro},
+  {vendorId:0x046d,productId:0xc268,...pro},
+  {vendorId:0x046d,productId:0xc24f,model:'G29',schema:'rolling-start-g29-1',pattern:/\bG29\b/i},
+  ...[1,4].map(productId=>({
+    vendorId:0x0eb7,productId,fanatec:true,schema:'rolling-start-clubsport-1',
+    model:'ClubSport '+(productId===1?'V2':'V2.5'),
+    pattern:productId===1?/\b(?:ClubSport\s*(?:Wheel\s*)?Base|CSW)\s*V2\b(?!\.\d)/i:
+      /\b(?:ClubSport\s*(?:Wheel\s*)?Base|CSW)\s*V2\.5\b/i
+  }))
+];
+const profileFor=d=>profiles.find(p=>p.vendorId===d.vendorId&&p.productId===d.productId);
 const hex=(n,len=4)=>'0x'+n.toString(16).padStart(len,'0');
 function describe(c){
   const reports=[];
@@ -16,12 +26,12 @@ function describe(c){
   return {usagePage:hex(c.usagePage),usage:hex(c.usage),reports,children:(c.children||[]).map(describe)};
 }
 function inspect(d){
-  if(!matches(d))throw Error('Unexpected device');
+  if(!profileFor(d))throw Error('Unexpected device');
   const collections=d.collections.map(describe);
   const flatten=c=>c.reports.concat(c.children.flatMap(flatten));
   const reports=collections.flatMap(flatten);
   const identity={name:d.productName||'Unknown',vendor:hex(d.vendorId),product:hex(d.productId)};
-  if(d.productId===g29Id){
+  if(!profileFor(d).pro){
     // Record what the browser exposes, including unnumbered and padded reports.
     // The shape alone cannot establish which commands a wheel accepts.
     const outputs=reports.filter(r=>r.type==='output').map(r=>({id:r.id,payloadBits:r.payloadBits}));
@@ -34,7 +44,7 @@ function inspect(d){
     hidppLayout:hidpp,streamLayout:has('output',1,64),access:'Not checked',collections};
 }
 async function checkAccess(device){
-  if(!matches(device))return 'Skipped';
+  if(!profileFor(device))return 'Skipped';
   if(device.opened)return 'Already open · left unchanged';
   try{await device.open()}catch(e){return 'Open failed · '+e.name}
   try{await device.close();return 'Opened and closed'}catch(e){return 'Close failed · '+e.name}
@@ -42,10 +52,10 @@ async function checkAccess(device){
 export function setup(root,logo){
   root.classList.add('procheck');
   root.innerHTML=`
-    <div class="pc-top"><div class="pc-logo"></div><div><div class="pc-tag">Experimental</div><div class="pc-title">G29 / G PRO wheel check</div></div></div>
-    <div class="pc-intro">Use a G29 in PC mode or a G PRO in native PRO mode. No motor commands or setting changes.</div>
+    <div class="pc-top"><div class="pc-logo"></div><div><div class="pc-tag">Experimental</div><div class="pc-title">Wheel compatibility</div></div></div>
+    <div class="pc-intro">G29 or Fanatec ClubSport V2 / V2.5 in PC mode, or G PRO in native PRO mode. No motor commands or setting changes.</div>
     <button data-pc="scan" class="wprimary">Run compatibility check</button>
-    <div data-pc="status" role="status" aria-live="polite">Select your G29 or G PRO when prompted.</div>
+    <div data-pc="status" role="status" aria-live="polite">Select your Logitech or Fanatec wheel when prompted.</div>
     <div data-pc="results" hidden>
       <div class="pc-title" data-pc="model"></div><dl data-pc="facts"></dl>
       <button data-pc="access">Check open access</button><button data-pc="clear">Clear results</button>
@@ -71,14 +81,16 @@ export function setup(root,logo){
     el('model').textContent=el('advice').textContent='';
     el('scan').disabled=false;status(message);
   };
-  reset('Select your G29 or G PRO when prompted.');
+  reset('Select your Logitech or Fanatec wheel when prompted.');
   function render(){
     const list=report.interfaces;
-    const rs=list.some(x=>/rs\s*50/i.test(x.name));
-    const g29=report.model==='G29';
-    const pattern=g29?/\bG29\b/i:/\bPRO Racing Wheel\b/i;
-    const named=list.some(x=>pattern.test(x.name));
-    const title=rs?'RS50 in compatibility mode':named?'Logitech '+report.model+' detected':report.model+' USB ID · model unconfirmed';
+    const profile=profileFor(devices[0]);
+    const rs=profile.pro&&list.some(x=>/rs\s*50/i.test(x.name));
+    const named=profile.fanatec?
+      list.every(x=>profile.pattern.test(x.name)&&!/(?:compat|\bDD\b|CSL)/i.test(x.name)):
+      list.some(x=>profile.pattern.test(x.name));
+    const title=profile.fanatec?'Fanatec '+report.model+' USB ID · '+(named?'name matches':'model unconfirmed'):
+      rs?'RS50 in compatibility mode':named?'Logitech '+report.model+' detected':report.model+' USB ID · model unconfirmed';
     el('model').textContent=title;
     const fact=(key,value)=>{
       const k=document.createElement('dt'),v=document.createElement('dd');
@@ -90,7 +102,7 @@ export function setup(root,logo){
     const layout=key=>list.some(x=>x[key])?'Matching layout visible':'No match visible';
     const outputInfo=x=>x.outputs.slice(0,4).map(o=>o.id+' / '+
       (o.payloadBits%8?o.payloadBits+' bits':o.payloadBits/8+' B')).join(', ')+(x.outputs.length>4?' …':'')||'None visible';
-    if(g29){
+    if(!profile.pro){
       list.forEach((x,i)=>fact('USB '+(i+1)+' output ID / payload',outputInfo(x)));
     }else{
       fact('HID++ reports',layout('hidppLayout'));
@@ -98,14 +110,17 @@ export function setup(root,logo){
     }
     list.forEach((entry,i)=>fact('Interface '+(i+1)+' access',entry.access));
     el('advice').textContent=rs?'This USB ID is shared. The product name identifies an RS50.':
+      profile.fanatec&&!named?'Check native PC mode. This USB ID may be emulated. Access check unavailable.':
       !named?'Model unconfirmed. Access check unavailable.':
-      g29?'Optional access check opens and closes each available interface. G29 motor feedback remains disabled.':
+      profile.fanatec?'Other bases can emulate a ClubSport. Confirm the model and native PC mode in your report. The optional check only opens and closes interfaces.':
+      !profile.pro?'Optional access check opens and closes each available interface. G29 motor feedback remains disabled.':
       'Optional access check opens and closes each interface once. It cannot verify safe torque cutoff.';
     el('raw').textContent=JSON.stringify(report,null,2);
     el('results').hidden=false;
     el('access').disabled=rs||!named||list.some(x=>x.access!=='Not checked');
     for(const id of ['github','copy','save','clear'])el(id).disabled=false;
-    const details=list.slice(0,8).map((x,i)=>'USB '+(i+1)+(g29?' · Output ID / payload '+outputInfo(x):' · HID++ '+(x.hidppLayout?'yes':'—')+' · Stream '+(x.streamLayout?'yes':'—'))+' · '+x.access);
+    const details=list.slice(0,8).map((x,i)=>'USB '+(i+1)+(!profile.pro?' · Output ID / payload '+outputInfo(x):' · HID++ '+(x.hidppLayout?'yes':'—')+' · Stream '+(x.streamLayout?'yes':'—'))+' · '+x.access);
+    if(profile.fanatec)details.push('USB identity only. Please specify the physical base and mode.');
     if(list.length>8)details.push('Additional interfaces omitted');
     el('summary').textContent=[title+' · '+list[0].vendor+' / '+list[0].product,
       report.browser+' · WebHID · '+list.length+' interface(s)',...details,'Layouts only · no motor test'].join('\n');
@@ -123,7 +138,7 @@ export function setup(root,logo){
   el('github').onclick=()=>{
     if(!report)return;
     const url=new URL('https://github.com/takJohn/rolling-start/issues/new');
-    url.searchParams.set('title','[Wheel] '+report.model+' compatibility report');
+    url.searchParams.set('title','[Wheel] '+(profileFor(devices[0]).fanatec?'Fanatec ':'')+report.model+' compatibility report');
     url.searchParams.set('body',el('summary').textContent);
     window.open(url.href,'_blank','noopener,noreferrer');
     el('feedback').textContent='Review the draft on GitHub. If no tab opened, allow pop-ups or copy the report.';
@@ -144,15 +159,15 @@ export function setup(root,logo){
     const rev=revision;
     el('scan').disabled=true;
     try{
-      const selected=await hid.requestDevice({filters:ids.map(productId=>({vendorId:0x046d,productId}))});
+      const selected=await hid.requestDevice({filters:profiles.map(({vendorId,productId})=>({vendorId,productId}))});
       if(rev!==revision)return;
-      if(!selected.length)return reset('No wheel selected. Check USB and wheel mode (G29 PC or native G PRO) if the list is empty.');
-      if(selected.some(d=>!matches(d)||d.productId!==selected[0].productId))return reset('Unexpected device selection. No interfaces opened.');
+      if(!selected.length)return reset('No wheel selected. Check USB and wheel mode (G29 or ClubSport PC, native G PRO) if the list is empty.');
+      const profile=profileFor(selected[0]);
+      if(!profile||selected.some(d=>profileFor(d)!==profile))return reset('Unexpected device selection. No interfaces opened.');
       devices=selected;
       const ua=navigator.userAgent||'';
       const browser=/Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chromium family':'Other browser';
-      const g29=devices[0].productId===g29Id;
-      report={browser,model:g29?'G29':'G PRO',schema:g29?'rolling-start-g29-1':'rolling-start-gpro-1',
+      report={browser,model:profile.model,schema:profile.schema,
         motorCommands:0,interfaces:devices.map(inspect)};
       render();status('Scan complete. No interfaces opened. Force feedback remains off in this tool.');
     }catch(e){reset('Scan unavailable ('+e.name+'). Check browser permissions and try again.')}

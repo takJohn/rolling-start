@@ -10,7 +10,8 @@ const document={getElementById:id=>fields[id]??=make(),createElement:make};
 let selection=[],opens=0,closes=0;
 const hid=new EventTarget();
 hid.requestDevice=async({filters})=>{
-  assert.deepEqual(JSON.parse(JSON.stringify(filters)),[0xc272,0xc268,0xc24f].map(productId=>({vendorId:0x046d,productId})));
+  assert.deepEqual(JSON.parse(JSON.stringify(filters)),[...[0xc272,0xc268,0xc24f].map(productId=>({vendorId:0x046d,productId})),
+    {vendorId:0x0eb7,productId:1},{vendorId:0x0eb7,productId:4}]);
   return selection;
 };
 const window={isSecureContext:true};window.top=window;
@@ -80,5 +81,34 @@ const wheel=productId=>({vendorId:0x046d,productId,productName:'Logitech PRO Rac
   selection=[g29];await fields.scan.onclick();const opening=fields.access.onclick();
   hid.dispatchEvent(Object.assign(new Event('disconnect'),{device:g29}));await opening;
   assert(fields.results.hidden);assert.equal(fields.raw.textContent,'');assert.equal(closes,5);
-  console.log('G PRO and G29 diagnostic checks passed');
+  const csw=productId=>({...g29,vendorId:0x0eb7,productId,
+    productName:'FANATEC ClubSport Wheel Base '+(productId===1?'V2':'V2.5')});
+  for(const invalid of [[csw(1),csw(4)],[csw(4),g29],[csw(0x20)],[wheel(1)],[{...g29,vendorId:0x0eb7}]]){
+    selection=invalid;await fields.scan.onclick();assert(fields.results.hidden);
+  }
+  for(const productName of ['',csw(4).productName,'CSL DD','CSW V2 compatibility mode']){
+    selection=[{...csw(1),productName}];await fields.scan.onclick();
+    assert.match(fields.model.textContent,/unconfirmed/);assert(fields.access.disabled);
+    await fields.access.onclick();assert.equal(opens,5);
+  }
+  for(const [pid,model] of [[1,'ClubSport V2'],[4,'ClubSport V2.5']]){
+    const before=opens;
+    selection=[csw(pid),{...csw(pid),opened:true,collections:[]}];
+    await fields.scan.onclick();assert.equal(opens,before);
+    const data=JSON.parse(fields.raw.textContent);
+    assert.equal(data.model,model);assert.equal(data.motorCommands,0);
+    assert.equal(data.interfaces[0].vendor,'0x0eb7');
+    assert.equal(data.interfaces[0].outputs[0].payloadBits,128);
+    assert.match(fields.summary.textContent,/USB identity only/);
+    assert(!fields.access.disabled);await fields.access.onclick();
+    assert.equal(opens,before+1);assert.equal(closes,opens);
+    assert.match(read()[1].access,/Already open/);
+    fields.github.onclick();assert.equal(draft.searchParams.get('title'),'[Wheel] Fanatec '+model+' compatibility report');
+    assert.equal(draft.searchParams.get('body'),fields.summary.textContent);
+    await fields.copy.onclick();assert(!copy.includes('private'));
+    assert(!/Logitech|G PRO|G29|HID\+\+/.test(copy));
+    hid.dispatchEvent(Object.assign(new Event('disconnect'),{device:selection[0]}));
+    assert(fields.results.hidden);assert.equal(fields.raw.textContent,'');
+  }
+  console.log('G PRO, G29 and ClubSport V2 / V2.5 diagnostic checks passed');
 })().catch(e=>{console.error(e);process.exitCode=1});

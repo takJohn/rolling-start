@@ -1,5 +1,9 @@
 # Rolling Start changelog
 
+## v1.1.6 — 29 December 2026
+
+- Fanatec ClubSport Wheel Base V2 and V2.5 owners can run the compatibility check in Controls → Wheel → Force. Use native PC mode in desktop Chrome or Edge. The check reports visible USB interfaces without sending motor commands. Fanatec force feedback remains disabled.
+
 ## v1.1.5 — 28 December 2026
 
 - Logitech G29 owners can now run the compatibility check under Controls → Wheel → Force in desktop Chrome or Edge. It lists USB output reports and offers an optional access check. No motor commands are sent. G29 force feedback remains disabled.
