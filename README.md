@@ -1,6 +1,6 @@
 # Rolling Start
 
-**[Play in your browser](https://takjohn.github.io/rolling-start/)** · **[Download for Mac](https://github.com/takJohn/rolling-start/releases/download/v1.1.4/RollingStart-LAN-Mac-v1.1.4.zip)** · **[Download for Windows x64](https://github.com/takJohn/rolling-start/releases/download/v1.1.4/RollingStart-LAN-Windows-x64-v1.1.4.zip)**
+**[Play in your browser](https://takjohn.github.io/rolling-start/)** · **[Download for Mac](https://github.com/takJohn/rolling-start/releases/download/v1.1.6/RollingStart-LAN-Mac-v1.1.6.zip)** · **[Download for Windows x64](https://github.com/takJohn/rolling-start/releases/download/v1.1.6/RollingStart-LAN-Windows-x64-v1.1.6.zip)**
 
 Race on five circuits with a 40-car grid. Play **two-player split-screen** in your browser or race **2–8 players over LAN**. Only the LAN host needs a download.
 
@@ -20,7 +20,7 @@ Choose **Multiplayer → LAN Multiplayer** for host instructions. Connect everyo
 2. **Guests** — Scan the QR code on the host’s screen or open the full local address in your browser. You can join from a phone, tablet or computer.
 3. **Drivers** — Pick your transmission and select **Ready**. The first driver to join chooses the event and starts the race.
 
-Both [standalone editions](https://github.com/takJohn/rolling-start/releases/tag/v1.1.4) include the runtime. For offline solo or split-screen play, open **RollingStart.html**.
+Both [standalone editions](https://github.com/takJohn/rolling-start/releases/tag/v1.1.6) include the runtime. For offline solo or split-screen play, open **RollingStart.html**.
 
 <details>
 <summary>Hosting from source</summary>

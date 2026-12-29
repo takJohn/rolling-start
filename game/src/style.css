@@ -1231,6 +1231,8 @@ body[data-audio-notice]:not(.hide-race-hud)::after{
   body.touch-ui #controls section:has(.presets)>#bind-shifting{grid-area:1 / 1 / 2 / 4}
   body.touch-ui #controls .presets{grid-area:1 / 4 / 2 / 7;margin:0;padding:0;gap:.3em}
 }
-@media(min-width:600px) and (max-height:365px) and (orientation:landscape){
+@media(min-width:600px) and (max-height:410px) and (orientation:landscape){
+  body.touch-ui #controls[open]:has(.presets){height:98dvh;max-height:98dvh}
+  body.touch-ui #controls:has(.presets) > nav{padding-top:2px}
   body.touch-ui #controls:has(.presets) > :is(header,footer){padding-block:1px}
 }

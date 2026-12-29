@@ -2,6 +2,7 @@
 
 ## v1.1.6 — 29 December 2026
 
+- Keyboard controls now show Restart, Music and Mute in full on 667×375 landscape touchscreens.
 - Fanatec ClubSport Wheel Base V2 and V2.5 owners can run the compatibility check in Controls → Wheel → Force. Use native PC mode in desktop Chrome or Edge. The check reports visible USB interfaces without sending motor commands. Fanatec force feedback remains disabled.
 
 ## v1.1.5 — 28 December 2026
