@@ -829,7 +829,7 @@ interface Speech {
   result: boolean;
   pending?: string;
   record?: 'courseBest'|'lapBest';
-  playback?: {source:AudioBufferSourceNode, start:number, end:number, trim:GainNode};
+  playback?: {source:AudioBufferSourceNode, start:number, end:number, trim:GainNode, duckMusic:boolean};
 }
 
 export class ArcadeAudio {
@@ -1768,7 +1768,7 @@ export class ArcadeAudio {
       : courseId === 'harbour' ? HARBOUR_MUSIC_TRIM
       : courseId === 'coast' ? BAY_MUSIC_TRIM : cairn ? CAIRN_MUSIC_TRIM : 1;
     this.songGain = MUSIC_LEVEL * musicTrim;
-    // Keep the music underneath radio calls at its previous level.
+    // Keep the music underneath major announcements at its previous level.
     this.radioDuck = (cairn ? .65 : .69) / musicTrim;
     this.lastHit = this.secondHit = -1;
     this.nextCrunch = 0;
@@ -2072,10 +2072,10 @@ export class ArcadeAudio {
     }
     const active=[radio,announcer].filter((v):v is NonNullable<typeof v>=>!!v && v.end>t);
     this.bay?.clearVoice();
-    const duck=(param:AudioParam,level:number,attack:number,release:number)=>{
+    const duck=(param:AudioParam,level:number,attack:number,release:number,intervals=windows)=>{
       param.cancelScheduledValues(t);
       param.setTargetAtTime(1,t,release);
-      for(const {start,end} of windows){
+      for(const {start,end} of intervals){
         param.setTargetAtTime(level,start,attack);
         param.setTargetAtTime(1,end,release);
       }
@@ -2089,9 +2089,13 @@ export class ArcadeAudio {
       else windows.push({start,end:clip.end});
     }
     for(const w of windows)this.bay?.duck(w.start,w.end);
-    if(this.themeSpeech)duck(this.themeSpeech.gain,.62,.03,.15);
+    // Routine calls can clear space in the effects mix without changing
+    // the music. Only the announcer's own interval may lower either song.
+    const musicWindows=announcer?.duckMusic && announcer.end>t
+      ? [{start:Math.max(t,announcer.start-.045),end:announcer.end}] : [];
+    if(this.themeSpeech)duck(this.themeSpeech.gain,.62,.03,.15,musicWindows);
     if(this.cairn||this.ridge)duck(vehicle.gain,this.ridge ? .86 : .81,.035,.14);
-    duck(commentary.gain,this.radioDuck,.038,.19);
+    duck(commentary.gain,this.radioDuck,.038,.19,musicWindows);
   }
 
   private callBuffers=new Map<string,Promise<AudioBuffer>>();
@@ -2152,7 +2156,8 @@ export class ArcadeAudio {
       clearTimeout(current.timer);
       current.timer=window.setTimeout(expire,(start-t+duration+1)*1000);
       const trim=gain(ctx,take?announcer:pa,1);
-      current.playback={source,start,end:start+duration,trim};
+      current.playback={source,start,end:start+duration,trim,
+        duckMusic:channel==='announcer' && phrase!=='Checkpoint!'};
       const bus=gain(ctx,trim,1);
       source.connect(bus);
       // The carrier and both squelch tails are in the clip so they stop with it.

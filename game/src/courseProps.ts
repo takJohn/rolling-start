@@ -3,7 +3,7 @@ import {courseBloom} from './bloom';
 import {waterPark} from './waterpark';
 import { aquarium } from './aquarium';
 import * as THREE from 'three';
-import { createGrandstandTexture, createSignAtlas, parkSignAspect, type Sign } from './textures';
+import { createSignAtlas, parkSignAspect, type Sign } from './textures';
 import type { SpeedwayTrack, TrackSample } from './track';
 
 const V = THREE.Vector3;
@@ -346,7 +346,7 @@ function balloons(steel: Structures, fabric: Panels) {
 export function addCourseProps(track: SpeedwayTrack) {
   const steel = new Structures(), lights = new Structures();
   const supporters=railCrowd();
-  const facade = new Panels(), crowd = new Panels(), signage = new Panels();
+  const facade = new Panels(), signage = new Panels();
   const atlas = createSignAtlas();
   const section = (s: number, offset = 0, tilted = false) => frameAt(track.sampleAt(s), offset, tilted);
   const lettering:number[] = [];
@@ -540,8 +540,6 @@ export function addCourseProps(track: SpeedwayTrack) {
       const strip = (x: number, y: number, x2: number, y2: number, color: number, top = color) =>
         facade.quad(point(a, x, y, 0), point(b, x, y, 0),
           point(b, x2, y2, 0), point(a, x2, y2, 0), color, undefined, top);
-      for(const [x,y] of [[-.39,3.29],[7.53,10.85]])
-        supporters.row(point(a,x,y,0),point(b,x,y,0),accent);
       strip(0, -20, 0, 3.2, 0x32455d, 0xadbdd2);
       strip(-.08, 2.5, -.08, 3.35, i % 2 ? 0xf2f6fc : accent);
       strip(8, 8.1, 8, 10.5, 0x11233e, 0x29395a);
@@ -550,16 +548,14 @@ export function addCourseProps(track: SpeedwayTrack) {
       strip(20, -16, 20, 20.2, 0x314461, 0x142d5c);
       strip(19.9, 19.6, 19.9, 20.5, accent);
       for (const [x, y, x2, y2] of [[0, 3.2, 8, 8.5], [8, 10.9, 20, 19.8]]) {
-        const rows=x===0?10:14;
-        // Half of the atlas per bay. Offset upper tiers and vary the facing.
-        const u=((i*7 + Math.floor(i/3) + (x===0?0:1))%2)*.5;
-        const flip=(i%3===1)!==(x===0);
+        const rows=x===0?7:10;
+        const rise=(y2-y)/rows,run=(x2-x)/rows;
         for(let j=0;j<rows;j++){
-          const dx=x+(x2-x)*j/rows,dy=y+(y2-y)*j/rows;
-          const rise=(y2-y)/rows,run=(x2-x)/rows;
-          crowd.quad(point(a,dx,dy,0),point(b,dx,dy,0),point(b,dx+run*.32,dy+rise,0),
-            point(a,dx+run*.32,dy+rise,0),0xffffff,[flip?u+.5:u,j/16,flip?u:u+.5,(j+1)/16],0xffffff);
-          strip(dx+run*.32,dy+rise,dx+run,dy+rise,0x5c7087,0x223859);
+          const dx=x+run*j,dy=y+rise*j;
+          strip(dx,dy,dx,dy+rise,0x223859,0x455b76);
+          strip(dx,dy+rise,dx+run,dy+rise,0x5c7087,0x223859);
+          const depth=dx+run*.48;
+          supporters.row(point(a,depth,dy+rise,0),point(b,depth,dy+rise,0),accent,1,j%3!==0);
         }
         if (i === 0 || i === bays - 1) {
           const f = i ? b : a;
@@ -599,9 +595,15 @@ export function addCourseProps(track: SpeedwayTrack) {
       steel.box(f, -8.52, 5.12, 30, 17.35, 4.4, .72, 0x172544);
       sign(place(f, -8.52, 5.12, 30.41), 'octane', 16.9, 4.05);
     }
-    supporters.row(front(-.39,3.15,-30),front(-.39,3.15,30),color);
-    crowd.quad(front(-.02, 3.1, -30), front(-.02, 3.1, 30),
-      front(16.82, 14.6, 30), front(16.82, 14.6, -30));
+    // Keep the two stair aisles open all the way to the back of the stand.
+    for(let row=0;row<15;row++){
+      const depth=row*1.12,base=3.1+row*.765;
+      steel.box(f,side*(depth+.56),base-.43,0,1.13,.86,60,0x465972);
+      for(const centre of [-20,0,20]){
+        supporters.row(front(depth+.34,base,centre-9.6),front(depth+.34,base,centre+9.6),
+          side<0?0x155cd3:0xe11f3a,side,row>1&&row%3!==0);
+      }
+    }
     steel.box(f, 0, 2.5, 0, .45, 1.12, 60, 0xecf5ff);
     steel.box(f, 0, 3.1, 0, .45, .2, 60, color);
     steel.box(f, side * 9, 18.5, 0, 20.7, .6, 61.6, 0xc2d0dc);
@@ -758,7 +760,6 @@ export function addCourseProps(track: SpeedwayTrack) {
     uv.needsUpdate = true;
   };
   supporters.finish(track.group,track.tide);
-  crowd.add(track.group, createGrandstandTexture());
   facade.add(track.group);
   facade.geometry.deleteAttribute('uv'); // Solid paint only. Flags below use UVs for wind.
   // All the cloth is a single draw. Anchor the leading edge to each pole

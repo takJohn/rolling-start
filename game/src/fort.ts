@@ -1,3 +1,4 @@
+import {supporters as makeSupporters} from './supporters';
 import { chevron } from './turnSigns';
 import { paints } from './courseMarks';
 import { cairnLogo, crestAspect } from './cairnLogo';
@@ -42,15 +43,6 @@ class Batch {
     const idx=shape.index;
     for(let i=0;i<(idx?.count??position.count);i++)this.faces.push(base+(idx?idx.getX(i):i));
   }
-  // These untextured batches reuse UVs for wave phase and shoulder weight.
-  sleeve(x:number,y:number,z:number,color:number,yaw:number,tilt:number,phase:number){
-    const start=this.pos.length/3;
-    this.box(x,y,z,.19,.87,.2,color,yaw,tilt);
-    for(let i=start;i<this.pos.length/3;i++){
-      this.uv[2*i]=2+phase;
-      this.uv[2*i+1]=Math.max(0,this.pos[3*i+1]-y+.32);
-    }
-  }
   box(x:number,y:number,z:number,w:number,h:number,d:number,color:number,yaw=0,tilt=0){
     this.add(cube,x,y,z,w,h,d,color,yaw,tilt);
   }
@@ -60,7 +52,6 @@ class Batch {
     g.setAttribute('color',new T.Float32BufferAttribute(this.colors,3));
     g.setAttribute('uv',new T.Float32BufferAttribute(this.uv,2));
     g.setIndex(this.faces);
-    // Unlit crowd batches still need UVs for arm motion, but no lighting normals.
     if(!(this.mat instanceof T.MeshBasicMaterial))g.computeVertexNormals();
     this.parent.add(new T.Mesh(g,this.mat));
     return g;
@@ -643,26 +634,14 @@ export function buildFort(track:SpeedwayTrack) {
   viaduct.finish();
   const animals=wildlife(track,paintwork);
   const animateBeacons=lochGallery(track,blocks,cloth);
-  const supporters=cloth.clone(), cheer={value:0};
-  supporters.onBeforeCompile=shader=>{
-    shader.uniforms.cheer=cheer;
-    shader.vertexShader='uniform float cheer;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
-      #include <begin_vertex>
-      if(uv.x>1.5){
-        float wave=sin(cheer*5.6+uv.x);
-        transformed.x+=uv.y*.26*wave;
-        transformed.z+=uv.y*.19*wave;
-        transformed.y-=.14*uv.y*wave*wave;
-      }`);
-  };
-  ridge(track,frame,paintwork,supporters,random,inscription);
-  raceTerraces(track,blocks,paintwork,supporters,random);
+  ridge(track,frame,paintwork,cloth,random,inscription);
+  raceTerraces(track,blocks,paintwork,cloth,random);
 
   const flyby=lochFlybys(track.group,paintwork,cloth);
   let clock=0,elapsed=Infinity;
   track.salute=reset=>{elapsed=reset?Infinity:0};
   return (dt:number,s=0,lap=0)=>{
-    clock+=dt;cheer.value=clock;flyby(dt,s,lap);water(dt);animals(clock);animateBeacons(clock);
+    clock+=dt;track.tide.value=clock;flyby(dt,s,lap);water(dt);animals(clock);animateBeacons(clock);
     const verts=clothGeo.attributes.position;
     for(let i=0;i<verts.count;i++){
       const x=verts.getX(i);
@@ -686,10 +665,10 @@ export function buildFort(track:SpeedwayTrack) {
 // switchback an open fan of steps below the tree line.
 function raceTerraces(track:SpeedwayTrack,blocks:T.Material,paintwork:T.Material,cloth:T.Material,
   random:()=>number){
-  const navy=0x112954,blue=0x154aa8,gold=0xffc13c,cream=0xfff1ce,red=0xbd2438;
+  const blue=0x154aa8,gold=0xffc13c,cream=0xfff1ce,red=0xbd2438;
   const jackets=[blue,cream,red,0x46b3d8,0xf6a52b,0xeee5d1,0x284369,0x279c89,0x843558,0xf16c37,0x384154];
   const head=spectatorHead();
-  const faces=[0xe9a777,0xc07b53,0xf5c795,0x8c523c];
+  const spectators=makeSupporters(jackets);
   for(const {s,side,spacing,covered} of terraces){
     const root=new T.Group();
     root.name=covered?'Keep pavilion':'Pine terrace';
@@ -724,14 +703,8 @@ function raceTerraces(track:SpeedwayTrack,blocks:T.Material,paintwork:T.Material
           if(random()<.09)continue;
           const z=col-span+.52,x0=x+random()*.19,h=.72+random()*.35;
           const shirt=random()<.29?accent:jackets[Math.floor(random()*jackets.length)];
-          box(fans,x0,y+h*.5,z,.53,h,.65,shirt);
-          const face=point(x0,y+h+.19,z);
-          fans.add(head,face.x,face.y,face.z,.51,.56,.51,faces[Math.floor(random()*faces.length)],yaw);
-          if(random()<.4)box(fans,x0-.04,y+h+.41,z,.56,.15,.48,random()<.5?navy:cream);
-          if(random()<.18)for(const sign of [-1,1]){
-            const arm=point(x0,y+h+.13,z+sign*.49);
-            fans.sleeve(arm.x,arm.y,arm.z,shirt,yaw,sign*.41,col*2.8+row);
-          }
+          const axis=point(x0+.54,y,z+1).sub(point(x0,y,z));
+          spectators.add(point(x0,y,z),axis.x,axis.z,h+.99,shirt,row>2&&col%3===0);
         }
       }
       // A continuous iron rail, with a single oxblood trim under the canopy.
@@ -840,6 +813,7 @@ function raceTerraces(track:SpeedwayTrack,blocks:T.Material,paintwork:T.Material
     }
     stone.finish();trim.finish();fans.finish();
   }
+  spectators.finish(track.group,track.tide,"Fort terrace spectators");
 }
 
 function ridge(track:SpeedwayTrack,frame:(s:number)=>T.Group,paintwork:T.Material,cloth:T.Material,random:()=>number,inscription:T.Texture) {
@@ -847,7 +821,7 @@ function ridge(track:SpeedwayTrack,frame:(s:number)=>T.Group,paintwork:T.Materia
   const crowd=new Batch(track.group,cloth);
   const colors=[0xd9272a,0xffc329,0x1260bb,0xf7f7eb,0x236e70,0x303654,0xe87228,0x6fcbee];
   const style=seededRandom(6812);
-  const head=spectatorHead();
+  const spectators=makeSupporters(colors);
   const ivory=0xfff0cb,steel=0x283952,claret=0xaa172d,teal=0x246788,brass=0xffb637;
   // Paired pitched canopy panels, with the open truss and the gold edge
   // facing the spectator side. The peaks pick up the profile of the hills.
@@ -870,11 +844,7 @@ function ridge(track:SpeedwayTrack,frame:(s:number)=>T.Group,paintwork:T.Materia
         if(random()<.11)continue;
         const offset=z-15+col*1.04;
         const h=.77+.35*style(),shirt=colors[Math.floor(random()*colors.length)];
-        crowd.box(x,y+.5+h/2,offset,.63,h,.7,shirt);
-        crowd.add(head,x,y+h+.68,offset,.51,.54,.49,random()<.5?0x904e33:0xf1af76);
-        if(style()<.33)crowd.box(x+.06,y+h+.89,offset,.56,.14,.45,style()<.5?steel:ivory);
-        if(style()<.2)crowd.sleeve(x,y+h+.55,offset+.42,shirt,0,.32,style()*6);
-
+        spectators.add(new V(x,y+.5,offset),-.56,1,h+1,shirt,row>3&&col%3===0);
       }
     }
     for(const sign of [-1,1]){
@@ -970,6 +940,7 @@ function ridge(track:SpeedwayTrack,frame:(s:number)=>T.Group,paintwork:T.Materia
       crowd.box(27,71.53,z+dz,.44,.45,.44,0xff351f);
     }
   }
+  spectators.finish(track.group,track.tide,'Cairn grandstand spectators');
   buildings.finish();crowd.finish();digits.finish();
 
   const gantry=new Batch(track.group,paintwork);

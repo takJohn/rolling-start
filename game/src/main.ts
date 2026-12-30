@@ -1572,10 +1572,10 @@ class RollingStartGame {
         .addScaledVector(sample.tangent, 21)
         .addScaledVector(sample.up, .32);
     } else if (this.cameraMode === 3) {
-      // Rigid mount on the same sprung body as the bonnet. The shared turn
-      // transform below still rotates the incident pullback around the car.
+      // Follow chassis yaw, pitch and roll. Leave road vibration on the
+      // visible bonnet so it cannot shake the driver's view.
       const mount = car.worldQuat.clone().multiply(new THREE.Quaternion().setFromEuler(
-        new THREE.Euler(this.pitch + this.roadPitch, 0, this.roll)));
+        new THREE.Euler(this.pitch, 0, this.roll)));
       bonnetUp = new THREE.Vector3(0,1,0).applyQuaternion(mount);
       desiredPos = new THREE.Vector3(0,1.55,-.32).applyQuaternion(mount);
       lookTarget = new THREE.Vector3(0,-2.75,-32).applyQuaternion(mount);
@@ -1695,7 +1695,7 @@ class RollingStartGame {
       }
     }
     // Translate both points together to avoid pitching the horizon.
-    const rise = this.heave * [-.18,-.08,.20,1][this.cameraMode];
+    const rise = this.heave * [-.18,-.08,.20,0][this.cameraMode];
     desiredPos.addScaledVector(sample.up, rise);
     lookTarget.addScaledVector(sample.up, rise);
     // Damped impact in the road frame. Translate the eye and target equally

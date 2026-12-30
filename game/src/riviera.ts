@@ -221,6 +221,7 @@ export function buildRiviera(track:SpeedwayTrack){
   const citrus=citrusDisplay(track,root,art);
   art.finish();
   return (dt:number,s=0,lap=0,player?:T.Vector3)=>{
+    track.tide.value+=dt;
     animate(dt,s,lap,player);
     mill(dt);
     railway(dt);

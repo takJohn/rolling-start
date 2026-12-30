@@ -1,10 +1,12 @@
 # Rolling Start
 
-**[Play in your browser](https://takjohn.github.io/rolling-start/)** · **[Download for Mac](https://github.com/takJohn/rolling-start/releases/download/v1.1.9/RollingStart-LAN-Mac-v1.1.9.zip)** · **[Download for Windows x64](https://github.com/takJohn/rolling-start/releases/download/v1.1.9/RollingStart-LAN-Windows-x64-v1.1.9.zip)**
+**[Play in your browser](https://takjohn.github.io/rolling-start/)** · **[Download for Mac](https://github.com/takJohn/rolling-start/releases/download/v1.1.10/RollingStart-LAN-Mac-v1.1.10.zip)** · **[Download for Windows x64](https://github.com/takJohn/rolling-start/releases/download/v1.1.10/RollingStart-LAN-Windows-x64-v1.1.10.zip)**
 
 Race on five circuits with a 40-car grid. Play **two-player split-screen** in your browser or race **2–8 players over LAN**. Only the LAN host needs a download.
 
-In bonnet view, the camera turns with the car during drifts. The bonnet stays centred until you use look-around or look back.
+In bonnet view, the camera turns with the car during drifts. The bonnet stays centred through a slide and still vibrates at speed while the camera stays steady.
+
+Updated the crowds at Bluewater Park, Fort Cairn, Redrock Ridge and Crescent Bay with more detailed spectators and animated cheering. Music now stays at the same volume during team radio calls and checkpoint announcements.
 
 ## Split screen
 
@@ -22,7 +24,7 @@ Choose **Multiplayer → LAN Multiplayer** for host instructions. Connect everyo
 2. **Guests** — Scan the QR code on the host’s screen or open the full local address in your browser. You can join from a phone, tablet or computer.
 3. **Drivers** — Pick your transmission and select **Ready**. The first driver to join chooses the event and starts the race.
 
-Both [standalone editions](https://github.com/takJohn/rolling-start/releases/tag/v1.1.9) include the runtime. For offline solo or split-screen play, open **RollingStart.html**.
+Both [standalone editions](https://github.com/takJohn/rolling-start/releases/tag/v1.1.10) include the runtime. For offline solo or split-screen play, open **RollingStart.html**.
 
 <details>
 <summary>Hosting from source</summary>

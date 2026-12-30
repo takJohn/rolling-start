@@ -57,7 +57,25 @@ for(const course of courses){
     assert.equal(rig.glanceYaw,0);
     assert(camera.position.distanceTo(eye)<1e-5&&q.angleTo(camera.quaternion)<1e-5,'Restore exact neutral view');
   }
+  // Sample the speed vibration at several distances with shake fully enabled.
+  rig.pause.shakeScale=1;
+  player.speed=92;
+  let vibration=0;
+  for(const distance of [17,31,104,208]){
+    player.totalDistance=distance;
+    rig.updateCamera(1/hz);
+    vibration+=Math.abs(rig.heave)+Math.abs(rig.roadPitch);
+  }
+  assert(vibration>0,'Speed vibration missing from car body');
   if(mode===3){
+    // Change only the road ripple phase. Neither the lens nor the horizon should move.
+    const steadyEye=camera.position.clone(),steadyView=camera.quaternion.clone();
+    for(const distance of [15,61,131]){
+      player.totalDistance=distance;
+      rig.updateCamera(0);
+      assert(camera.position.distanceTo(steadyEye)<1e-6,'Road vibration moved the bonnet camera');
+      assert(camera.quaternion.angleTo(steadyView)<1e-6,'Road vibration shook the horizon');
+    }
     // Compare the lens in body space, including roll and pitch during a slide.
     for(const reduced of [false,true])for(const drift of [-.62,.45,0]){
       rig.reducedMotion.matches=reduced;
@@ -65,7 +83,7 @@ for(const course of courses){
       player.syncTransform(track);
       hold(0,.25);
       const inverse=player.worldQuat.clone().multiply(new T.Quaternion().setFromEuler(
-        new T.Euler(rig.pitch+rig.roadPitch,0,rig.roll))).invert();
+        new T.Euler(rig.pitch,0,rig.roll))).invert();
       const localEye=camera.position.clone().sub(player.worldPos).applyQuaternion(inverse);
       const localView=camera.getWorldDirection(new T.Vector3()).applyQuaternion(inverse);
       assert(localEye.distanceTo(new T.Vector3(0,1.55,-.32))<1e-5,'Bonnet camera moved on the body');

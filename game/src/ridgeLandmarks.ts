@@ -1,3 +1,4 @@
+import {supporters as makeSupporters} from './supporters';
 import { paintRidgePanel } from './ridgeLogo';
 import { buildOreway } from './oreway';
 import { raceway, tyreWalls } from './ridgeRaceway';
@@ -709,11 +710,9 @@ export function buildLandmarks(track:SpeedwayTrack,kit:CanyonKit,mesa:Mesa){
   let crowdSeed=4919;
   const pick=()=> (crowdSeed=crowdSeed*16807%2147483647)/2147483647;
   const jerseys=[red,0x136add,0xffefcf,0xffb319,turquoise,0xff7236,0x164376,ivory];
-  const faces=[0xf0aa72,0xc67a46,0xf8c595,0x9c593b,0xf6bd86];
   const banners:{p:V,across:V,shade:number}[]=[];
+  const spectators=makeSupporters(jerseys);
   function supporters(town:boolean){
-    const xyz:number[]=[],rgb:number[]=[],indices:number[]=[],cheer:number[]=[];
-    const tint=new T.Color();
     const horizontal=town?P(1,0,0):P(0,0,1);
     const front=town?P(0,0,-1):P(1,0,0);
     const at=(u:number,y:number,d:number)=>town?P(u,y,d):P(-d,y,u);
@@ -734,31 +733,8 @@ export function buildLandmarks(track:SpeedwayTrack,kit:CanyonKit,mesa:Mesa){
           if(!town&&Math.abs(u)<1.8&&row===0)continue;
           const p=at(u,floor,depth+(pick()-.5)*.39);
           const shirt=pick()<.35?team:jerseys[Math.floor(pick()*jerseys.length)];
-          const skin=faces[Math.floor(pick()*faces.length)];
-          const h=1.56+pick()*.39,lean=town ? .35 : -.55;
-          const dx=horizontal.x+lean*front.x,dz=horizontal.z+lean*front.z;
-          function strip(x:number,y:number,w:number,x1:number,y1:number,w1:number,colour:number){
-            const b=xyz.length/3;
-            tint.setHex(colour);
-            for(let a=0;a<4;a++){
-              const off=a<2?x+(a?1:-1)*w:x1+(a===2?1:-1)*w1;
-              xyz.push(p.x+dx*off,p.y+(a<2?y:y1),p.z+dz*off);
-              rgb.push(tint.r,tint.g,tint.b);
-              // Anchor the feet and shoulders. Raised hands travel furthest.
-              const hand=a>=2&&y1>h;
-              cheer.push(hand?1:0,(a<2?y:y1)/h,u*.68+row*1.2);
-            }
-            indices.push(b,b+1,b+2,b,b+2,b+3);
-          }
-          strip(0,0,.19,0,h-.98,.2,0x26344d);
-          strip(0,h-.98,.21,0,h-.4,.29,shirt);
-          strip(0,h-.4,.14,0,h-.11,.18,skin);
-          strip(0,h-.11,.21,0,h,.15,pick()<.48?ivory:shirt);
-          if(pick()<.34){
-            const arm=pick()<.5?-1:1;
-            strip(.22*arm,h-.53,.102,.38*arm,h+.14,.07,skin);
-            if(pick()<.47)strip(-.22*arm,h-.53,.102,-.36*arm,h+.19,.075,skin);
-          }
+          const h=1.8+pick()*.34,lean=town ? .35 : -.55;
+          spectators.add(p,horizontal.x+lean*front.x,horizontal.z+lean*front.z,h,shirt,row>2&&pick()<.32);
         }
       }
       // Leave the chequered arch and the lettering on the fascias clear.
@@ -770,25 +746,7 @@ export function buildLandmarks(track:SpeedwayTrack,kit:CanyonKit,mesa:Mesa){
           shade:[red,0x006ade,gold,turquoise][(town?block:1+block/2)%4]});
       }
     }
-    const geometry=new T.BufferGeometry();
-    geometry.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
-    geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
-    geometry.setIndex(indices);
-    const crowd=new T.Mesh(geometry,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
-    geometry.setAttribute('cheer',new T.Float32BufferAttribute(cheer,3));
-    crowd.material.customProgramCacheKey=()=>'ridge-cheering';
-    crowd.material.onBeforeCompile=shader=>{
-      shader.uniforms.crowdTime=track.tide;
-      shader.vertexShader='uniform float crowdTime; attribute vec3 cheer;\n'+shader.vertexShader.replace(
-        '#include <begin_vertex>', `
-          #include <begin_vertex>
-          float beat=sin(crowdTime*5.4+cheer.z);
-          transformed.y+=cheer.y*.08*beat;
-          transformed.xz+=cheer.x*.25*beat*vec2(.71,.71);
-        `);
-    };
-    crowd.name=town?'Switchback bleachers':'Grandstand crowd';
-    root.add(crowd);
+
   }
   {
     supporters(false);
@@ -968,13 +926,8 @@ export function buildLandmarks(track:SpeedwayTrack,kit:CanyonKit,mesa:Mesa){
     if(balcony){
       for(let j=-8;j<=8;j+=2){
         const coat=jerseys[Math.floor(pick()*jerseys.length)];
-        const skin=faces[Math.floor(pick()*faces.length)];
-        const px=x+j+pick()*.5,py=21.6+pick()*.24;
-        box(P(px,21.24,z-11.3),.4,.89,.42,iron);
-        box(P(px,py+.34,z-11.3),.63,.76,.43,coat);
-        box(P(px,py+.92,z-11.3),.39,.4,.38,skin);
-        box(P(px,py+1.18,z-11.39),.48,.15,.56,ivory);
-        if(j%4===0)beam(P(px+.25,py+.52,z-11.3),P(px+.59,py+1.4,z-11.56),.19,skin);
+        const px=x+j+pick()*.5;
+        spectators.add(P(px,20.8,z-11.3),1,-.35,2.28+pick()*.24,coat);
       }
       for(const h of [21.9,22.7])box(P(x,h,z-12.1),21.6,.16,.16,trim);
       for(let k=-10;k<=10;k+=2)box(P(x+k,21.7,z-12.1),.15,1.9,.15,wood);
@@ -1025,6 +978,7 @@ export function buildLandmarks(track:SpeedwayTrack,kit:CanyonKit,mesa:Mesa){
     box(P(x,fascia,z-7.32),19.6,4.1,.56,wood);
     sign(P(x,fascia,z-7.68),19,3.7,PI,name,'#ffe4a0');
   }
+  spectators.finish(root,track.tide,'Ridge supporters');
   // The corner clock above the hotel is visible head-on in the switchback
   // and in profile on the climb. Both faces use the same instanced timbers.
   {

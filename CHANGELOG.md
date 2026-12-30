@@ -1,5 +1,11 @@
 # Rolling Start changelog
 
+## v1.1.10 — 30 December 2026
+
+- The bonnet camera stays steady at speed while the bonnet itself still vibrates. The view follows the car through drifts, and collision feedback is unchanged.
+- Updated the crowds at Bluewater Park, Fort Cairn, Redrock Ridge and Crescent Bay with more detailed spectators and animated cheering.
+- Music now stays at the same volume during team radio calls and checkpoint announcements.
+
 ## v1.1.9 — 30 December 2026
 
 - The bonnet camera now turns with the car during drifts in single-player and split-screen. The bonnet stays centred as you slide through a corner.
