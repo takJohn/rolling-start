@@ -1,5 +1,10 @@
 # Rolling Start changelog
 
+## v1.1.11 — 30 December 2026
+
+- Both chase cameras now keep the car in view on the steep inside line at Crescent Bay’s vineyard hairpin.
+- Player and CPU cars now follow the slope of their lane through the hairpin in normal and mirror mode. Steering, grip and braking are unchanged.
+
 ## v1.1.10 — 30 December 2026
 
 - The bonnet camera stays steady at speed while the bonnet itself still vibrates. The view follows the car through drifts, and collision feedback is unchanged.

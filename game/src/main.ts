@@ -1686,6 +1686,23 @@ class RollingStartGame {
           lookTarget.lerp(car.worldPos.clone().addScaledVector(sample.up,.85),turn*(this.track.harbour && car.maneuvering ? .38 : .87));
         }
       }
+      // At the Vineyard hairpin the inside kerb climbs across the sightline
+      // even when the wide camera itself is still above the asphalt.
+      if (this.track.coast && !onboard) {
+        const distance = Math.abs(car.s - this.track.course.switchback!.apex);
+        const inside = -car.lateral * this.track.direction;
+        const weight = (1-THREE.MathUtils.smootherstep(distance, 12, 75))
+          * THREE.MathUtils.smootherstep(inside, 5, this.track.wallAt(car.s)-2.8);
+        if (weight > 0) {
+          const focus = car.worldPos.clone().addScaledVector(sample.up,.65);
+          const from = focus.clone().sub(desiredPos).normalize();
+          const aim = lookTarget.sub(desiredPos);
+          desiredPos.addScaledVector(sample.up, weight * (this.cameraMode === 0 ? 2.85 : 4.2));
+          // Keep the chassis at the same screen height through the lift.
+          const to = focus.sub(desiredPos).normalize();
+          aim.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(from,to)).add(desiredPos);
+        }
+      }
     } else if ((car.maneuvering || carry) && this.cameraMode < 2) {
       const offset = this.cameraOffset.subVectors(desiredPos, car.worldPos).dot(sample.right);
       const room = this.track.wallAt(car.s) - .65 - Math.sign(offset)*car.lateral;

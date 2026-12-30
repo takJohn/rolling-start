@@ -438,6 +438,17 @@ export class SpeedwayTrack {
     return out;
   }
 
+  // On the descending Vineyard turn the inside lane covers a much shorter
+  // arc than the centreline. Fit the rendered chassis to that lane's grade.
+  public alignVineyard(pose: THREE.Quaternion, frame: TrackSample, lateral: number) {
+    const distance = Math.abs(frame.s - this.course.switchback!.apex);
+    if (distance >= 95) return;
+    const along = this.trackToWorld(frame.s+4,lateral).sub(this.trackToWorld(frame.s-4,lateral));
+    const pitch = Math.atan2(along.dot(frame.up),along.dot(frame.tangent));
+    pose.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),
+      pitch * (1-THREE.MathUtils.smootherstep(distance,50,95))));
+  }
+
   public trackToWorld(s: number, lateral: number, heightOffset = 0): THREE.Vector3 {
     const sample = this.sampleAt(s);
     return sample.pos

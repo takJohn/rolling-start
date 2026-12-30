@@ -1374,6 +1374,7 @@ export class AIPackManager {
       .addScaledVector(sample.up, 0.05);
     this.basis.makeBasis(sample.right, sample.up, this.back.copy(sample.tangent).negate());
     visual.root.quaternion.setFromRotationMatrix(this.basis);
+    if (track.coast) track.alignVineyard(visual.root.quaternion,sample,car.lateral);
     visual.root.rotateY(car.slip - Math.atan2(this.lateralSpeed[car.id], Math.max(35, car.speed)));
     if (visual.frontWheels) for (const wheel of visual.frontWheels) wheel.rotation.y = car.slip ? this.slides[car.id].steer : 0;
     if (this.spinTime[car.id]>0) {

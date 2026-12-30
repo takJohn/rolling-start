@@ -1018,8 +1018,9 @@ export class PlayerCarPhysics {
       .addScaledVector(sample.right, this.lateral)
       .addScaledVector(sample.up, 0.05);
     this.basis.makeBasis(sample.right, sample.up, this.back.copy(sample.tangent).negate());
-    this.worldQuat.setFromRotationMatrix(this.basis)
-      .multiply(this.yaw.setFromAxisAngle(UP, this.bodyYaw));
+    this.worldQuat.setFromRotationMatrix(this.basis);
+    if (track.coast) track.alignVineyard(this.worldQuat,sample,this.lateral);
+    this.worldQuat.multiply(this.yaw.setFromAxisAngle(UP, this.bodyYaw));
   }
 }
 
