@@ -6,7 +6,7 @@ type Traffic={s:number;speed:number;lateral:number};
 // Tuned against simulated laps. Preview, turn-in and gear hold are seconds.
 // The remaining values control drift onset, line, lock, braking load and recovery.
 const setups:Record<string,number[]>={
-  '777':[0.7, 0.07, 0.8, 1.37, 0.26, 0.4, 57.77, 0.94],
+  'bluewater':[0.7, 0.07, 0.8, 1.37, 0.26, 0.4, 57.77, 0.94],
   'cairn':[0.59, 0.3, 0.76, 1.33, 0.11, 0.79, 98, 0.7],
   'redrock':[0.75, 0.15, 0.83, 0.72, 0.09, 0.58, 98, 0.48],
   'coast':[0.77, 0.28, 0.97, 1.29, 0.3, 0.5, 98, 0.77],
@@ -18,7 +18,7 @@ export class King {
   private cooldown=0;
   private steering=0;
   private line=0;
-  constructor(private track:SpeedwayTrack,private tune=setups[track.course.id]??setups['777']){}
+  constructor(private track:SpeedwayTrack,private tune=setups[track.course.id]??setups['bluewater']){}
   drive(p:PlayerCarPhysics,field:Traffic[],dt:number):InputState{
     const t=this.track,x=p.s,v=p.speed,y=p.lateral,vy=p.lateralVel;
     const [lead,early,minimum,gain,hold,power,maxLoad,wait]=this.tune;

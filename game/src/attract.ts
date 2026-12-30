@@ -9,7 +9,7 @@ type Reel={start:number,drivers:[number,number,number]};
 // Race metres and grid indices, not door numbers. Each four-second cut
 // includes the exit of a natural slide. The race AI still decides the passes.
 const reels:Record<string,Reel>={
-  '777':   {start:410, drivers:[29,33,26]},
+  'bluewater':   {start:410, drivers:[29,33,26]},
   cairn:   {start:1100,drivers:[4,25,10]},
   redrock: {start:2520,drivers:[26,25,20]},
   coast:   {start:755, drivers:[6,0,10]},

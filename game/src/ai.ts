@@ -31,7 +31,7 @@ const CONTENDERS: Record<string,{shortfall:number,cornerTrim:number}> = {
 // Offset the old course-specific straight bonuses in medium/fast bends.
 // The field still uses the existing braking markers and hairpin limits.
 const BEND_PACE: Record<string,{AT:number,MT:number}> = {
-  '777':   {AT:.1,  MT:.2},
+  'bluewater':   {AT:.1,  MT:.2},
   cairn:   {AT:.65, MT:.2},
   redrock: {AT:2.95,MT:.35},
   coast:   {AT:4.25,MT:2.6},
@@ -546,7 +546,7 @@ export class AIPackManager {
     // Offsets in m/s from pole down the qualifying order, never live rank.
     // A configured zero also opts out of the seeded pace variation.
     const slotsBack = this.count - 1 - qualifying;
-    const seeded = !(track.course?.id==='777' && slotsBack<6 || track.highland && slotsBack<3 || track.coast && slotsBack<2);
+    const seeded = !(track.course?.id==='bluewater' && slotsBack<6 || track.highland && slotsBack<3 || track.coast && slotsBack<2);
     const pace = !seeded ? 0 : pack?.fixedOffsets?.[slotsBack] ??
       (field?.variation ?? .42) * Math.sin(this.variation) * Math.sin(i*3.41+this.variation);
     const gridAdjustment = (qualifying - GRID[i]) * GRID_SPEED_RANGE / (this.count - 1);
@@ -702,7 +702,7 @@ export class AIPackManager {
     // Bluewater's front row prefers the inside before traffic avoidance.
     // Nova takes a slightly wider line than King and pushes hardest early.
     // The pace change depends on distance covered, never live rank.
-    if (track.course?.id === '777') {
+    if (track.course?.id === 'bluewater') {
       const number = AI_LIVERIES[i].number;
       if (number === '63') lane=.45*lane-3.9*track.direction;
       if (number === '1') {
@@ -899,7 +899,7 @@ export class AIPackManager {
       const offset = (cairnManual ? CAIRN_MANUAL_OFFSETS : CAIRN_OFFSETS)[slotsBack] ?? 0;
       targetSpeed += (offset + (qualifying-23)*.15*(1-smoothstep(qualifying,24,33))) * smoothstep(targetSpeed,63,79);
     }
-    if (track.course?.id === '777') {
+    if (track.course?.id === 'bluewater') {
       const offset = PARK_OFFSETS[slotsBack] ?? 0;
       targetSpeed += offset;
     }

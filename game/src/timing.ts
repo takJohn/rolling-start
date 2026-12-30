@@ -1,3 +1,4 @@
+import {storageCourse} from './courseStorage';
 import { formatTime } from './hud';
 import type { TransmissionMode } from './physics';
 
@@ -26,7 +27,7 @@ export class RaceTiming {
   }
 
   savedTime(mode:TransmissionMode,laps:number,mirror:boolean,course:string,gates=1){
-    const key=['rollingstart',course,laps+'laps','v1',mode].join('.')+(mirror?'.mirror':'');
+    const key=['rollingstart',storageCourse(course),laps+'laps','v1',mode].join('.')+(mirror?'.mirror':'');
     const session=this.session.get(key)?.at(-1)??Infinity;
     try{
       const times=JSON.parse(localStorage.getItem(key)??'null');
@@ -36,7 +37,7 @@ export class RaceTiming {
     return session;
   }
   private stride = 2;
-  start(mode: TransmissionMode, laps: number, mirror = false, course = "777", gates = 1) {
+  start(mode: TransmissionMode, laps: number, mirror = false, course = "bluewater", gates = 1) {
     this.stride = gates + 1;
     this.completed = 0;
     this.fastest = -1;
@@ -50,7 +51,7 @@ export class RaceTiming {
     this.board.replaceChildren(...this.rows);
     this.rows[0].className = 'current';
     // Preserve original local records from before Mirror was introduced.
-    this.key = `rollingstart.${course}.${laps}laps.v1.` + mode + (mirror ? '.mirror' : '');
+    this.key = `rollingstart.${storageCourse(course)}.${laps}laps.v1.` + mode + (mirror ? '.mirror' : '');
     this.splits = [];
     this.best = this.session.get(this.key) ?? [];
     try {

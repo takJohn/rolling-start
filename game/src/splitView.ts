@@ -51,7 +51,8 @@ class View {
     const sample=track.sampleAt(p.s);
     forward.copy(sample.tangent).multiplyScalar(p.direction);
     if(look)forward.negate();
-    else if(mode>=2)forward.applyAxisAngle(sample.up,p.driftAngle*p.direction*.65);
+    else if(mode===3)forward.set(0,0,-1).applyQuaternion(p.worldQuat);
+    else if(mode===2)forward.applyAxisAngle(sample.up,p.driftAngle*p.direction*.65);
     const narrow=Math.max(0,1.4-w/h);
     camera.aspect=w/h;
     camera.fov=(look?62:[58,53,65,59][mode])+Math.min(6,Math.abs(p.speed)*.06);

@@ -7,7 +7,7 @@ import type {SpeedwayTrack} from './track';
 type Launch={name:string; start:number; entry:number; speed:number; offset:number; coached?:boolean};
 export type Section=Launch & {exit:number};
 const launches:Record<string,Launch[]>={
-  '777':[
+  'bluewater':[
     {name:'Skywheel Bend',start:-300,entry:0,speed:20,offset:0},
     {name:'Aqua Reef',start:30,entry:430,speed:60,offset:0},
     {name:'Park Loop',start:400,entry:800,speed:60,offset:-3},

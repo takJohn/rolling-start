@@ -199,7 +199,7 @@ SpeedwayTrack.prototype.buildMeshes=()=>{};
 const physics=load('./physics'),carMesh=load('./carMesh');
 carMesh.createStockCarMesh=()=>({root:new T.Group(),damage:{reset(){}},brakeLights:{color:new T.Color()},setCrash(){}});
 Object.assign(credits,load('./credits'));
-board.courses=['777','cairn','redrock','coast','harbour'].map(id=>({id,name:id}));
+board.courses=['bluewater','cairn','redrock','coast','harbour'].map(id=>({id,name:id}));
 const strip={style:{}},header={};
 board.root.querySelector=q=>q==='header'?header:q==='.drive-credits > div'?strip:list;
 board.scene=()=>({});

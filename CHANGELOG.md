@@ -1,5 +1,10 @@
 # Rolling Start changelog
 
+## v1.1.9 — 30 December 2026
+
+- The bonnet camera now turns with the car during drifts in single-player and split-screen. The bonnet stays centred as you slide through a corner.
+- Updated Bluewater Park’s internal course ID while preserving existing records, ghosts and practice selections.
+
 ## v1.1.8 — 30 December 2026
 
 - Wheel Setup now detects newly connected wheels alongside other controllers. Use Refresh devices to check the input list after plugging in.

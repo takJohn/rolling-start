@@ -57,6 +57,21 @@ for(const course of courses){
     assert.equal(rig.glanceYaw,0);
     assert(camera.position.distanceTo(eye)<1e-5&&q.angleTo(camera.quaternion)<1e-5,'Restore exact neutral view');
   }
+  if(mode===3){
+    // Compare the lens in body space, including roll and pitch during a slide.
+    for(const reduced of [false,true])for(const drift of [-.62,.45,0]){
+      rig.reducedMotion.matches=reduced;
+      Object.assign(player,{s:track.totalLength*.31,speed:68,driftAngle:drift,lateralVel:-drift*12,rearSlip:1});
+      player.syncTransform(track);
+      hold(0,.25);
+      const inverse=player.worldQuat.clone().multiply(new T.Quaternion().setFromEuler(
+        new T.Euler(rig.pitch+rig.roadPitch,0,rig.roll))).invert();
+      const localEye=camera.position.clone().sub(player.worldPos).applyQuaternion(inverse);
+      const localView=camera.getWorldDirection(new T.Vector3()).applyQuaternion(inverse);
+      assert(localEye.distanceTo(new T.Vector3(0,1.55,-.32))<1e-5,'Bonnet camera moved on the body');
+      assert(localView.distanceTo(new T.Vector3(0,-2.75,-32).normalize())<1e-5,'Bonnet drifted away from centre');
+    }
+  }
  }
  console.log(course.name,'right stick and recentring passed');
 }

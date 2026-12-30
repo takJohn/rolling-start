@@ -1,3 +1,4 @@
+import {storageCourse} from './courseStorage';
 import {RaceScreen} from './screenWakeLock';
 import {drivingSound} from './drivingSound';
 import {Split} from './split';
@@ -724,7 +725,7 @@ class RollingStartGame {
   }
 
   private sectionKey(section:{entry:number,exit:number}){
-    return ['rollingstart','practice',this.track.course.id,this.track.direction,this.transmission,section.entry,section.exit,'v1'].join('.');
+    return ['rollingstart','practice',storageCourse(this.track.course.id),this.track.direction,this.transmission,section.entry,section.exit,'v1'].join('.');
   }
   private resetCorner() {
     const section=this.front.section;
@@ -910,7 +911,7 @@ class RollingStartGame {
       if(this.track.technical)this.renderFrame(0);
       return;
     }
-    this.timing.start(this.transmission, this.player.totalLaps, this.track.direction === -1, (this.cup.active?'world.':'')+(this.track.course.recordId ?? this.track.course.id), this.track.course.checkpoints?.length);
+    this.timing.start(this.transmission, this.player.totalLaps, this.track.direction === -1, (this.cup.active?'world.':'')+storageCourse(this.track.course.recordId ?? this.track.course.id), this.track.course.checkpoints?.length);
     this.audio.startBGM(this.track.course.id,this.track.direction);
     if (!practice && this.track.salute) this.audio.prepareSalute();
     if (practice) {
@@ -1546,6 +1547,7 @@ class RollingStartGame {
       ? (1-THREE.MathUtils.smoothstep(this.camera.aspect,.46,(this.track.coast || this.track.harbour)?1.15:.92))*THREE.MathUtils.smoothstep(car.speed,7,28) : 0;
     let desiredPos: THREE.Vector3;
     let lookTarget: THREE.Vector3;
+    let bonnetUp: THREE.Vector3 | undefined;
 
     if (this.cameraMode === 0) {
       // Leave a strip of tarmac below the rear tyres, even under braking.
@@ -1569,32 +1571,44 @@ class RollingStartGame {
         .clone()
         .addScaledVector(sample.tangent, 21)
         .addScaledVector(sample.up, .32);
+    } else if (this.cameraMode === 3) {
+      // Rigid mount on the same sprung body as the bonnet. The shared turn
+      // transform below still rotates the incident pullback around the car.
+      const mount = car.worldQuat.clone().multiply(new THREE.Quaternion().setFromEuler(
+        new THREE.Euler(this.pitch + this.roadPitch, 0, this.roll)));
+      bonnetUp = new THREE.Vector3(0,1,0).applyQuaternion(mount);
+      desiredPos = new THREE.Vector3(0,1.55,-.32).applyQuaternion(mount);
+      lookTarget = new THREE.Vector3(0,-2.75,-32).applyQuaternion(mount);
+      if (cameraYaw) {
+        desiredPos.applyAxisAngle(sample.up,-cameraYaw);
+        lookTarget.applyAxisAngle(sample.up,-cameraYaw);
+      }
+      desiredPos.add(car.worldPos);
+      lookTarget.add(desiredPos);
     } else {
-      // Anchor the bonnet to the chassis. Let the driver see the nose
-      // rotate across the road while retaining sight of the corner exit.
-      const bonnet = this.cameraMode === 3;
       const localYaw = car.direction*car.driftAngle - carry;
       const forward = sample.tangent.clone().applyAxisAngle(sample.up,localYaw);
-      const heading = this.reducedMotion.matches ? 0 : localYaw * (bonnet ? .76 : .46);
-      desiredPos = car.worldPos.clone().addScaledVector(forward, bonnet ? .32 : 2.21)
-        .addScaledVector(sample.up, bonnet ? 1.55 + this.pitch * .78 : .84);
+      const heading = this.reducedMotion.matches ? 0 : localYaw * .46;
+      desiredPos = car.worldPos.clone().addScaledVector(forward,2.21).addScaledVector(sample.up,.84);
       lookTarget = desiredPos.clone().addScaledVector(sample.tangent, 32 * Math.cos(heading))
         .addScaledVector(sample.right, -32 * Math.sin(heading) + 6 * this.travelYaw)
-        .addScaledVector(sample.up, (bonnet ? -2.75 : -1.1) + (this.reducedMotion.matches ? 0 : 9 * this.pitch));
+        .addScaledVector(sample.up, -1.1 + (this.reducedMotion.matches ? 0 : 9 * this.pitch));
     }
 
-    // Look into the bend early, keeping the player anchored during countersteer.
-    // Fade the road preview at walking pace and when facing across the
-    // road. Neither the direction sign nor a landmark should steer a U-turn.
-    const preview = technical ? THREE.MathUtils.smoothstep(car.speed, 7, 28) * Math.cos(cameraYaw)**2 : 1;
-    const ahead = this.track.sampleAt(this.player.s + 24 * car.direction);
-    const offsetAhead = ahead.pos.sub(sample.pos);
-    if (technical) {
-      lookTarget.addScaledVector(sample.up,offsetAhead.dot(sample.up)*.55*preview);
+    if (!bonnetUp) {
+      // Look into the bend early, keeping the player anchored during countersteer.
+      // Fade the road preview at walking pace and when facing across the
+      // road. Neither the direction sign nor a landmark should steer a U-turn.
+      const preview = technical ? THREE.MathUtils.smoothstep(car.speed, 7, 28) * Math.cos(cameraYaw)**2 : 1;
+      const ahead = this.track.sampleAt(this.player.s + 24 * car.direction);
+      const offsetAhead = ahead.pos.sub(sample.pos);
+      if (technical) {
+        lookTarget.addScaledVector(sample.up,offsetAhead.dot(sample.up)*.55*preview);
+      }
+      const sweep = offsetAhead.dot(sample.right) * Math.cos(cameraYaw) * preview;
+      lookTarget.addScaledVector(sample.right, THREE.MathUtils.clamp(sweep, -4, 4)
+        * [ .53, 1.1, .72 ][this.cameraMode]);
     }
-    const sweep = offsetAhead.dot(sample.right) * Math.cos(cameraYaw) * preview;
-    lookTarget.addScaledVector(sample.right, THREE.MathUtils.clamp(sweep, -4, 4)
-      * [ .53, 1.1, .72, .5 ][this.cameraMode]);
 
     if (this.cameraMode < 2) {
       lookTarget.addScaledVector(sample.right, -1.9 * this.slideView + this.travelYaw * (this.cameraMode === 0 ? 9.7 : 15));
@@ -1681,7 +1695,7 @@ class RollingStartGame {
       }
     }
     // Translate both points together to avoid pitching the horizon.
-    const rise = this.heave * [-.18,-.08,.20,.62][this.cameraMode];
+    const rise = this.heave * [-.18,-.08,.20,1][this.cameraMode];
     desiredPos.addScaledVector(sample.up, rise);
     lookTarget.addScaledVector(sample.up, rise);
     // Damped impact in the road frame. Translate the eye and target equally
@@ -1757,7 +1771,7 @@ class RollingStartGame {
     this.camera.position.copy(desiredPos);
 
     // Subtle banked horizon tilt so banking feels visceral
-    const camUp = new THREE.Vector3(0, 1, 0).lerp(sample.up, this.cameraMode < 2 ? .55 - .2 * extension : this.cameraMode === 3 ? .94 : .68).normalize();
+    const camUp = bonnetUp ?? new THREE.Vector3(0, 1, 0).lerp(sample.up, this.cameraMode < 2 ? .55 - .2 * extension : .68).normalize();
     if (narrow && !onboard) {
       // Reduce only the horizontal lead. Preserve the crest preview and
       // chase pitch by measuring the offset in the banked camera frame.

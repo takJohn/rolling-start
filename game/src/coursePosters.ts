@@ -122,7 +122,7 @@ function city(){
 }
 
 const scenes:Record<string,[string,string,string,()=>string]>={
- '777':['#0068e0','#10d2fa','#fffec2',park],cairn:['#0e5494','#75cfec','#ffce8d',fort],
+ 'bluewater':['#0068e0','#10d2fa','#fffec2',park],cairn:['#0e5494','#75cfec','#ffce8d',fort],
  redrock:['#a22b48','#fb5532','#ffc358',canyon],coast:['#0669b9','#79ddef','#ffce78',coast],
  harbour:['#050d39','#4735a6','#ff6288',city]
 };

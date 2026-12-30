@@ -107,7 +107,7 @@ export const bluewater: Circuit = {
   gridSpacing:20, gridStagger:8, rearLaneBias:.9,
   fieldPace:{AT:4.5,MT:4.65,variation:.42,poleTaper:28.4,poleTrim:{AT:1.9,MT:2.65},
     midfieldBoost:3.7,leaderTrim:.3},
-  id:'777', name:'Bluewater Park', difficulty:'Beginner', laps:8, samples:720,
+  id:'bluewater', name:'Bluewater Park', difficulty:'Beginner', laps:8, samples:720,
   route(section) {
     section(0,-48, 0,-100, 0,-150);
     section(0,-266, -94,-360, -210,-360);

@@ -1,3 +1,4 @@
+import {storageCourse} from './courseStorage';
 import * as THREE from 'three';
 import type {PlayerCarPhysics} from './physics';
 import {formatTime,formatDelta} from './hud';
@@ -66,7 +67,7 @@ async function save(key:string,lap:Lap,practice:boolean){
   });
 }
 export function recordKey(course:string,mirror:boolean,gear:string,attack:boolean){
-  return ['rollingstart',attack?'attack':'arcade',course,mirror?'mirror':'standard',gear,'v1'].join('.');
+  return ['rollingstart',attack?'attack':'arcade',storageCourse(course),mirror?'mirror':'standard',gear,'v1'].join('.');
 }
 const GHOST_OPACITY=.5;
 type CarPaint=THREE.MeshBasicMaterial|THREE.MeshPhongMaterial;

@@ -1,6 +1,8 @@
 const assert=require('node:assert/strict'),ts=require('typescript'),fs=require('fs'),three=require('three');
+const storageModule={};
+new Function('exports',ts.transpileModule(fs.readFileSync('src/courseStorage.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText)(storageModule);
 const api={},document={createElement:()=>({append(...items){for(const el of items)if(typeof el==='object')el.parentElement=this}}),querySelector:()=>({prepend(){}}),body:{classList:{add(){},remove(){}}}};
-new Function('exports','require','document',ts.transpileModule(fs.readFileSync('src/attack.ts','utf8')+'\nexport {valid,sectionTime};',{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(api,id=>id==='three'?three:{formatTime:String,formatDelta:String},document);
+new Function('exports','require','document',ts.transpileModule(fs.readFileSync('src/attack.ts','utf8')+'\nexport {valid,sectionTime};',{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(api,id=>id==='./courseStorage'?storageModule:id==='three'?three:{formatTime:String,formatDelta:String},document);
 const a=new api.Attack(),car=new three.Group(),p={totalDistance:0,worldPos:new three.Vector3(),worldQuat:new three.Quaternion()};
 // The blue edge belongs to one stack, including when a split appears.
 const stack=a.fields[1].parentElement.parentElement;
@@ -18,8 +20,13 @@ new three.Scene().add(car);
 const shell=new three.Mesh(new three.BoxGeometry(),new three.MeshPhongMaterial({map:new three.Texture(),color:0xcd1227}));
 car.add(shell,new three.Mesh(new three.PlaneGeometry()));
 const keys=new Set();
-for(const c of ['777','cairn','redrock','coast','harbour'])for(const mirror of [true,false])for(const gear of ['MT','AT']){
+for(const c of ['bluewater','cairn','redrock','coast','harbour'])for(const mirror of [true,false])for(const gear of ['MT','AT']){
  const key=api.recordKey(c,mirror,gear,true);
+ if(c==='bluewater'){
+  const suffix=(mirror?'mirror':'standard')+'.'+gear+'.v1';
+  assert.equal(key,'rollingstart.attack.777.'+suffix);
+  assert.equal(api.recordKey(c,mirror,gear,false),'rollingstart.arcade.777.'+suffix);
+ }
  keys.add(key);
  assert.notEqual(key,api.recordKey(c,mirror,gear,false));
  p.totalDistance=p.worldPos.x=0;

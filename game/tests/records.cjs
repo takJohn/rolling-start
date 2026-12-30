@@ -6,10 +6,14 @@ const storage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
 const element=()=>({classList:{add(){},remove(){}},lastElementChild:{},cloneNode:element,
   append(){},replaceChildren(...items){this.children=items}});
 const document={getElementById:element,querySelector:element,createElement:element};
+const storageModule={};
+compileFunction(ts.transpileModule(require('node:fs').readFileSync('src/courseStorage.ts','utf8'),{
+  compilerOptions:{module:ts.ModuleKind.CommonJS}
+}).outputText,['exports'])(storageModule);
 const out={};
 compileFunction(ts.transpileModule(require('node:fs').readFileSync('src/timing.ts','utf8'),{
   compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}
-}).outputText,['exports','require','localStorage','document'])(out,()=>({formatTime:String}),storage,document);
+}).outputText,['exports','require','localStorage','document'])(out,id=>id==='./courseStorage'?storageModule:({formatTime:String}),storage,document);
 function race(mode,mirror,laps){
  const t=new out.RaceTiming();
  t.start(mode,8,mirror);
@@ -22,6 +26,7 @@ function race(mode,mirror,laps){
 }
 const legacy='rollingstart.777.8laps.v1.AT';
 store.set(legacy,JSON.stringify(Array.from({length:16},(_,i)=>i===1?16:10*(i+1))));
+assert.equal(new out.RaceTiming().savedTime('AT',8,false,'bluewater'),160);
 assert.deepEqual(race('AT',false,Array(8).fill(19)),['152','16']);
 assert.deepEqual(race('AT',false,[]),['152','16']);
 assert.deepEqual(race('AT',true,[]),['—','—']);

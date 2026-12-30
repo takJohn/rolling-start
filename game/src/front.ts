@@ -1,3 +1,4 @@
+import {storageCourse} from './courseStorage';
 import {version} from '../package.json';
 import {startScroll,stopScroll} from './menuRepeat';
 import type {MenuLine} from './audio';
@@ -20,7 +21,7 @@ export class Front {
   private sectionIndex=0;
   private readonly lastSections=new Map<string,number>();
   private sectionPreference(){
-    return 'rollingstart.lastSection.'+this.game.track().course.id;
+    return 'rollingstart.lastSection.'+storageCourse(this.game.track().course.id);
   }
   private restoreSection(){
     const key=this.sectionPreference();

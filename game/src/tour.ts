@@ -5,7 +5,7 @@ import type {SpeedwayTrack} from './track';
 // separate rail so browsing cannot affect the race grid, clocks or records.
 type Shot=[start:number,end:number,height:number,endHeight:number,side:number,lookAhead:number,pan:number,fov:number];
 const reels:Record<string,Shot[]>={
-  '777':[
+  'bluewater':[
     [-96,88,76,29,-43,229,20,55],
     [575,714,3,2,3,42,0,69],
     [816,979,9,30,-10,82,14,58],

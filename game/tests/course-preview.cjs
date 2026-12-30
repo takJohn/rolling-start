@@ -32,7 +32,7 @@ async function send(r,end=false){
  await flush();await flush();
 }
 (async()=>{
- audio.previewCourse('777');await tick(140);
+ audio.previewCourse('bluewater');await tick(140);
  await send(requests[0]);
  assert.equal(plays.length,1);assert.equal(plays[0].source.loop,false);
  ctx.currentTime+=2;
@@ -50,7 +50,7 @@ async function send(r,end=false){
  assert.equal(plays.at(-1).offset,0);
  audio.previewCourse('redrock');fail=true;await tick(140);
  audio.stopPreview();assert.equal(timers.size,0);
- audio.muted=true;audio.previewCourse('777');assert.equal(timers.size,0);
+ audio.muted=true;audio.previewCourse('bluewater');assert.equal(timers.size,0);
  global.Audio=class{
    constructor(url){this.url=url;this.paused=true}
    async play(){this.paused=false}
@@ -59,15 +59,15 @@ async function send(r,end=false){
  };
  ctx.createMediaElementSource=()=>({connect:noop,disconnect:noop});
  ctx.suspend=async()=>{ctx.state='suspended'};
- audio.muted=false;audio.previewCourse('777');await tick(140);await tick(500);
+ audio.muted=false;audio.previewCourse('bluewater');await tick(140);await tick(500);
  const menu=audio.menuStream.track;assert(!menu.paused);
  audio.stopPreview();assert(menu.paused);
  audio.announcerOn=false;
  const mix=audio.mix={ctx,motor:{update:noop},sounds:{}};
  for(const name of 'master effectsLevel effects dry tunnel terraces cheer vehicle soundtrack music commentary output bed pa announcer'.split(' '))mix[name]=ctx.createGain();
- fail=false;audio.previewCourse('777');await tick(140);
+ fail=false;audio.previewCourse('bluewater');await tick(140);
  const pending=requests.at(-1);
- audio.stopPreview();audio.startBGM('777');assert.equal(requests.at(-1),pending);
+ audio.stopPreview();audio.startBGM('bluewater');assert.equal(requests.at(-1),pending);
  pending.stream.error(Error('interrupted'));await flush();await flush();
  const race=audio.raceStream.track;assert(!race.paused);assert.equal(race.url,menu.url);
  audio.setPaused(true);assert(race.paused);audio.setPaused(false);assert(!race.paused);
@@ -77,23 +77,23 @@ async function send(r,end=false){
  const before=plays.length;
  audio.prepareCourseMusic('coast');
  const discarded=requests.at(-1);
- audio.prepareCourseMusic('777');
+ audio.prepareCourseMusic('bluewater');
  assert(discarded.signal.aborted);
  const warm=requests.at(-1);
- audio.prepareCourseMusic('777');await flush();
+ audio.prepareCourseMusic('bluewater');await flush();
  await send(warm);
  assert.equal(plays.length,before,'setup must stay silent');
- audio.startBGM('777');
+ audio.startBGM('bluewater');
  assert.equal(requests.at(-1),warm);
  const intro=plays.at(-1);
  assert.equal(intro.source.loop,false);
  ctx.currentTime+=1.75;await send(warm,true);
  assert(intro.source.stopped);assert(plays.at(-1).source.loop);
  assert.equal(plays.at(-1).offset,1.75);
- audio.startBGM('777');await flush();
+ audio.startBGM('bluewater');await flush();
  assert.equal(requests.at(-1),warm);assert.equal(plays.at(-1).offset,0);
  audio.stopBGM();audio.releaseSong();
- audio.startBGM('777');await flush();
+ audio.startBGM('bluewater');await flush();
  const cold=requests.at(-1);await send(cold);
  assert.equal(plays.at(-1).source.loop,false);
  ctx.currentTime+=1;audio.setPaused(true);const parked=plays.length;
@@ -101,9 +101,9 @@ async function send(r,end=false){
  ctx.currentTime+=5;audio.setPaused(false);
  assert.equal(plays.at(-1).offset,1);assert(plays.at(-1).source.loop);
  audio.stopBGM();audio.releaseSong();
- audio.prepareCourseMusic('777');await flush();
+ audio.prepareCourseMusic('bluewater');await flush();
  const ready=requests.at(-1);await send(ready);await send(ready,true);
- const count=plays.length;audio.startBGM('777');await flush();
+ const count=plays.length;audio.startBGM('bluewater');await flush();
  assert.equal(plays.length,count+1);assert(plays.at(-1).source.loop);
  assert.equal(requests.at(-1),ready);
  console.log('Silent preparation, cold start, in-flight handoff, pause and instant replay passed.');

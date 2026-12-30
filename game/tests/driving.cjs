@@ -1115,6 +1115,7 @@ console.log('Impact severity, glances, reverse pileups and bumper damage passed.
     const p=new physics.PlayerCarPhysics();
     p.resetForRollingStart(track,'AT');
     p.s=p.totalDistance=500; p.lateral=-5*side; p.speed=0;
+    p.syncTransform(track);
     const camera=new THREE.PerspectiveCamera(58,1.78,.1,1000);
     const rig=Object.assign(new CameraRig(),{player:p,track,camera,cameraMode:mode,phase:'racing',
       keys:new Set(),pad:{held:()=>false},touch:{lookingBack:false},

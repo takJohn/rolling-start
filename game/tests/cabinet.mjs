@@ -22,7 +22,7 @@ async function test(){
  if(location.hash==='#initials'){
    const s=g.scores;
    s.sound=()=>{};
-   s.show('hold-test',{id:'777',name:'Bluewater Park',gear:'AT',mirror:false,attack:false},100,()=>{},()=>{});
+   s.show('hold-test',{id:'bluewater',name:'Bluewater Park',gear:'AT',mirror:false,attack:false},100,()=>{},()=>{});
    const press=(now,edge,down)=>{
      s.poll({pressed:i=>i===edge,held:i=>i===down,gas:0,brake:0},{id:'Gamepad',axes:[0,0]},now);
      s.repeatLetter(now);

@@ -8,7 +8,7 @@ export const opening:Credit[]=[
   {role:'World Championship finale',name:'What a Ride'}
 ];
 export const tracks:Record<string,string>={
-  '777':'Full Throttle',cairn:'Skybound',redrock:'Burn the Sky',coast:'Départ Lancé',harbour:'Neon Empire'
+  'bluewater':'Full Throttle',cairn:'Skybound',redrock:'Burn the Sky',coast:'Départ Lancé',harbour:'Neon Empire'
 };
 const producer:Credit={role:'Produced by',name:'XCH LONDON LIMITED'};
 const closingRows:Credit[][]=[

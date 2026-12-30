@@ -1,7 +1,7 @@
 // Vector title cards. Keep the same ink and white keylines as the cabinet
 // wordmark, but give each location a silhouette and its own lettering.
 export const paints:Record<string,[string,string,string]>={
-  '777':['#58dbff','#0865d7','#032556'],
+  'bluewater':['#58dbff','#0865d7','#032556'],
   cairn:['#ffbe45','#b65b14','#291326'],
   redrock:['#ff3038','#b40622','#230e20'],
   coast:['#42ffe1','#009992','#023056'],
@@ -192,7 +192,7 @@ function raceMark(id:string,name:string){
 function board(id:string){
   const ice='url(#markIce)',hot='url(#markHot)',ink='url(#markInk)';
   switch(id){
-    case '777':return `
+    case 'bluewater':return `
       <g transform="translate(310 123)">
         ${repeats(16,i=>`<path transform="rotate(${i*22.5})" fill="#ffe52e" d="M-8-74 0-113 9-74Z"/>`)}
         <circle r="81" fill="#ffb21c" stroke="#fff" stroke-width="6"/>

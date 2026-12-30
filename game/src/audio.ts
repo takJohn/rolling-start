@@ -50,7 +50,6 @@ import cairnMusic from './skybound.mp3';
 import ridgeMusic from './burn_the_sky.mp3';
 
 const courseMusic = new Map([
-  ['777', raceMusic],
   ['bluewater', raceMusic],
   ['coast', bayMusic],
   ['harbour', harbourMusic],
@@ -91,7 +90,7 @@ const menuLines={
   arcade:[arcadeCall,.115,1.51,1],
   attack:[attackCall,.085,1.29,1],
   practice:[practiceCall,.075,1.76,1.27],
-  '777':[parkCall,.065,1.67,.79],
+  'bluewater':[parkCall,.065,1.67,.79],
   cairn:[fortCall,.105,1.49,1],
   redrock:[ridgeCall,.19,1.93,.89],
   coast:[bayCall,.075,1.45,1],
@@ -813,7 +812,7 @@ const BAY_MUSIC_TRIM = 10 ** (3.85 / 20);
 const HARBOUR_MUSIC_TRIM = 10 ** (2.7 / 20);
 const MENU_LEVEL=.75;
 const COURSE_MENU_LEVELS:Record<string,number>={
-  '777':.688,cairn:.72,redrock:.729,coast:.758,harbour:.663,
+  'bluewater':.688,cairn:.72,redrock:.729,coast:.758,harbour:.663,
 };
 export type Channel='master'|'music'|'engine'|'effects'|'voice';
 function savedGain(name:string){
@@ -1325,7 +1324,7 @@ export class ArcadeAudio {
     const token=this.previewSerial,out=this.menuMusicBus;
     if(!out)return;
     const current=()=>token===this.previewSerial && !document.hidden;
-    const trim=COURSE_MENU_LEVELS[id]??COURSE_MENU_LEVELS['777'];
+    const trim=COURSE_MENU_LEVELS[id]??COURSE_MENU_LEVELS['bluewater'];
     const playPreview=(buffer:AudioBuffer,full:boolean)=>{
       if(!current() || this.muted || !this.musicOn)return;
       const earlier=this.previewSound;
@@ -1764,7 +1763,7 @@ export class ArcadeAudio {
     const url = courseMusic.get(courseId) ?? raceMusic;
     this.stopBGM();
     this.cairn = cairn;
-    const musicTrim = courseId === '777' || courseId === 'bluewater' ? BLUEWATER_MUSIC_TRIM
+    const musicTrim = courseId === 'bluewater' ? BLUEWATER_MUSIC_TRIM
       : courseId === 'redrock' ? RIDGE_MUSIC_TRIM
       : courseId === 'harbour' ? HARBOUR_MUSIC_TRIM
       : courseId === 'coast' ? BAY_MUSIC_TRIM : cairn ? CAIRN_MUSIC_TRIM : 1;

@@ -754,7 +754,7 @@ export function createSignAtlas() {
       map.needsUpdate = true;
     };
     badge.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(
-      mark('777','Bluewater Park').replace('<svg ', '<svg width="1240" height="540" '));
+      mark('bluewater','Bluewater Park').replace('<svg ', '<svg width="1240" height="540" '));
   }
   return {map, regions};
 }

@@ -9,7 +9,7 @@ async function check(){
  audio.muted=false;audio.masterVolume=audio.musicVolume=1;audio.musicOn=true;audio.announcerOn=false;
  audio.unlock();audio.mix.master.gain.value=.87;
  const setup=performance.now();
- audio.prepareCourseMusic('777');
+ audio.prepareCourseMusic('bluewater');
  const song=audio.song;
  if(!song)throw Error('Open the test in a foreground tab');
  const opening=await new Promise(resolve=>{
@@ -19,7 +19,7 @@ async function check(){
  await song.decoded;
  if(audio.score)throw Error('Played during setup');
  const start=performance.now();
- audio.startBGM('777');
+ audio.startBGM('bluewater');
  await Promise.resolve();
  if(audio.song!==song||audio.score?.buffer!==await song.decoded)throw Error('Cache miss');
  const scheduled=performance.now()-start;
