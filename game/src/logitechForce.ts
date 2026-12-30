@@ -1,20 +1,24 @@
 // HID++ 2.0 feature 0x8123. Protocol references: Linux hid-logitech-hidpp.c
-// and mescon/logitech-trueforce-linux-driver (Xbox G923). No mode switches,
+// and mescon/logitech-trueforce-linux-driver (Xbox G923 and G PRO, issue #8). No mode switches,
 // global gain, reset, autocentre changes or direct-drive streaming commands.
 import {Force,hid,type Base} from './wheelForce';
 
-const models=new Set([0xc262,0xc26e]);
+export const isPro=(pid?:number)=>pid===0xc268||pid===0xc272;
+const models=new Set([0xc262,0xc26e,0xc268,0xc272]);
+// The RS50 can also enumerate as c272. Never infer a direct-drive model from PID alone.
+const proName=(name:string)=>/\bPRO Racing Wheel\b/i.test(name)&&!/RS\s*50|G923/i.test(name);
+export const proLimit=3;
 export function logitechProduct(id:string){
   const match=/\b046d(?:[ -]+|\s+Product:\s*)([a-f0-9]{4})\b/i.exec(id);
   if(!match)return;
   const pid=parseInt(match[1],16);
-  return models.has(pid)?pid:undefined;
+  return models.has(pid)&&(!isPro(pid)||proName(id))?pid:undefined;
 }
 type Device=Base & EventTarget;
 type Input=Event & {reportId:number,data:DataView};
 function compatible(base:Base,pid:number){
   return models.has(pid)&&base.vendorId===0x046d&&base.productId===pid&&
-    base.collections.some(c=>{
+    (!isPro(pid)||proName(base.productName??''))&&base.collections.some(c=>{
       const long=(reports:typeof c.outputReports)=>reports?.some(r=>r.reportId===17&&
         r.items.reduce((bits,i)=>bits+i.reportSize*i.reportCount,0)===152);
       return long(c.outputReports)&&long(c.inputReports??[]);
@@ -22,9 +26,10 @@ function compatible(base:Base,pid:number){
 }
 export async function chooseLogitech(pid:number){
   if(!models.has(pid))throw Error('Unsupported wheel.');
-  const [base]=await hid()!.requestDevice({filters:[{vendorId:0x046d,productId:pid}]});
-  if(!base||!compatible(base,pid))throw Error('No matching HID++ interface.');
-  return base as Device;
+  const devices=await hid()!.requestDevice({filters:[{vendorId:0x046d,productId:pid}]});
+  const matching=devices.filter(d=>compatible(d,pid));
+  if(matching.length!==1||matching[0].opened)throw Error('No matching HID++ interface.');
+  return matching[0] as Device;
 }
 
 export class LogitechForce extends Force {
@@ -32,7 +37,7 @@ export class LogitechForce extends Force {
   private sequence=3;
   private queue=Promise.resolve();
   private failed=false;
-  constructor(private device:Device,fault:()=>void){super(device,fault)}
+  constructor(private device:Device,fault:()=>void){super(device,fault,isPro(device.productId)?{cap:proLimit,test:.01,surface:.045}:undefined)}
   // Only one outstanding exchange. After a lost acknowledgement we cannot
   // trust the slot state. Leave the finite effect to expire and close USB.
   private command(feature:number,fn:number,...params:number[]){

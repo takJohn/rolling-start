@@ -3,7 +3,7 @@
 // change global gain, or use an infinite effect. Each start expires in 75 ms.
 type Report={reportId:number,items:{reportCount:number,reportSize:number}[]};
 export interface Base {
-  vendorId:number; productId:number;
+  vendorId:number; productId:number; productName?:string; opened?:boolean;
   collections:{inputReports?:Report[],outputReports:Report[],featureReports:Report[]}[];
   open():Promise<void>; close():Promise<void>;
   sendReport(id:number,data:Uint8Array):Promise<void>;
@@ -37,7 +37,7 @@ export class Force {
   private kick=0;
   private closed=false;
   direction=0;
-  constructor(readonly base:Base,private fault:()=>void){}
+  constructor(readonly base:Base,private fault:()=>void,private readonly profile={cap:8,test:.015,surface:0}){}
   private write(id:number,...data:number[]){return this.base.sendReport(id,Uint8Array.from(data))}
   async init(){
     if(!supported(this.base))throw Error('Unsupported wheel report layout.');
@@ -59,7 +59,8 @@ export class Force {
     const ticket=this.serial;
     this.pending=true;
     try{
-      const n=Math.round(32767*Math.min(.08,Math.max(-.08,amount)));
+      const limit=this.profile.cap/100;
+      const n=Math.round(32767*Math.min(limit,Math.max(-limit,amount)));
       await this.setLevel(n);
       if(ticket!==this.serial)return false;
       this.running=true;
@@ -68,11 +69,12 @@ export class Force {
     }catch{if(!this.closed)this.fault();return false}
     finally{this.pending=false}
   }
-  test(){this.direction=0;return this.pulse(.015)}
+  test(){this.direction=0;return this.pulse(this.profile.test)}
   stop(){
     if(!this.pending&&!this.running)return;
     this.serial++;
     this.previous=this.kick=0;
+    this.last=-Infinity;
     if(!this.running)return;
     this.running=false;
     void this.halt().catch(()=>{if(!this.closed)this.fault()});
@@ -84,7 +86,7 @@ export class Force {
     await this.base.close().catch(()=>{});
   }
   drive(now:number,steer:number,speed:number,slip:number,kerb:boolean,impact:number,strength:number,texture:number){
-    if(!this.direction||!strength||speed<1||!Number.isFinite(steer+speed+slip+impact+strength+texture)){this.stop();return}
+    if(!this.direction||strength<=0||speed<1||!Number.isFinite(steer+speed+slip+impact+strength+texture)){this.stop();return}
     if(Math.abs(impact)>Math.abs(this.kick))this.kick=impact;
     if(this.pending||now-this.last<20)return;
     const dt=Math.max(.02,Math.min(.08,(now-this.last)/1000));
@@ -92,9 +94,11 @@ export class Force {
     this.previous=steer;
     this.last=now;
     const load=Math.min(1,speed/40)*(1-.7*Math.min(1,Math.abs(slip)));
-    const road=(kerb?.16*Math.sin(now*.088):0)+this.kick*.42;
+    // Small speed-dependent surface ripple on the direct-drive profile.
+    const surface=this.profile.surface*Math.min(speed/55,1)*Math.sin(now*.051);
+    const road=(kerb?.16*Math.sin(now*.088):surface)+this.kick*.42;
     this.kick*=.58;
     const force=-(load*steer+Math.max(-.25,Math.min(.25,damping)))+road*texture/100;
-    void this.pulse(this.direction*Math.max(-1,Math.min(1,force))*strength/100);
+    void this.pulse(this.direction*Math.max(-1,Math.min(1,force))*Math.min(strength,this.profile.cap)/100);
   }
 }

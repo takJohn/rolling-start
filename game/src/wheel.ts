@@ -1,6 +1,6 @@
 import {shifting,changeShifting,shiftHelp} from './shifter';
 import {setup as setupCheck} from './gproCheck.js';
-import {logitechProduct,chooseLogitech,LogitechForce} from './logitechForce';
+import {isPro,proLimit,logitechProduct,chooseLogitech,LogitechForce} from './logitechForce';
 import {actions,assignButton,capture,defaults,identity,mapped,read,response,sample,valid,type Profile,type Tune} from './wheelInput';
 import {Force,chooseBase,hid} from './wheelForce';
 
@@ -123,6 +123,7 @@ export class Wheel {
   private diagnosticModel(id:string){
     if(/0eb7(?:[ -]+|\s+Product:\s*)000[14]\b|clubsport\s*(?:wheel\s*)?base\s*v2\b/i.test(id))return 'Fanatec';
     if(/c24f|\bg29\b/i.test(id))return 'G29';
+    if(/rs\s*50/i.test(id))return 'RS50';
     if(/c272|c268|pro racing wheel/i.test(id))return 'G PRO';
   }
   private select(p?:Gamepad){
@@ -156,7 +157,12 @@ export class Wheel {
         (!this.open&&!this.active&&choice!==this.selected))this.select(choice);
       else this.selector.value=String(this.selected.index);
     }
+    const countChanged=this.devices.length!==devices.length;
     this.devices=devices;
+    if(countChanged&&this.selected&&isPro(logitechProduct(this.selected.id))){
+      if(this.proCount()!==1&&(this.force||this.pairing))this.disconnect('Check wheel connection.');
+      else if(this.open&&this.tab===3)this.render();
+    }
     if(this.selected)this.selected=devices.find(p=>p.index===this.selected!.index);
     const p=this.selected;
     this.consumed=this.binding>=0;
@@ -223,12 +229,13 @@ export class Wheel {
     }
     this.render();
   }
-  private sliders(from:number,to:number){
+  private sliders(from:number,to:number,forceLimit=8){
     const tune=this.config!.tune;
     for(const [id,name,min,max] of tuning.slice(from,to)){
       const l=document.createElement('label');
-      l.innerHTML=name+'<output></output><input type="range" min="'+min+'" max="'+max+'">';
+      l.innerHTML=(id==='texture'&&forceLimit===proLimit?'Road, kerbs & impacts':name)+'<output></output><input type="range" min="'+min+'" max="'+max+'">';
       const input=l.querySelector('input')!;
+      if(id==='strength')input.max=String(forceLimit);
       input.value=String(tune[id]);
       const update=()=>{
         l.querySelector('output')!.textContent=input.value+'%';
@@ -310,44 +317,55 @@ export class Wheel {
       next.scrollIntoView({block:'nearest'});
     }
   }
+  private proCount(){return this.devices.filter(d=>isPro(logitechProduct(d.id))).length}
   private forcePanel(p:Gamepad){
     const f=this.force,pid=logitechProduct(p.id);
+    const pro=isPro(pid);
+    const limit=pro?proLimit:8;
     const board=/ffboard|1209.*ffb0/i.test(p.id);
     if(!board&&!pid){
       const model=this.diagnosticModel(p.id);
       if(model){
         this.showCheck();this.note(model+' · Steering input only. Force feedback is unavailable.');return;
       }
-      this.body.innerHTML='<h3>Force feedback · Input only</h3><p>Experimental feedback supports OpenFFBoard (single axis), Logitech G920 and G923 Xbox in matching USB modes. Fanatec, G PRO, RS50, G29 and TRUEFORCE are unsupported.</p><p>Steering and pedals still work through Setup.</p>';
+      this.body.innerHTML='<h3>Force feedback · Input only</h3><p>Experimental feedback supports OpenFFBoard (single axis), Logitech G920, G923 Xbox and G PRO in matching USB modes. Fanatec, RS50, G29 and TRUEFORCE are unsupported.</p><p>Steering and pedals still work through Setup.</p>';
       this.showCheck();
       return;
     }
-    this.body.innerHTML='<h3>Force feedback · '+(f?.direction?'On':'Off')+'</h3><p>Experimental · '+(pid?'Logitech '+(pid===0xc262?'G920':'G923 Xbox')+' · untested on hardware. Connect only one wheel in native PC mode.':'Single-axis OpenFFBoard only.')+' Secure the wheel, set a low hardware torque limit and close other driving apps. Keep the emergency stop within reach.</p>';
+    this.body.innerHTML='<h3>Force feedback · '+(f?.direction?'On':'Off')+'</h3><p>Experimental · '+(pid?'Logitech '+(pro?'G PRO · native PRO mode only':pid===0xc262?'G920':'G923 Xbox')+' · untested on hardware. Connect only one wheel in native PC mode.':'Single-axis OpenFFBoard only.')+' Secure the wheel, set a low hardware torque limit and close other driving apps. Keep the emergency stop within reach.</p>';
     if(this.message)this.note(this.message);
     if(!this.active)this.note('Activate your wheel in Setup first.');
     else if(!hid())this.note('WebHID unavailable. Try Chrome or Edge in a secure top-level tab.');
+    else if(pro&&this.proCount()!==1)this.note('Connect only one G PRO before pairing.');
     else if(this.pairing)this.note('Connecting…');
     else if(!f)this.button(pid?'Connect Logitech':'Connect OpenFFBoard',()=>void this.pair(pid),true);
     else {
       if(!f.direction){
-        this.body.insertAdjacentHTML('beforeend','<p>Hold the centred wheel. Test sends one brief 1.5% pulse. Only confirm if you clearly feel the direction.</p>');
+        this.body.insertAdjacentHTML('beforeend','<p>Hold the centred wheel. Test sends one brief '+(pro?'1':'1.5')+'% pulse. Only confirm if you clearly feel the direction.</p>');
         this.button('Test direction',async()=>{
+          if(this.force!==f||!this.active||!this.open||this.tab!==3||document.hidden||!document.hasFocus())return;
+          if(pro&&!(Math.abs(read(this.selected!,this.config!).raw)<=.05)){
+            this.note('Centre the wheel before testing.');return;
+          }
           this.tested=false;this.render();
           const ok=await f.test();
-          if(this.force===f){this.tested=ok;this.render()}
+          if(this.force===f&&ok){this.tested=true;this.render()}
         },true);
         if(this.tested){
           for(const side of [-1,1])this.button(side<0?'Pulled left':'Pulled right',()=>{
+            if(this.force!==f||!this.tested)return;
             f.direction=side;this.render();
           });
         }
       }
       this.button('Disconnect',()=>this.disconnect());
     }
-    if(this.active&&hid())this.sliders(7,9);
-    this.body.insertAdjacentHTML('beforeend','<p>Force is capped at 8%. F8, loss of focus or unplugging disarms feedback. Reconnect to enable it again.</p>');
+    if(this.active&&hid())this.sliders(7,9,limit);
+    this.body.insertAdjacentHTML('beforeend','<p>Command limit '+limit+'% (not measured torque). F8, loss of focus or unplugging disarms feedback. Reconnect to enable it again.</p>');
+    if(pro&&!f&&!this.pairing)this.showCheck();
   }
   private async pair(pid?:number){
+    if(this.force||this.pairing||!this.active||(isPro(pid)&&this.proCount()!==1))return;
     const token=++this.generation;
     this.pairing=true;this.message='';this.render();
     let f:Force|undefined;

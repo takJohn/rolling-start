@@ -1,5 +1,10 @@
 # Rolling Start changelog
 
+## v1.1.7 — 30 December 2026
+
+- Experimental standard force feedback for the Logitech G PRO Racing Wheel adds steering resistance, lighter steering during slides, road and kerb texture, and impacts. TRUEFORCE streaming is not supported.
+- Feedback is off by default and unverified on hardware. Secure the wheel, set a low hardware torque limit and use native PRO mode on PC. After calibration, open Controls → Wheel → Force in a standalone desktop Chrome or Edge tab. Only confirm a clear pull during the direction test. G PRO commands are capped at 3% of the command range. Press F8 to disconnect.
+
 ## v1.1.6 — 29 December 2026
 
 - Keyboard controls now show Restart, Music and Mute in full on 667×375 landscape touchscreens.

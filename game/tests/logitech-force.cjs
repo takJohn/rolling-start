@@ -61,6 +61,57 @@ function mock(productId){
     assert.deepEqual(d.log.at(-1).slice(0,3),[3,3,1]);
     await f.close();assert(d.closed);assert.deepEqual(d.log.at(-1).slice(0,2),[4,3]);
   }
+  const name='Logitech G PRO Racing Wheel';
+  for(const pid of [0xc268,0xc272]){
+    const id=' (Vendor: 046d Product: '+pid.toString(16)+')';
+    assert.equal(logitechProduct(name+id),pid);
+    const pro=()=>Object.assign(mock(pid),{productName:name});
+    const choose=(...list)=>{
+      nav.hid={requestDevice:async()=>list};
+      return chooseLogitech(pid);
+    };
+    for(const bad of ['Logitech RS50','PRO Racing Wheel RS50','G923','']){
+      assert.equal(logitechProduct(bad+id),undefined);
+      const d=Object.assign(pro(),{productName:bad});
+      await assert.rejects(choose(d));await assert.rejects(create(d).init());assert.equal(d.log.length,0);
+    }
+    await assert.rejects(choose(pro(),pro()));
+    await assert.rejects(choose(Object.assign(pro(),{opened:true})));
+    const stream=Object.assign(pro(),{collections:[{outputReports:[{reportId:1,items:[{reportCount:63,reportSize:8}]}]}]});
+    await assert.rejects(choose(stream));
+    const d=pro(),f=create(await choose(stream,d));
+    await f.init();assert.equal(stream.log.length,0);
+    f.drive(1,1,60,0,false,0,8,0);await tick();
+    assert(!d.log.some(r=>r[0]===3));
+    assert(await f.test());
+    const level=()=>Buffer.from(d.log.at(-2).slice(7,9)).readInt16BE();
+    assert.equal(level(),328);
+    f.direction=1;
+    let now=0;
+    async function drive(steer,slip=0,kerb=false,impact=0,texture=0){
+      f.drive(now+=200,steer,60,slip,kerb,impact,100,texture);await tick();
+      assert.deepEqual(d.log.at(-1).slice(0,3),[3,3,2]);
+      assert(Math.abs(level())<=983);return level();
+    }
+    assert.equal(await drive(1),-983);
+    assert.equal(await drive(-1),983);
+    assert.equal(await drive(1,1),-295);
+    assert.equal(await drive(0),0);
+    assert(Math.abs(await drive(0,0,false,0,100))>0);
+    assert(Math.abs(await drive(0,0,true,0,100))>45);
+    assert(await drive(0,0,false,1,100)>350);
+    f.drive(now+30,0,0,0,false,0,3,100);await tick();
+    assert.deepEqual(d.log.at(-1).slice(0,3),[3,3,1]);
+    d.hold=true;f.drive(now+60,1,60,0,false,0,3,0);await tick();
+    const closing=f.close();d.resume();await closing;
+    assert.deepEqual(d.log.slice(-2).map(r=>r[0]),[2,4]);assert(d.closed);
+    const missing=Object.assign(pro(),{noFeature:true});
+    await assert.rejects(create(missing).init());assert.equal(missing.log.length,1);
+    const lost=pro(),session=create(lost);await session.init();lost.drop=true;
+    assert.equal(await session.test(),false);await session.close();
+    assert(!lost.log.some(r=>r[0]===3));assert(lost.closed);
+  }
+  assert.equal(faults,2);faults=0;
   for(const patch of [{productId:0xc268},{vendorId:0x1209},{collections:[]},{noFeature:true},{slot:0},{slot:17}]){
     const d=Object.assign(mock(0xc262),patch);
     await assert.rejects(create(d).init());assert(!d.log.some(r=>r[0]===3));
@@ -68,5 +119,5 @@ function mock(productId){
   const d=mock(0xc262),f=create(d);await f.init();d.drop=true;
   assert.equal(await f.test(),false);assert.equal(faults,1);await f.close();
   assert(d.closed&&!d.log.some(r=>r[0]===3));
-  console.log('Logitech HID++ mock checks passed for G920 and G923 Xbox.');
+  console.log('Logitech HID++ mock checks passed for G920, G923 Xbox and both G PRO IDs.');
 })().catch(e=>{console.error(e);process.exitCode=1});
