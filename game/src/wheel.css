@@ -76,7 +76,7 @@
 .procheck :is(dd,dt){margin:0;padding:.43em .65em;border-bottom:1px solid #193761;overflow-wrap:anywhere}
 .procheck dd{color:#94f8dc;text-align:right}
 .procheck [data-pc=advice]{border-bottom:1px solid #4975aa;padding-bottom:1em;margin-bottom:1em;font-size:.9em}
-.procheck pre{background:#061432;border-left:3px solid var(--ice);padding:.8em;max-height:14em;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 monospace;color:#d7f7ff}
+.procheck pre{user-select:text;-webkit-user-select:text;background:#061432;border-left:3px solid var(--ice);padding:.8em;max-height:14em;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 monospace;color:#d7f7ff}
 .procheck summary{cursor:pointer;color:var(--ice);padding:.5em 0}
 #controls .procheck button{white-space:normal;max-width:100%}
 #controls .procheck button:disabled{opacity:.58}

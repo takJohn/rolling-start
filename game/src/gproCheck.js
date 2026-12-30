@@ -40,7 +40,9 @@ function inspect(d){
   const has=(type,id,size)=>reports.some(r=>r.type===type&&r.id===hex(id,2)&&r.payloadBits===(size-1)*8);
   const hidpp=[16,17,18].some((id,i)=>has('output',id,[7,20,64][i]))&&
     [16,17,18].some((id,i)=>has('input',id,[7,20,64][i]));
-  return {...identity,
+  const timedLayout=d.collections.some(c=>['inputReports','outputReports'].every(key=>
+    c[key]?.some(r=>r.reportId===17&&r.items.reduce((n,i)=>n+i.reportSize*i.reportCount,0)===152)));
+  return {...identity,timedLayout,
     hidppLayout:hidpp,streamLayout:has('output',1,64),access:'Not checked',collections};
 }
 async function checkAccess(device){
@@ -49,12 +51,40 @@ async function checkAccess(device){
   try{await device.open()}catch(e){return 'Open failed · '+e.name}
   try{await device.close();return 'Opened and closed'}catch(e){return 'Close failed · '+e.name}
 }
-export function setup(root,logo){
+// Browser diagnostics are available even when USB access is not.
+export function hidBlocker(){
+  if(window.top!==window)return 'Embedded game. Open Rolling Start in its own Chrome tab for USB access.';
+  if(!window.isSecureContext)return 'Insecure page. Open the HTTPS game or localhost in desktop Chrome.';
+  if(!navigator.hid?.requestDevice)return 'WebHID unavailable. Try desktop Chrome in a standalone tab.';
+  const policy=document.permissionsPolicy||document.featurePolicy;
+  if(policy?.allowsFeature&&policy.allowsFeature('hid')===false)return 'USB access blocked by browser permissions policy.';
+  return '';
+}
+function environment(lastFailure){
+  const ua=navigator.userAgent||'';
+  const browser=/Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chromium family':/Firefox\//.test(ua)?'Firefox':/Safari\//.test(ua)?'Safari':'Other browser';
+  let input='Gamepad API unavailable';
+  if(navigator.getGamepads){
+    try{
+      const pads=Array.from(navigator.getGamepads()).filter(p=>p?.connected);
+      input=pads.length?'Inputs '+pads.map(p=>{
+        // Avoid collecting device names or arbitrary identifying strings.
+        const usb=/\b([a-f0-9]{4})(?:[ -]+|\s+Product:\s*)([a-f0-9]{4})\b/i.exec(p.id);
+        return (usb?usb[1]+':'+usb[2]:'unknown USB ID')+' ('+p.axes.length+' axes, '+p.buttons.length+' buttons)';
+      }).join(', '):'No gamepad visible';
+    }catch(e){input='Gamepad access failed · '+e.name}
+  }
+  return {browser,input,embedded:window.top!==window,secure:!!window.isSecureContext,
+    webHID:!!navigator.hid?.requestDevice,blocker:hidBlocker(),lastFailure:lastFailure?.()||undefined};
+}
+export function setup(root,logo,lastFailure){
   root.classList.add('procheck');
   root.innerHTML=`
     <div class="pc-top"><div class="pc-logo"></div><div><div class="pc-tag">Experimental</div><div class="pc-title">Wheel compatibility</div></div></div>
-    <div class="pc-intro">G29 or Fanatec ClubSport V2 / V2.5 in PC mode, or G PRO in native PRO mode. No motor commands or setting changes.</div>
+    <div class="pc-intro">G29 or Fanatec ClubSport V2 / V2.5 in PC mode, or G PRO with G923 compatibility mode off. No motor commands or setting changes.</div>
     <button data-pc="scan" class="wprimary">Run compatibility check</button>
+    <button data-pc="browser">Browser report only</button>
+    <button data-pc="direct" hidden>Open game in new tab ↗</button>
     <div data-pc="status" role="status" aria-live="polite">Select your Logitech or Fanatec wheel when prompted.</div>
     <div data-pc="results" hidden>
       <div class="pc-title" data-pc="model"></div><dl data-pc="facts"></dl>
@@ -79,10 +109,30 @@ export function setup(root,logo){
     for(const id of ['github','copy','save','access','clear'])el(id).disabled=true;
     el('results').hidden=true;el('raw').textContent='';el('facts').replaceChildren();
     el('model').textContent=el('advice').textContent='';
-    el('scan').disabled=false;status(message);
+    el('scan').disabled=el('browser').disabled=false;status(message);
   };
-  reset('Select your Logitech or Fanatec wheel when prompted.');
+  const blocked=hidBlocker();
+  el('direct').hidden=!blocked;
+  el('direct').onclick=()=>window.open('https://takjohn.github.io/rolling-start/','_blank','noopener,noreferrer');
+  el('browser').hidden=!!blocked;
+  if(blocked)el('scan').textContent='Run browser check';
+  reset(blocked||'Select your Logitech or Fanatec wheel when prompted.');
+  const context=()=>[report.browser,report.embedded?'Embedded':'Standalone',report.secure?'Secure':'Insecure',
+    report.webHID?'WebHID API present':'WebHID unavailable',report.input,report.lastFailure].filter(Boolean).join(' · ');
+  function fallback(reason){
+    reset(reason);
+    report={...environment(lastFailure),model:'Browser',schema:'rolling-start-wheel-browser-1',reason,motorCommands:0,interfaces:[]};
+    el('model').textContent='Browser report · no USB scan';
+    el('advice').textContent='Focus the game and press a wheel button. Run the check again to update the input list.';
+    el('summary').textContent=[reason,context(),'No motor test'].join('\n');
+    el('raw').textContent=JSON.stringify(report,null,2);
+    el('results').hidden=false;
+    for(const id of ['github','copy','save','clear'])el(id).disabled=false;
+    el('access').hidden=true;
+  }
+  el('browser').onclick=()=>fallback(hidBlocker()||'Browser check only.');
   function render(){
+    el('access').hidden=false;
     const list=report.interfaces;
     const profile=profileFor(devices[0]);
     const rs=profile.pro&&list.some(x=>/rs\s*50/i.test(x.name));
@@ -106,6 +156,7 @@ export function setup(root,logo){
       list.forEach((x,i)=>fact('USB '+(i+1)+' output ID / payload',outputInfo(x)));
     }else{
       fact('HID++ reports',layout('hidppLayout'));
+      fact('Timed feedback layout',layout('timedLayout'));
       fact('64-byte stream output',layout('streamLayout'));
     }
     list.forEach((entry,i)=>fact('Interface '+(i+1)+' access',entry.access));
@@ -119,26 +170,21 @@ export function setup(root,logo){
     el('results').hidden=false;
     el('access').disabled=rs||!named||list.some(x=>x.access!=='Not checked');
     for(const id of ['github','copy','save','clear'])el(id).disabled=false;
-    const details=list.slice(0,8).map((x,i)=>'USB '+(i+1)+(!profile.pro?' · Output ID / payload '+outputInfo(x):' · HID++ '+(x.hidppLayout?'yes':'—')+' · Stream '+(x.streamLayout?'yes':'—'))+' · '+x.access);
+    const details=list.slice(0,8).map((x,i)=>'USB '+(i+1)+(!profile.pro?' · Output ID / payload '+outputInfo(x):' · HID++ '+(x.hidppLayout?'yes':'—')+' · Timed layout '+(x.timedLayout?'yes':'no')+' · Stream '+(x.streamLayout?'yes':'—'))+' · '+x.access);
     if(profile.fanatec)details.push('USB identity only. Please specify the physical base and mode.');
     if(list.length>8)details.push('Additional interfaces omitted');
     el('summary').textContent=[title+' · '+list[0].vendor+' / '+list[0].product,
-      report.browser+' · WebHID · '+list.length+' interface(s)',...details,'Layouts only · no motor test'].join('\n');
+      context()+' · '+list.length+' interface(s)',...details,'Layouts only · no motor test'].join('\n');
     el('feedback').textContent='';
-  }
-  if(!window.isSecureContext||window.top!==window||!hid?.requestDevice){
-    el('scan').disabled=true;
-    status('WebHID unavailable. Open this page directly in desktop Chrome or Edge over HTTPS or localhost.');
-    return;
   }
   const onDisconnect=e=>{
     if(devices.includes(e.device))reset('Wheel disconnected. Select it again to create a fresh report.');
   };
-  hid.addEventListener('disconnect',onDisconnect);
+  hid?.addEventListener('disconnect',onDisconnect);
   el('github').onclick=()=>{
     if(!report)return;
     const url=new URL('https://github.com/takJohn/rolling-start/issues/new');
-    url.searchParams.set('title','[Wheel] '+(profileFor(devices[0]).fanatec?'Fanatec ':'')+report.model+' compatibility report');
+    url.searchParams.set('title','[Wheel] '+(devices.length&&profileFor(devices[0]).fanatec?'Fanatec ':'')+report.model+' compatibility report');
     url.searchParams.set('body',el('summary').textContent);
     window.open(url.href,'_blank','noopener,noreferrer');
     el('feedback').textContent='Review the draft on GitHub. If no tab opened, allow pop-ups or copy the report.';
@@ -155,28 +201,28 @@ export function setup(root,logo){
   };
   el('clear').onclick=()=>reset('Results cleared.');
   el('scan').onclick=async()=>{
+    const reason=hidBlocker();
+    if(reason)return fallback(reason);
     reset('Choose your wheel in the browser prompt.');
     const rev=revision;
     el('scan').disabled=true;
     try{
       const selected=await hid.requestDevice({filters:profiles.map(({vendorId,productId})=>({vendorId,productId}))});
       if(rev!==revision)return;
-      if(!selected.length)return reset('No wheel selected. Check USB and wheel mode (G29 or ClubSport PC, native G PRO) if the list is empty.');
+      if(!selected.length)return fallback('No wheel selected. If the list was empty, check PC mode and disable G923 compatibility on G PRO.');
       const profile=profileFor(selected[0]);
       if(!profile||selected.some(d=>profileFor(d)!==profile))return reset('Unexpected device selection. No interfaces opened.');
       devices=selected;
-      const ua=navigator.userAgent||'';
-      const browser=/Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chromium family':'Other browser';
-      report={browser,model:profile.model,schema:profile.schema,
+      report={...environment(lastFailure),model:profile.model,schema:profile.schema,
         motorCommands:0,interfaces:devices.map(inspect)};
       render();status('Scan complete. No interfaces opened. Force feedback remains off in this tool.');
-    }catch(e){reset('Scan unavailable ('+e.name+'). Check browser permissions and try again.')}
-    finally{el('scan').disabled=false}
+    }catch(e){if(rev===revision)fallback('USB selection failed ('+e.name+'). Check browser permissions.')}
+    finally{if(rev===revision)el('scan').disabled=false}
   };
   el('access').onclick=async()=>{
     if(!report||el('access').disabled)return;
     const rev=revision;
-    for(const id of ['scan','access','save','copy','github'])el(id).disabled=true;
+    for(const id of ['scan','access','save','copy','github','browser','clear'])el(id).disabled=true;
     status('Checking open access without sending reports…');
     for(let i=0;i<devices.length;i++){
       const result=await checkAccess(devices[i]);
@@ -184,7 +230,7 @@ export function setup(root,logo){
       report.interfaces[i].access=result;
       if(result.startsWith('Close failed'))break;
     }
-    render();el('scan').disabled=false;
+    render();el('scan').disabled=el('browser').disabled=false;
     status(report.interfaces.some(x=>x.access.startsWith('Close failed'))?
       'An interface could not be closed. Close this tab before using the wheel.':'Access check complete. Review the results below.');
   };
@@ -194,5 +240,5 @@ export function setup(root,logo){
     a.href=URL.createObjectURL(new Blob([el('raw').textContent],{type:'application/json'}));
     a.download='Rolling-Start-'+report.model.replace(' ','-')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
   };
-  return ()=>{revision++;hid.removeEventListener('disconnect',onDisconnect);devices=[];report=null};
+  return ()=>{revision++;hid?.removeEventListener('disconnect',onDisconnect);devices=[];report=null};
 }

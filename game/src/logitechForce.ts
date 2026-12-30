@@ -28,7 +28,10 @@ export async function chooseLogitech(pid:number){
   if(!models.has(pid))throw Error('Unsupported wheel.');
   const devices=await hid()!.requestDevice({filters:[{vendorId:0x046d,productId:pid}]});
   const matching=devices.filter(d=>compatible(d,pid));
-  if(matching.length!==1||matching[0].opened)throw Error('No matching HID++ interface.');
+  if(!devices.length)throw Error('No wheel selected. Check USB mode if the chooser was empty.');
+  if(!matching.length)throw Error('No matching HID++ interface. Run the compatibility check.');
+  if(matching.length>1)throw Error('Multiple matching interfaces. Connect one wheel.');
+  if(matching[0].opened)throw Error('Interface already open. Close other wheel sessions.');
   return matching[0] as Device;
 }
 
@@ -47,11 +50,12 @@ export class LogitechForce extends Force {
       this.sequence=this.sequence===14?3:this.sequence+1;
       const packet=new Uint8Array(19);
       packet.set([255,feature,tag,...params]);
-      const finish=(reply?:Uint8Array)=>{
+      const stage=feature===0?'Feature lookup':fn===0?'Effect capacity':fn===2?'Effect upload':'Effect control';
+      const finish=(reply?:Uint8Array,reason='wheel rejected command')=>{
         clearTimeout(timer);
         this.device.removeEventListener('inputreport',receive);
         if(reply)resolve(reply);
-        else{this.failed=true;reject(Error('HID++ command failed.'))}
+        else{this.failed=true;reject(Error(stage+' · '+reason+'.'))}
       };
       const receive=(event:Event)=>{
         const {reportId,data}=event as Input;
@@ -60,16 +64,16 @@ export class LogitechForce extends Force {
         if(bytes[1]===255&&bytes[2]===feature&&bytes[3]===tag)finish();
         else if(bytes[1]===feature&&bytes[2]===tag)finish(bytes.slice(3));
       };
-      const timer=setTimeout(()=>finish(),150);
+      const timer=setTimeout(()=>finish(undefined,'no response'),150);
       this.device.addEventListener('inputreport',receive);
-      void this.device.sendReport(17,packet).catch(()=>finish());
+      void this.device.sendReport(17,packet).catch(e=>finish(undefined,'write failed '+e.name));
     }));
     this.queue=result.then(()=>{},()=>{});
     return result;
   }
   async init(){
     if(!compatible(this.device,this.device.productId))throw Error('Unsupported wheel.');
-    await this.device.open();
+    try{await this.device.open()}catch(e){throw Error('USB open failed · '+(e instanceof Error?e.name:'unknown')+'.')}
     const [index]=await this.command(0,0,0x81,0x23);
     if(!index||index>=254)throw Error('Missing timed feedback.');
     this.feature=index;

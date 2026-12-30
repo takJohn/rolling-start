@@ -1,1 +1,2 @@
-export function setup(root:HTMLElement,logo:Element|null):(()=>void)|undefined;
+export function hidBlocker():string;
+export function setup(root:HTMLElement,logo:Element|null,lastFailure?:()=>string):(()=>void)|undefined;

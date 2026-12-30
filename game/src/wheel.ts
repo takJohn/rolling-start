@@ -1,5 +1,5 @@
 import {shifting,changeShifting,shiftHelp} from './shifter';
-import {setup as setupCheck} from './gproCheck.js';
+import {hidBlocker,setup as setupCheck} from './gproCheck.js';
 import {isPro,proLimit,logitechProduct,chooseLogitech,LogitechForce} from './logitechForce';
 import {actions,assignButton,capture,defaults,identity,mapped,read,response,sample,valid,type Profile,type Tune} from './wheelInput';
 import {Force,chooseBase,hid} from './wheelForce';
@@ -41,6 +41,8 @@ export class Wheel {
   private get selector(){return this.el<HTMLSelectElement>('device')}
   private devices:Gamepad[]=[];
   private refresh=true;
+  private explicitChoice=false;
+  private lastFailure='';
   private selected?:Gamepad;
   private enabled='';
   private config?:Profile;
@@ -64,7 +66,7 @@ export class Wheel {
   private showCheck(){
     if(!this.check){
       this.check=document.createElement('div');
-      this.disposeCheck=setupCheck(this.check,document.querySelector('.game-title svg'));
+      this.disposeCheck=setupCheck(this.check,document.querySelector('.game-title svg'),()=>this.lastFailure);
     }
     this.body.append(this.check);
   }
@@ -73,7 +75,7 @@ export class Wheel {
   show(visible:boolean){
     if(this.open===visible)return;
     this.panel.hidden=!visible;
-    if(!visible)this.clearCheck();
+    if(!visible){this.clearCheck();this.explicitChoice=false}
     if(visible){this.tab=0;this.render();return}
     this.cancel();
     if(!this.force?.direction)this.disconnect();
@@ -88,6 +90,7 @@ export class Wheel {
     d.hidden=true;
     try{this.enabled=localStorage.getItem(key+'active')??''}catch{}
     this.selector.onchange=()=>{
+      this.explicitChoice=true;
       this.disable();
       this.select(this.devices.find(p=>p.index===+this.selector.value));
     };
@@ -100,7 +103,12 @@ export class Wheel {
     window.addEventListener('blur',()=>{if(!this.pairing&&this.force)this.disconnect()});
     window.addEventListener('pagehide',()=>this.disconnect());
     document.addEventListener('visibilitychange',()=>{if(document.hidden)this.disconnect()});
+    const refresh=()=>{this.refresh=true};
+    window.addEventListener('focus',refresh);
+    window.addEventListener('gamepadconnected',refresh);
+    hid()?.addEventListener('connect',refresh);
     window.addEventListener('gamepaddisconnected',e=>{
+      refresh();
       if(e.gamepad.index===this.selected?.index)this.disconnect();
     });
     hid()?.addEventListener('disconnect',e=>{
@@ -127,7 +135,8 @@ export class Wheel {
     if(/c272|c268|pro racing wheel/i.test(id))return 'G PRO';
   }
   private select(p?:Gamepad){
-    const keepCheck=this.open&&this.tab===3&&this.check&&!this.selected&&p&&this.diagnosticModel(p.id);
+    const keepCheck=this.open&&this.tab===3&&this.check&&!this.force&&!this.pairing;
+    this.lastFailure='';
     if(!keepCheck)this.clearCheck();
     this.cancel();this.disconnect();this.selected=p;this.config=undefined;this.tab=keepCheck?3:0;
     if(p){
@@ -144,21 +153,29 @@ export class Wheel {
   }
   poll(pads:(Gamepad|null)[],ready:boolean){
     const devices=pads.filter((p):p is Gamepad=>!!p?.connected&&!!p.axes.length);
-    if(this.refresh||devices.length!==this.devices.length||devices.some((p,i)=>{
+    const countChanged=this.devices.length!==devices.length;
+    const changed=this.refresh||countChanged||devices.some((p,i)=>{
       const prev=this.devices[i];
       return p.index!==prev.index||p.id!==prev.id||p.mapping!==prev.mapping||
         p.axes.length!==prev.axes.length||p.buttons.length!==prev.buttons.length;
-    })){
+    });
+    this.devices=devices;
+    if(changed){
       this.refresh=false;
       this.selector.replaceChildren(...devices.map(p=>new Option(label(p),String(p.index))));
       if(!devices.length)this.selector.add(new Option('Connect a wheel and press a button',''));
-      const choice=devices.find(p=>identity(p)===this.enabled)??devices.find(p=>wheelID.test(p.id))??devices[0];
-      if(!this.selected||!devices.some(p=>this.selected!.index===p.index&&identity(this.selected!)===identity(p))||
-        (!this.open&&!this.active&&choice!==this.selected))this.select(choice);
-      else this.selector.value=String(this.selected.index);
+      const known=devices.find(p=>identity(p)===this.enabled);
+      const wheel=devices.find(p=>wheelID.test(p.id)||logitechProduct(p.id));
+      const choice=known??wheel??devices[0];
+      const previous=this.selected;
+      const current=previous&&devices.find(p=>p.index===previous.index&&identity(p)===identity(previous));
+      if(!current)this.explicitChoice=false;
+      // Keep a deliberate selection and never interrupt calibration or a running wheel.
+      const preferWheel=current&&!this.active&&!this.explicitChoice&&!this.capturing&&!this.rest&&
+        (known||(!wheelID.test(current.id)&&!logitechProduct(current.id)&&wheel));
+      if(!current||(preferWheel&&choice?.index!==current.index))this.select(choice);
+      else this.selector.value=String(current.index);
     }
-    const countChanged=this.devices.length!==devices.length;
-    this.devices=devices;
     if(countChanged&&this.selected&&isPro(logitechProduct(this.selected.id))){
       if(this.proCount()!==1&&(this.force||this.pairing))this.disconnect('Check wheel connection.');
       else if(this.open&&this.tab===3)this.render();
@@ -182,6 +199,17 @@ export class Wheel {
     if(!ready)this.stop();
     if(this.active&&p)return [mapped(p,this.config!)];
     return pads;
+  }
+  private rescan(){
+    this.button('Refresh devices',()=>{
+      this.refresh=true;
+      let pads:(Gamepad|null)[];
+      try{pads=navigator.getGamepads()}
+      catch{this.note('Browser input access unavailable. Open Force for a browser report.');return}
+      this.poll(pads,document.hasFocus());
+      if(!this.devices.length)this.note('No inputs visible. Focus the game, press a wheel button, then check Force for a browser report.');
+      else this.note(this.devices.length===1?'One input device detected. Check the selection above.':this.devices.length+' input devices detected. Select your wheel above.');
+    });
   }
   private preview(){
     const p=this.selected;
@@ -270,7 +298,7 @@ export class Wheel {
     }
     if(!p){
       this.body.innerHTML='<h3>Connect your wheel</h3><p>Plug in the wheel, then press a button on it. If it doesn’t appear, check your system’s controller settings and try opening the game in its own browser tab.</p>';
-      return;
+      this.rescan();return;
     }
     if(!this.tab||!c){
       if(!c)this.note('Calibrate for driving controls. Compatibility checks are available in Force.');
@@ -283,6 +311,7 @@ export class Wheel {
         this.body.innerHTML='<h3>'+(c?'Check your inputs':'Calibrate your wheel')+'</h3><p>'+(c?'Check that the wheel centres at 0% and both pedals reach 100%. Adjust travel under Response and assign your paddles under Buttons.':'Centre the wheel and release both pedals, then capture each position in turn. Use one device for the wheel and both pedals.')+'</p>';
         if(c&&!this.active)this.button('Use saved setup',()=>{this.enabled=identity(p);this.save();this.render()},true);
         this.button(c?'Recalibrate':'Capture centre · 1 / 5',()=>{this.disconnect();this.calibrate()},!c);
+        this.rescan();
         if(c)this.button('Tune response',()=>{tabs[1].focus();tabs[1].click()},this.active);
       }
     }else if(this.tab===1){
@@ -332,10 +361,11 @@ export class Wheel {
       this.showCheck();
       return;
     }
-    this.body.innerHTML='<h3>Force feedback · '+(f?.direction?'On':'Off')+'</h3><p>Experimental · '+(pid?'Logitech '+(pro?'G PRO · native PRO mode only':pid===0xc262?'G920':'G923 Xbox')+' · untested on hardware. Connect only one wheel in native PC mode.':'Single-axis OpenFFBoard only.')+' Secure the wheel, set a low hardware torque limit and close other driving apps. Keep the emergency stop within reach.</p>';
+    this.body.innerHTML='<h3>Force feedback · '+(f?.direction?'On':'Off')+'</h3><p>Experimental · '+(pid?'Logitech '+(pro?'G PRO · disable G923 compatibility mode':pid===0xc262?'G920':'G923 Xbox')+' · untested on hardware. Connect only one wheel in native PC mode.':'Single-axis OpenFFBoard only.')+' Secure the wheel, set a low hardware torque limit and close other driving apps. Keep the emergency stop within reach.</p>';
     if(this.message)this.note(this.message);
+    const blocked=hidBlocker();
     if(!this.active)this.note('Activate your wheel in Setup first.');
-    else if(!hid())this.note('WebHID unavailable. Try Chrome or Edge in a secure top-level tab.');
+    else if(blocked)this.note(blocked);
     else if(pro&&this.proCount()!==1)this.note('Connect only one G PRO before pairing.');
     else if(this.pairing)this.note('Connecting…');
     else if(!f)this.button(pid?'Connect Logitech':'Connect OpenFFBoard',()=>void this.pair(pid),true);
@@ -360,13 +390,14 @@ export class Wheel {
       }
       this.button('Disconnect',()=>this.disconnect());
     }
-    if(this.active&&hid())this.sliders(7,9,limit);
+    if(this.active&&!blocked)this.sliders(7,9,limit);
     this.body.insertAdjacentHTML('beforeend','<p>Command limit '+limit+'% (not measured torque). F8, loss of focus or unplugging disarms feedback. Reconnect to enable it again.</p>');
-    if(pro&&!f&&!this.pairing)this.showCheck();
+    if(!f&&!this.pairing&&(pid||blocked))this.showCheck();
   }
   private async pair(pid?:number){
     if(this.force||this.pairing||!this.active||(isPro(pid)&&this.proCount()!==1))return;
     const token=++this.generation;
+    this.clearCheck();this.lastFailure='';
     this.pairing=true;this.message='';this.render();
     let f:Force|undefined;
     try{
@@ -375,12 +406,17 @@ export class Wheel {
       if(token!==this.generation||!this.open||this.tab!==3||document.hidden)return;
       await f.init();
       if(token!==this.generation||!this.open||this.tab!==3||document.hidden||!document.hasFocus()){
+        if(token===this.generation)this.message=this.lastFailure='Setup stopped because the game lost focus.';
         await f.close();return;
       }
       this.force=f;
-    }catch{
+    }catch(error){
       if(f)await f.close();
-      if(token===this.generation)this.message=pid?'Logitech timed feedback unavailable. Check USB mode and WebHID access. Input remains active.':'Could not connect. Check permissions and the base firmware.';
+      if(token===this.generation){
+        const reason=error instanceof DOMException?error.name:error instanceof Error?error.message:'Unknown error';
+        this.lastFailure=(f?'Feedback setup':'USB selection')+' · '+reason;
+        this.message=this.lastFailure+' Steering remains available.';
+      }
     }finally{
       if(token===this.generation){this.pairing=false;if(this.open)this.render()}
     }

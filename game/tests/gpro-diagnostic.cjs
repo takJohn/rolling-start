@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const source=fs.readFileSync(__dirname+'/../src/gproCheck.js','utf8').replace('export function setup','function setup')+'\nsetup(root,null);';
+const source=fs.readFileSync(__dirname+'/../src/gproCheck.js','utf8').replaceAll('export function','function')+'\nsetup(root,null,()=>window.lastFailure);';
 assert(!/sendReport|sendFeatureReport|receiveFeatureReport|inputreport|fetch\(|XMLHttpRequest|WebSocket|sendBeacon|localStorage|serialNumber/.test(source));
 const fields={};
 const make=()=>({textContent:'',children:[],replaceChildren(){this.children=[]},append(...x){this.children.push(...x)}});
@@ -18,17 +18,35 @@ const window={isSecureContext:true};window.top=window;
 const root={classList:{add(){}},querySelector:s=>document.getElementById(s.split('"')[1])};
 let draft,copy;
 window.open=(url,target,features)=>{draft=new URL(url);assert.equal(target,'_blank');assert.equal(features,'noopener,noreferrer')};
-const run=hid=>vm.runInNewContext(source,{document,window,root,URL,navigator:{hid,clipboard:{writeText:async text=>{copy=text}}}});
+const run=hid=>vm.runInNewContext(source,{document,window,root,URL,navigator:{hid,getGamepads:()=>[null,{connected:true,id:'private (Vendor: 046d Product: c272)',axes:[0,0],buttons:[{}]}],clipboard:{writeText:async text=>{copy=text}}}});
 const report=(reportId,reportCount)=>({reportId,items:[{reportCount,reportSize:8}]});
 const wheel=productId=>({vendorId:0x046d,productId,productName:'Logitech PRO Racing Wheel',
   serialNumber:'private',async open(){opens++},async close(){closes++},
   collections:[{usagePage:65280,usage:1,inputReports:[report(18,63)],outputReports:[report(16,6)],
     children:[{usagePage:65280,usage:2,outputReports:[report(1,63)]}]}]});
 (async()=>{
-  run(undefined);assert(fields.scan.disabled);
-  fields.scan.disabled=false;run(hid);
+  for(const mode of ['missing','frame','insecure','policy','denied']){
+    window.top=mode==='frame'?{}:window;
+    window.isSecureContext=mode!=='insecure';
+    document.featurePolicy={allowsFeature:()=>mode!=='policy'};
+    let calls=0;
+    const usb=Object.assign(new EventTarget(),{requestDevice:async()=>{calls++;throw new DOMException('private','SecurityError')}});
+    window.lastFailure='USB open failed';
+    run(mode==='missing'?undefined:usb);
+    assert(!fields.scan.disabled);
+    await fields.scan.onclick();
+    assert.equal(calls,mode==='denied'?1:0);
+    assert(!fields.results.hidden&&fields.access.disabled&&!fields.copy.disabled);
+    assert.match(fields.summary.textContent,/046d:c272/);
+    assert.match(fields.summary.textContent,/USB open failed/);
+    assert(!fields.raw.textContent.includes('private'));
+    fields.github.onclick();assert.match(draft.searchParams.get('title'),/Browser/);
+    await fields.copy.onclick();assert.equal(JSON.parse(copy).motorCommands,0);
+    draft=copy=window.lastFailure=undefined;
+  }
+  run(hid);
   const read=()=>JSON.parse(fields.raw.textContent).interfaces;
-  await fields.scan.onclick();assert(fields.results.hidden);
+  await fields.scan.onclick();assert.match(fields.summary.textContent,/No wheel selected/);
   selection=[wheel(0xc26e)];await fields.scan.onclick();assert(fields.results.hidden);
   for(const pid of [0xc272,0xc268]){
     selection=[wheel(pid),{...wheel(pid),collections:[],async open(){throw Error('blocked')}}];
@@ -36,7 +54,7 @@ const wheel=productId=>({vendorId:0x046d,productId,productName:'Logitech PRO Rac
     assert(!fields.results.hidden&&!fields.access.disabled);
     assert(!fields.raw.textContent.includes('private'));
     assert(read()[0].streamLayout&&read()[0].hidppLayout&&!read()[1].streamLayout);
-    assert.equal(read()[0].access,'Not checked');
+    assert.equal(read()[0].access,'Not checked');assert.equal(read()[0].timedLayout,false);
     await fields.access.onclick();
     assert.equal(read()[0].access,'Opened and closed');
     assert.match(read()[1].access,/Open failed/);

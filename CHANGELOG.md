@@ -1,5 +1,11 @@
 # Rolling Start changelog
 
+## v1.1.8 — 30 December 2026
+
+- Wheel Setup now detects newly connected wheels alongside other controllers. Use Refresh devices to check the input list after plugging in.
+- Wheel diagnostics can generate a browser report even when USB access is blocked in an embedded player. Open the game directly in desktop Chrome for USB testing.
+- Connect Logitech now identifies the step that failed. G PRO force feedback remains experimental and unverified on physical hardware.
+
 ## v1.1.7 — 30 December 2026
 
 - Experimental standard force feedback for the Logitech G PRO Racing Wheel adds steering resistance, lighter steering during slides, road and kerb texture, and impacts. TRUEFORCE streaming is not supported.
