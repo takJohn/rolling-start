@@ -18,9 +18,10 @@ export function buildHarbour(track:SpeedwayTrack){
   const road=lighting(track,root);
   const port=works(track,root);
   const crossing=narrows(track,root);
-  const skyline=city(track,root);
-  const trees=harbourTrees(track,root);
   const crowd=stands(track,root);
+  const skyline=city(track,root,crowd.guest);
+  crowd.finish();
+  const trees=harbourTrees(track,root);
   const show=events(track,root);
   return (dt:number,s=0,lap=0)=>{
     road(s);
@@ -28,7 +29,7 @@ export function buildHarbour(track:SpeedwayTrack){
     crossing(dt,s);
     skyline(dt,s);
     trees(s,dt);
-    crowd(dt,s);
+    crowd.update(dt,s);
     show(dt,s,lap);
   };
 }

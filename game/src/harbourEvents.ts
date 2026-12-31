@@ -184,10 +184,20 @@ function metro(track:SpeedwayTrack,root:T.Group){
       beam(post(5.24,1),post(5.24,6.23),.22,.24,navy);
       if(j&&j!==(u/10)%5) {
         // Waiting passengers silhouetted against the backlit gallery.
-        const x=-5.65,y=7.64+.16*sin(u+j);
-        const person=(h:number)=>at(x,h).lerp(next.at(x,h),f-.09);
-        beam(person(6.84),person(y),.32,.48,navy);
-        beam(person(y),person(y+.38),.27,.28,navy);
+        // The sill hides their legs. Bake a shoulder line, neck and jaw
+        // into the existing double-sided glass batch, facing the road.
+        const centre=at(-5.65,6.55).lerp(next.at(-5.65,6.55),f-.09+.046*sin(u*1.7+j*3));
+        const along=next.at(0,0).sub(at(0,0)).normalize();
+        const h=.99+.083*sin(u+4*j),lean=.098*cos(u+3*j);
+        const point=(dx:number,dy:number)=>centre.clone().addScaledVector(along,dx+lean*dy).addScaledVector(up,h*dy);
+        const profile=(rows:number[][])=>{
+          for(let r=1;r<rows.length;r++){
+            const [y,w]=rows[r-1],[top,radius]=rows[r];
+            skin(navy,point(-w,y),point(w,y),point(radius,top),point(-radius,top));
+          }
+        };
+        profile([[0,.20],[.61,.265],[.72,.22],[.79,.075],[.89,.065]]);
+        profile([[.81,.053],[.9,.102],[1.02,.099],[1.073,.064],[1.09,.028]]);
       }
     }
     beam(at(10.54,-3.8),at(10.54,10.6),.52,.52,pearl);

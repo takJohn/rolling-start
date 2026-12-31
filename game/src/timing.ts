@@ -105,12 +105,16 @@ export class RaceTiming {
     return delta;
   }
 
-  finish(timeout: boolean, mode: TransmissionMode) {
+  finish(timeout: boolean, mode: TransmissionMode, boardBest = Infinity) {
     // Only completed laps count.
     this.results.replaceChildren(...this.rows.slice(0,this.completed).map(row=>row.cloneNode(true)));
-    const improved = !timeout && this.splits.length === this.rows.length*this.stride &&
-      (!this.best.length || this.splits.at(-1)! < this.best.at(-1)!);
-    if (improved) {
+    // A course revision may reset splits while keeping the local top five.
+    // Keep useful splits, but only announce a time that beats both records.
+    const previous = Math.min(boardBest, this.best.at(-1) ?? Infinity);
+    const total = this.splits.at(-1) ?? Infinity;
+    const complete = !timeout && this.splits.length === this.rows.length*this.stride;
+    const improved = complete && total < previous;
+    if (complete && total < (this.best.at(-1) ?? Infinity)) {
       if (this.previousLap <= this.bestLap) this.saveLap(this.previousLap);
       this.best = this.splits;
       this.session.set(this.key, this.best);
@@ -119,7 +123,7 @@ export class RaceTiming {
     const label = document.createElement('span');
     const value = document.createElement('span');
     label.textContent = mode + (improved ? ' • New best!' : ' • Race best');
-    value.textContent = this.best.length ? formatTime(this.best.at(-1)!) : '—';
+    value.textContent = improved ? formatTime(total) : Number.isFinite(previous) ? formatTime(previous) : '—';
     this.record.className = improved ? 'stat-row personal-best' : 'stat-row';
     this.record.replaceChildren(label, value);
     const lap = this.lapsByCourse.get(this.key);

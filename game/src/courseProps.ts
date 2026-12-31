@@ -1,3 +1,4 @@
+import {PitCrew} from './pitCrew';
 import {railCrowd} from './bluewaterCrowd';
 import {courseBloom} from './bloom';
 import {waterPark} from './waterpark';
@@ -629,6 +630,8 @@ export function addCourseProps(track: SpeedwayTrack) {
   }
   // Infield pit lane with glazed timing suites, garage shutters and color-coded bays.
   const pit = section(88, -27.9);
+  const crew=new PitCrew();
+  steel.box(pit,8.12,-.61,0,2.92,1.25,160,0x49505b);
   steel.box(pit, 0, -2.8, 0, 14, 17, 164, 0x2a446a);
   steel.box(pit, 0, 6, 0, 16, .88, 165, 0xf0f5f9);
   steel.box(pit, -.6, 8.8, 0, 14.6, 5, 163, 0x175386);
@@ -649,6 +652,10 @@ export function addCourseProps(track: SpeedwayTrack) {
         0x11203c, undefined, 0x354c67);
     }
     if (i % 3 === 1) {
+      steel.box(pit,8.44,.314,z,1.95,.6,4.53,0x253044);
+      steel.box(pit,8.44,.62,z,1.97,.068,4.57,tone);
+      crew.add(point(pit,8.62,.654,z-1.21),1.21,tone,0xf3f1de,'radio');
+      crew.add(point(pit,8.07,.654,z+.78),1.8,tone,0xf3f1de,i%2?'board':'gun');
       sign(place(pit, 8.88, 4.73, z, Math.PI / 2),
         (['octane', 'axovik', 'flash', 'krestivo'] as Sign[])[Math.floor(i / 3) % 4], 7.5, 1.12);
       flag(pit, -2, 12, z, i);
@@ -661,6 +668,7 @@ export function addCourseProps(track: SpeedwayTrack) {
       0x76c6ee, undefined, 0x174382);
     steel.box(pit, 6.85, 8.44, z, .28, .14, 8, 0x153156);
   }
+  crew.finish(track.group);
   // A cantilevered race-control room overlooks the start line.
   const control = place(pit, 0, 12.1, 62, Math.PI / 2);
   steel.box(control, 0, 4, 0, 26, 8, 11.5, 0x143062);

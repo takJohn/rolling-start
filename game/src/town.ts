@@ -1,3 +1,4 @@
+import {PitCrew} from './pitCrew';
 import {supporters as makeSupporters} from './supporters';
 import type {Texture} from 'three';
 import {terraceWalls} from './bayTerraces';
@@ -118,7 +119,8 @@ export function town(track:SpeedwayTrack,art:Art,sign:(s:number,x:number,y:numbe
     }
   }
   const crowd=[0x23388c,0xe74832,0xefaa27,cream,0x36a8cc,0xfd7085];
-  const fans=makeSupporters(crowd);
+  const fans=makeSupporters(crowd,true,'riviera');
+  const crew=new PitCrew(),crewScale=1/(track.course.metresPerUnit??1);
   const teams=[scarlet,0x2754c0,0xff9224,0x079e95,0xb91e5b,0x1d87d6,scarlet,0x405198];
   // Wind-blown club colours, broadside to drivers on the straight.
   function flag(p:Point,colour:number){
@@ -153,9 +155,10 @@ export function town(track:SpeedwayTrack,art:Art,sign:(s:number,x:number,y:numbe
           block(W(s,side*(20+j*1.55),j*.84-1.1),1.7,2.7,27,grey(j));
           for(let i=0;i<21;i++){
             if(random()<.16)continue;
-            const p=W(s-13+i*1.28,side*(20+j*1.55),j*.84+random()*.36+.77);
+            const p=W(s-13+i*1.28,side*(20+j*1.55),j*.84+.25);
+            const height=1.93+random()*.36;
             const colour=crowd[Math.floor(random()*6)];
-            fans.add(move(p,0,-.5,0),.53,-.85,1.93,colour,j>2&&i%3===0);
+            fans.add(move(p,0,-.027*height,0),.53,-.85,height,colour,j>2&&i%3===0);
           }
         }
         // Fabric roofs tensioned over the grandstand. Each bay has a
@@ -189,8 +192,11 @@ export function town(track:SpeedwayTrack,art:Art,sign:(s:number,x:number,y:numbe
         for(let j=-10;j<=10;j+=5){
           block(G(20.84,2.45,j+2.5),.62,5,.39,cream);
         }
-        // Pit crews leave radio consoles and stacked slicks by the bays.
+        // A level work surface between the garage doors and the pit wall.
+        block(G(19,-.36),4.11,.74,26.96,0x585966);
         if(!setback){
+          crew.add(G(18.46,.01,-7.69),-1.26,team,cream,'radio',crewScale);
+          crew.add(G(18.96,.01,6.6),-1.86,team,cream,'gun',crewScale);
           block(G(19.8,.76,-8),1.27,1.7,3.54,team);
           block(G(19.8,1.67,-8),1.45,.19,3.71,navy);
           for(const z of [-8.85,-7.15]){
@@ -220,8 +226,7 @@ export function town(track:SpeedwayTrack,art:Art,sign:(s:number,x:number,y:numbe
           for(let j=-10;j<=10;j+=5){
             block(G(18.7,.85,j),1.15,1.7,1.9,team);
             block(G(18.7,1.73,j),1.18,.17,2,navy);
-            block(G(17.4,.63,j+1.8),.58,1.25,.65,team);
-            block(G(17.4,1.51,j+1.8),.53,.53,.56,cream);
+            crew.add(G(17.62,.01,j+1.8),-1.38+j*.045,team,cream,j%10?'board':'radio',crewScale);
           }
         }
         if(s===-15 || s===12){
@@ -527,6 +532,7 @@ export function town(track:SpeedwayTrack,art:Art,sign:(s:number,x:number,y:numbe
       block(new V(52,14,z),1,.84,1,0xffd068,0,'lamp');
     }
   }
+  crew.finish(track.group);
   fans.finish(track.group,track.tide,'Riviera supporters');
   // A stepped hillside village behind the sea gallery. All heights follow
   // the same road frame as the crag, including on the climb out of the vines.

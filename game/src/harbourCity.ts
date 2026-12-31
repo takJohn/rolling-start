@@ -18,8 +18,7 @@ const blank:Tile=[0,0,0,0], up=new T.Vector3(0,1,0);
 // of shops keep their existing signs, murals and brand colours.
 const returnWall:Tile=[1,0,0,0],quayLobby:Tile=[2,0,0,0];
 const W=2048,H=1536;
-// Negative tile IDs flag waving light sticks (-1) or falling paper (-2).
-const baton:Tile=[-1,0,0,0];
+// Negative tile IDs flag effects such as falling paper (-2).
 const white=0xffffff, ink=0x202444, steel=0x4b5a82;
 const neon=[0x4df3ff,0xffdd81,0xff499d,0x51ffcb,0xff805d,0xaca9ff];
 
@@ -153,10 +152,6 @@ function districts(root:T.Group,map:T.Texture){
         transformed*=smoothstep(0.,.08,min(fall,1.-fall));
         transformed.x+=sin(phase+time*2.8)*4.;
         transformed.y+=(.5-fall)*25.;
-      }else if(tile.x<0.){
-        float beat=time*5.6+instanceMatrix[3].x*.4+instanceMatrix[3].z*.5;
-        transformed.x+=(position.y+.5)*sin(beat)*1.45;
-        transformed.y-=(position.y+.5)*.12*(1.-cos(beat*2.));
       }
     `);
     shader.fragmentShader='flat varying vec4 pane; flat varying float led; varying vec2 wallUV; flat varying vec4 flood; varying vec3 skylinePoint; uniform float time;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
@@ -857,7 +852,8 @@ function nightAtlas(c:CanvasRenderingContext2D){
   c.restore();
 }
 
-function streets(grove:ReturnType<typeof blossoms>,signs:ReturnType<typeof fashionSigns>,track:SpeedwayTrack,art:ReturnType<typeof districts>,ads:ReturnType<typeof campaigns>,pond:ReturnType<typeof koiScreens>){
+type Guest=ReturnType<typeof import('./harbourStands').stands>['guest'];
+function streets(guest:Guest,grove:ReturnType<typeof blossoms>,signs:ReturnType<typeof fashionSigns>,track:SpeedwayTrack,art:ReturnType<typeof districts>,ads:ReturnType<typeof campaigns>,pond:ReturnType<typeof koiScreens>){
   const {box,beam}=art,clear=survey(track,art);
   let seed=1998;
   const rand=()=> (seed=seed*16807%2147483647)/2147483647;
@@ -1214,16 +1210,7 @@ function streets(grove:ReturnType<typeof blossoms>,signs:ReturnType<typeof fashi
       const x=(k+.3+roll()*.4-n*.5)*w*.83/n;
       const y=above?5.6:0,z=above?3.54+roll()*.42:2.42+roll()*1.1;
       const height=.89+roll()*.22,coat=coats[Math.floor(roll()*coats.length)];
-      const skin=[0xffcf95,0xea9760,0xb9745a,0xffe3bf][k%4];
-      const shirt=hotel&&k%2===0?0xe6ddcb:coat;
-      B(x,y+.42*height,z,.36,.84*height,.32,0x161f39,blank,265);
-      B(x,y+1.13*height,z,.54,.73*height,.4,shirt,blank,265);
-      B(x,y+1.65*height,z,.34,.38*height,.36,skin,blank,265);
-      B(x,y+1.81*height,z-.03,.37,.16,.39,k%4===2?edge:0x211935,blank,265);
-      if(k%4===0){
-        beam(at(x+.23,y+1.34*height,z),at(x+.54,y+1.87*height,z+.15),.16,shirt,265);
-        B(x+.54,y+1.87*height+.25,z+.15,.11,.52,.11,colour,baton,265);
-      }
+      guest(at(x,y,z),at(1,0,0).sub(at(0,0,0)),height,hotel&&k%2===0?3:coats.indexOf(coat),k+id);
     }
   }
   function fashionHouse({at,B}:ReturnType<typeof lot>,w:number,d:number,a:number,side:number,
@@ -1489,12 +1476,7 @@ function streets(grove:ReturnType<typeof blossoms>,signs:ReturnType<typeof fashi
         B(x+j*1.14,y+2.21-h/2,1.04,.96,h,.08,j===0?0xfff8e4:coats[(seed+j+8)%8],[-5,0,0,0],265);
       }
     }else if(seed%3===1){
-      B(x,y+.54,.73,.4,.87,.31,ink,blank,265);
-      B(x,y+1.28,.73,.52,.7,.36,coats[seed%8],blank,265);
-      B(x,y+1.82,.73,.34,.38,.35,0xffc391,blank,265);
-      B(x,y+2,.73,.37,.17,.37,0x2a1a26,blank,265);
-      beam(at(x+.22,y+1.48,.73),at(x+.51,y+1.83,.97),.14,0xffc391,265);
-      B(x+.51,y+2.15,.97,.09,.68,.09,neon[seed%6],baton,265);
+      guest(at(x,y,.73),at(1,0,0).sub(at(0,0,0)),1.05,seed%8,seed);
     }else{
       B(x,y+.37,.76,2.8,.53,.63,0xb05139,blank,265);
       for(let j=-1;j<=1;j++)B(x+.86*j,y+.87,.74,.8,j?.69:1.1,.6,j?0x48825b:0x6ba451,blank,265);
@@ -2171,15 +2153,11 @@ function streets(grove:ReturnType<typeof blossoms>,signs:ReturnType<typeof fashi
     if(mouth(s,side,2)||s%19<4||s%42<1||s%42>41||Math.abs(s-5480)<3||Math.abs(s-5720)<3)continue;
     const {right}=track.sampleAt(s);
     const a=Math.atan2(-side*right.x,-side*right.z);
-    const {at,B}=lot(track.trackToWorld(s,side*(track.wallAt(s)+1.1+roll()*.36),.21),a);
-    const coat=coats[Math.floor(roll()*coats.length)],h=.91+.2*roll();
-    B(0,.41*h,0,.39,.82*h,.33,ink,blank,265);
-    B(0,1.13*h,0,.53,.76*h,.38,coat,blank,480);
-    B(0,1.67*h,0,.36,.38*h,.36,roll()<.5?0xffbf84:0xffdbab,blank,265);
-    B(0,1.84*h,0,.4,.17,.41,roll()<.25?0xff4759:0x211935,blank,265);
-    const hand=roll()<.5?-1:1;
-    beam(at(hand*.19,1.27*h,0),at(hand*.44,1.89*h,.17),.16,coat,265);
-    B(hand*.44,1.89*h+.34,.17,.13,.7,.13,neon[Math.floor(roll()*6)],baton,265);
+    const {at}=lot(track.trackToWorld(s,side*(track.wallAt(s)+1.1+roll()*.36),.21),a);
+    const shirt=Math.floor(roll()*8),h=.91+.2*roll();
+    const facing=roll()<.5?-1:1;
+    const across=at(facing,0,0).sub(at(0,0,0)).addScaledVector(right,.46);
+    guest(at(0,0,0),across,h,shirt,Math.floor(roll()*6));
   }
 
   // Paper showers along the kerbs, including the grandstand home straight.
@@ -2211,7 +2189,7 @@ function streets(grove:ReturnType<typeof blossoms>,signs:ReturnType<typeof fashi
   }
 }
 
-export function city(track:SpeedwayTrack,root:T.Group) {
+export function city(track:SpeedwayTrack,root:T.Group,guest:Guest) {
   const canvas=document.createElement('canvas');
   canvas.width=W;canvas.height=H;canvas.lang='ja';
   nightAtlas(canvas.getContext('2d')!);
@@ -2222,7 +2200,7 @@ export function city(track:SpeedwayTrack,root:T.Group) {
   const pond=koiScreens(root);
   const signs=fashionSigns(root);
   const grove=blossoms(root);
-  streets(grove,signs,track,art,ads,pond);
+  streets(guest,grove,signs,track,art,ads,pond);
   const petals=grove.finish();
   const lettering=signs.finish();
   const fish=pond.finish();

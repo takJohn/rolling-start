@@ -1,3 +1,4 @@
+import {PitCrew} from './pitCrew';
 import {supporters as makeSupporters} from './supporters';
 import { paintRidgePanel } from './ridgeLogo';
 import { buildOreway } from './oreway';
@@ -500,6 +501,7 @@ export function buildLandmarks(track:SpeedwayTrack,kit:CanyonKit,mesa:Mesa){
     [95,'CANYON CUP','#0d5c63','#ffe484'],
   ];
   const timing=raceway(track,kit);
+  const crew=new PitCrew(),crewScale=1/(track.course.metresPerUnit??1);
   const stacks=tyreWalls(kit);
   // Recess the number panels into a single dark canopy fascia.
   box(P(19.15,152.28,-5),3.38,1.04,239.8,0x1a3143);
@@ -532,13 +534,8 @@ export function buildLandmarks(track:SpeedwayTrack,kit:CanyonKit,mesa:Mesa){
       for(const dy of [-.32,0,.32])box(P(18.50,147.25+dy,z+j+2.3),.08,.08,1.35,chrome);
       // Stacked black rubber race tires with crisp sidewall rings inside each bay.
       stacks.add(P(18.78,146.38,z+j-2.5),trim);
-      // Pit-crew silhouette in team firesuit & helmet working inside alternating bays.
       if(j===-5||j===15){
-        const suit=paint;
-        box(P(18.92,146.85,z+j-.2),.36,.95,.55,0x262a34);
-        box(P(18.92,147.7,z+j-.2),.42,.82,.68,suit);
-        box(P(18.92,148.30,z+j-.2),.38,.42,.38,ivory);
-        box(P(18.88,148.38,z+j-.2),.42,.14,.40,darkBay);
+        crew.add(P(19.39,146.44,z+j-.2),j<0?-1.25:-1.85,paint,trim,j<0?'radio':'gun',crewScale);
       }
       // Outer pit-lane tire stacks & equipment boxes tucked against the pit wall.
       if(j===-15||j===5){
@@ -711,7 +708,7 @@ export function buildLandmarks(track:SpeedwayTrack,kit:CanyonKit,mesa:Mesa){
   const pick=()=> (crowdSeed=crowdSeed*16807%2147483647)/2147483647;
   const jerseys=[red,0x136add,0xffefcf,0xffb319,turquoise,0xff7236,0x164376,ivory];
   const banners:{p:V,across:V,shade:number}[]=[];
-  const spectators=makeSupporters(jerseys);
+  const spectators=makeSupporters(jerseys,true,'ridge');
   function supporters(town:boolean){
     const horizontal=town?P(1,0,0):P(0,0,1);
     const front=town?P(0,0,-1):P(1,0,0);
@@ -764,6 +761,7 @@ export function buildLandmarks(track:SpeedwayTrack,kit:CanyonKit,mesa:Mesa){
     box(P(-19.55,147.15,-5),.24,.55,239,red);
     box(P(-19.52,147.52,-5),.26,.18,239,gold);
   }
+  crew.finish(root);
   // Roof-mounted sponsor boards on Pit Row (behind the x=21 flagpoles) and Grandstands.
   for(const [z,label,bg,acc] of pitSponsors){
     raceBoard(P(25.2,159.4,z),24,4.4,-PI/2,label,bg,acc);
@@ -835,8 +833,7 @@ export function buildLandmarks(track:SpeedwayTrack,kit:CanyonKit,mesa:Mesa){
       banners.push({p:top,across,shade:colour});
     }
   }
-  // Include a white racing stripe in each flag. Only the cloth vertices
-  // change each frame. The masts, spectators and steps remain static.
+  // Animate the striped cloth here. The crowd shader handles cheering.
   const silks=new T.BufferGeometry();
   const flutter=new T.BufferAttribute(new Float32Array(banners.length*3*9*2*3),3);
   flutter.setUsage(T.DynamicDrawUsage);

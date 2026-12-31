@@ -1,5 +1,11 @@
 # Rolling Start changelog
 
+## v1.1.12 — 31 December 2026
+
+- Updated spectators and pit crews across the five circuits with more varied outfits and cheering animations.
+- Arcade Race now checks both saved splits and the local leaderboard before announcing a new personal best.
+- Adjusted the audio mix to keep music levels consistent during races and in the menus.
+
 ## v1.1.11 — 30 December 2026
 
 - Both chase cameras now keep the car in view on the steep inside line at Crescent Bay’s vineyard hairpin.

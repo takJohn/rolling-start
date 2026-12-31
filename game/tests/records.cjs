@@ -133,3 +133,32 @@ assert.equal(session.savedTime('MT',1,false,'quota'),Infinity);
 assert.equal(session.savedTime('AT',1,true,'quota'),Infinity);
 assert.equal(session.savedTime('AT',1,false,'other'),Infinity);
 console.log('Course selection uses the correct race, layout, gearbox and unsaved session best.');
+
+// A new split version must respect the existing Arcade board, even when
+// the previous race didn't have stored splits or the player skipped initials.
+storage.setItem=(k,v)=>store.set(k,v);
+const scoresModule={};
+compileFunction(ts.transpileModule(require('node:fs').readFileSync('src/scores.ts','utf8'),{
+  compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}
+}).outputText,['exports','require','localStorage','document'])(scoresModule,()=>({}),storage,document);
+const scores=Object.create(scoresModule.Scores.prototype);
+const key='rollingstart.arcade.dome.standard.AT.v1';
+store.set(key,JSON.stringify([164,150,157,171,180].map(time=>({name:'AAA',time}))));
+assert.equal(scores.bestTime(key),150);
+assert.equal(scores.bestTime(key.replace('standard','mirror')),Infinity);
+assert.equal(scores.bestTime(key.replace('AT','MT')),Infinity);
+function seven(total,timeout=false){
+ const t=new out.RaceTiming();
+ t.start('AT',7,false,'dome-test-04');
+ for(let i=1;i<=14;i++)t.split(total*i/14,i%2?undefined:total/7);
+ const result=t.finish(timeout,'AT',scores.bestTime(key));
+ return [result.improved,t.record.children[1].textContent];
+}
+assert.deepEqual(seven(159),[false,'150']);
+assert.deepEqual(seven(150),[false,'150']);
+assert.deepEqual(seven(148,true),[false,'150']);
+assert.deepEqual(seven(147),[true,'147']);
+assert.deepEqual(seven(149),[false,'147']);
+assert.deepEqual(seven(146),[true,'146']);
+assert.equal(scores.bestTime(key),150);
+console.log('Existing top five, ties, timeouts and faster unsaved initials passed.');

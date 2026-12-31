@@ -441,7 +441,10 @@ class RollingStartGame {
       bestTime:(gear,mode)=>{
         const c=this.track.course,mirror=this.track.direction===-1;
         return mode===1?this.solo.savedTime(recordKey(c.id,mirror,gear,true)):
-          Promise.resolve(this.timing.savedTime(gear,c.laps,mirror,c.recordId??c.id,c.checkpoints?.length));
+          Promise.resolve(Math.min(
+            this.scores.bestTime(recordKey(c.id,mirror,gear,false)),
+            this.timing.savedTime(gear,c.laps,mirror,c.recordId??c.id,c.checkpoints?.length)
+          ));
       },
       track:()=>this.track,stage:()=>circuits.indexOf(this.track.course),
       mirrorCourse:()=>this.toggleCourse(),
@@ -935,7 +938,9 @@ class RollingStartGame {
     this.phase = timedOut ? 'finished' : 'runout';
     this.selectedGear = undefined;
     this.brakeTap = this.shiftUpQueued = this.shiftDownQueued = false;
-    const {improved,fasterLap}=this.timing.finish(timedOut, this.transmission);
+    // Championship rounds have their own records and no Arcade initials table.
+    const boardBest=this.cup.active ? Infinity : this.scores.bestTime(this.recordId);
+    const {improved,fasterLap}=this.timing.finish(timedOut, this.transmission, boardBest);
     const record=improved?'courseBest':fasterLap?'lapBest':undefined;
     if (timedOut) this.stopRaceAudio();
 

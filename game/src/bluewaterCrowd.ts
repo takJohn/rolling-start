@@ -7,7 +7,7 @@ export function railCrowd(home=0x155cd3,away=0xe11f3a){
   let seed=2941;
   const next=()=> (seed=seed*16807%2147483647)/2147483647;
   const jackets=[home,away,0xfee43e,0xf7faf5,0x0ab497,0xff822c,0x203c76];
-  const fans=makeSupporters(jackets);
+  const fans=makeSupporters(jackets,true);
   function row(a:T.Vector3,b:T.Vector3,team:number,side=1,seated=false) {
     const distance=a.distanceTo(b), count=Math.floor(distance/1.02);
     const yaw=Math.atan2(b.x-a.x,b.z-a.z)+side*.62;

@@ -1,3 +1,4 @@
+import {PitCrew} from './pitCrew';
 import {supporters as makeSupporters} from './supporters';
 import { chevron } from './turnSigns';
 import { paints } from './courseMarks';
@@ -668,7 +669,7 @@ function raceTerraces(track:SpeedwayTrack,blocks:T.Material,paintwork:T.Material
   const blue=0x154aa8,gold=0xffc13c,cream=0xfff1ce,red=0xbd2438;
   const jackets=[blue,cream,red,0x46b3d8,0xf6a52b,0xeee5d1,0x284369,0x279c89,0x843558,0xf16c37,0x384154];
   const head=spectatorHead();
-  const spectators=makeSupporters(jackets);
+  const spectators=makeSupporters(jackets,true);
   for(const {s,side,spacing,covered} of terraces){
     const root=new T.Group();
     root.name=covered?'Keep pavilion':'Pine terrace';
@@ -821,7 +822,7 @@ function ridge(track:SpeedwayTrack,frame:(s:number)=>T.Group,paintwork:T.Materia
   const crowd=new Batch(track.group,cloth);
   const colors=[0xd9272a,0xffc329,0x1260bb,0xf7f7eb,0x236e70,0x303654,0xe87228,0x6fcbee];
   const style=seededRandom(6812);
-  const spectators=makeSupporters(colors);
+  const spectators=makeSupporters(colors,true);
   const ivory=0xfff0cb,steel=0x283952,claret=0xaa172d,teal=0x246788,brass=0xffb637;
   // Paired pitched canopy panels, with the open truss and the gold edge
   // facing the spectator side. The peaks pick up the profile of the hills.
@@ -867,6 +868,8 @@ function ridge(track:SpeedwayTrack,frame:(s:number)=>T.Group,paintwork:T.Materia
     }
     buildings.box(-31,66.38,z,26.63,.41,.92,brass);
   }
+  const crew=new PitCrew();
+  buildings.box(20.52,44.55,-33,2.98,1.06,264,0x505561);
   // One atlas for all the garage numbers, mirrored with the race signs.
   const numbers=paint(256,2048,c=>{
     c.font='italic 1000 74px Arial,sans-serif';c.textAlign='center';
@@ -880,6 +883,10 @@ function ridge(track:SpeedwayTrack,frame:(s:number)=>T.Group,paintwork:T.Materia
   for(let i=0;i<22;i++){
     const z=93-i*12;
     const fascia=i%2?claret:0x194dab;
+    if(i%3===1){
+      crew.add(new V(19.67,45.08,z+1.42),-1.24,fascia,ivory,'radio');
+      crew.add(new V(20.22,45.08,z-.49),-1.78,fascia,ivory,'board');
+    }
     buildings.box(30,47.2,z,16,14.4,11.97,ivory);
     buildings.box(21.91,47.8,z,.28,5.4,11,0x12182e);
     buildings.box(21.35,47.75,z+5.67,1.72,6,.69,steel);
@@ -903,6 +910,7 @@ function ridge(track:SpeedwayTrack,frame:(s:number)=>T.Group,paintwork:T.Materia
     digits.add(panel,18.87,50.77,z+3.52,1,1,1,0xffffff,-Math.PI/2);
     buildings.box(19.22,50.77,z+3.52,.6,1.87,4.41,steel);
   }
+  crew.finish(track.group);
   // Return the pit gallery around both ends, including the rolling start view.
   for(const side of [1,-1]){
     const end=(side===1?93:-159)+side*6;

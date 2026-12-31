@@ -1,3 +1,5 @@
+import {paintSupporter,skinTones,cheerPose} from './supporterArt';
+import {PitCrew} from './pitCrew';
 import { harbourLogo } from './harbourLogo';
 import { supporterFlags } from './harbourFlags';
 import * as T from 'three';
@@ -17,51 +19,26 @@ export function stands(track:SpeedwayTrack,root:T.Group){
   const ink=0x152341,steel=0x465578,aluminium=0xb5c9df,
     ice=0xbdfaff,gold=0xffcc73,pink=0xff388b;
   const canvas=document.createElement('canvas');
-  canvas.width=1024;canvas.height=512;
+  // Two rows of 20 supporters per frame, followed by the unchanged
+  // sponsor and crest strips. The entire crowd still uses one sampler.
+  const frameHeight=192,boards=frameHeight*3,height=boards+128;
+  canvas.width=1024;canvas.height=height;
   const c=canvas.getContext('2d')!;
   const shirts=['#e63845','#24d1f2','#ffd63b','#e5e6ff','#2671cb','#f68123','#0eb998','#f94b91'];
-  // Hand-painted crowd variations share a single atlas with the apron boards.
-  for(let i=0;i<64;i++){
-    c.save();c.translate((i%16)*64,Math.floor(i/16)*96);
-    const colour=shirts[i%8],skin=['#ffcea4','#e9996a','#935337','#e8a177'][i%4];
-    const hair=i%3?'#211b39':'#5b363a';
-    function line(col:string,width:number,...p:number[]){
-      c.lineJoin='round';c.lineCap='round';c.lineWidth=width;c.strokeStyle=col;
-      c.beginPath();c.moveTo(p[0],p[1]);
-      for(let j=2;j<p.length;j+=2)c.lineTo(p[j],p[j+1]);
-      c.stroke();
-    }
-    const h=47+random()*8;
-    for(const k of [-1,1]){
-      line('#172139',12,32+6*k,71,32+10*k,81,32+10*k,88);
-      const up=random()<.42;
-      const hand=up?12+random()*20:69;
-      line(skin,7,32+12*k,h+7,32+23*k,up?h-7:63,32+18*k,hand);
-      line(colour,11,32+9*k,h+1,32+18*k,up?h-4:h+8);
-      if(up&&random()<.48){
-        const x=32+18*k;
-        c.save();c.shadowBlur=9;c.shadowColor=colour;
-        line(i%2?'#ff66b7':'#64faff',6,x,hand,x+4*k,hand-14);
-        line('#ffffef',2,x,hand,x+4*k,hand-14);
-        c.restore();
-      }
-    }
-    line(colour,27,32,h+2,32,68);
-    line('#ffffffb0',3,28,h+3,32,h+7,36,h+3);
-    line(hair,21,32,h-15,32,h-10);
-    line(skin,17,32,h-12,32,h-7);
-    line(hair,8,25,h-18,32,h-20,39,h-18);
-    if(i%3===0)line(colour,5,19,h-16,43,h-16);
-    if(i%5===0)line('#263349',4,24,h-11,40,h-11);
+  for(let frame=0;frame<3;frame++)for(let i=0;i<40;i++){
+    c.save();c.translate(i%20*48,frame*frameHeight+Math.floor(i/20)*96);c.scale(.375,.375);
+    c.beginPath();c.rect(0,0,128,256);c.clip();
+    const glow=i%3?i%2?'#ff50ac':'#42eaff':undefined;
+    paintSupporter(c,i,shirts[i%8],skinTones[i%5],false,glow,cheerPose(i),frame-1);
     c.restore();
   }
   for(const [i,name] of ['KING','REDLINE','COBALT','NOVA'].entries()){
-    c.save();c.translate(i*256,384);c.scale(.25,.25);sponsorBoard(c,name);c.restore();
+    c.save();c.translate(i*256,boards);c.scale(.25,.25);sponsorBoard(c,name);c.restore();
   }
-  c.fillStyle='#0d2146';c.fillRect(0,448,1024,64);
+  c.fillStyle='#0d2146';c.fillRect(0,boards+64,1024,64);
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
-  map.name='Pit terrace supporters';
-  harbourLogo(map,2,450,1020,60,true);
+  map.anisotropy=2;map.name='Pit terrace supporters';
+  harbourLogo(map,2,boards+66,1020,60,true);
   const clock={value:0},mirror={value:1};
   const art=new T.MeshBasicMaterial({map,alphaTest:.1,side:T.DoubleSide});
   art.customProgramCacheKey=()=> 'harbour-terrace';
@@ -75,6 +52,8 @@ export function stands(track:SpeedwayTrack,root:T.Group){
       `).replace('#include <begin_vertex>',`
         #include <begin_vertex>
         if(wave>0.) {
+          float pulse=sin(clock*(5.+wave*.55)+wave);
+          vMapUv.y-=(step(-.55,pulse)+step(.55,pulse))*${frameHeight/height};
           float cheer=sin(clock*5.+wave)+sin(clock*3.+instanceMatrix[3].z*.15);
           transformed.y+=uv.y*cheer*.048;
           transformed.x+=uv.y*.058*sin(clock*3.7+wave);
@@ -90,6 +69,22 @@ export function stands(track:SpeedwayTrack,root:T.Group){
   }
   cube.setAttribute('color',new T.Float32BufferAttribute(colours,3));solid.vertexColors=true;
   const cells:{mesh:T.InstancedMesh,start:number,end:number,base:number,full:number}[]=[];
+  // Reuse the same texture, waving shader and per-instance layout off the circuit.
+  function batch(name:string,matrices:T.Matrix4[],panels:number[],waves:number[]){
+    const g=new T.PlaneGeometry();
+    g.setAttribute('panel',new T.InstancedBufferAttribute(new Uint16Array(panels.map(v=>Math.round(v*65535))),4,true));
+    g.setAttribute('wave',new T.InstancedBufferAttribute(new Float32Array(waves),1));
+    const mesh=new T.InstancedMesh(g,art,matrices.length);
+    matrices.forEach((m,i)=>mesh.setMatrixAt(i,m));
+    mesh.name=name;mesh.computeBoundingSphere();
+    return mesh;
+  }
+  let previous=-1;
+  function panel(out:number[],id:number){
+    if(previous>=0&&cheerPose(previous)===cheerPose(id))id=(id+8)%40;
+    previous=id;
+    out.push((id%20*48+1)/1024,1-(Math.floor(id/20)*96+95)/height,46/1024,94/height);
+  }
   function build(side:number,start:number,end:number,pits=false){
     const length=end-start,mid=(start+end)/2;
     const boxes:[T.Matrix4,number,boolean][]=[];
@@ -106,16 +101,20 @@ export function stands(track:SpeedwayTrack,root:T.Group){
     function card(x:number,y:number,s:number,w:number,h:number,id:number,phase=0){
       const a=phase?1.17:Math.PI/2;
       cards.push(new T.Matrix4().makeRotationY(-side*a).scale(new T.Vector3(w,h,1)).setPosition(P(x,y,s)));
-      const u=phase?id%16*64:id%4*256,v=phase?Math.floor(id/16)*96:id===4?448:384;
-      const width=phase?64:id===4?1024:256,height=phase?96:64;
-      tiles.push((u+2)/1024,1-(v+height-2)/512,(width-4)/1024,(height-4)/512);wave.push(phase);
+      if(phase)panel(tiles,id);
+      else{
+        const u=id%4*256,v=boards+(id===4?64:0),width=id===4?1024:256;
+        tiles.push((u+2)/1024,1-(v+62)/height,(width-4)/1024,60/height);
+      }
+      wave.push(phase);
     }
-    function fan(x:number,y:number,s:number){
+    function fan(x:number,y:number,s:number,reserved=false){
       if(random()<.043)return;
-      const h=1.57+random()*.24;
-      const id=Math.floor(random()*64);
+      const h=1.86+random()*.23;
+      const id=Math.floor(random()*40);
       const shirt=[1,7,2,4][sections.indexOf(zone(s))];
-      card(x,y+h/2,s,1.16,h,!pits&&id%3?8*Math.floor(id/8)+shirt:id,1+random()*6);
+      const phase=1+random()*6;
+      if(!reserved)card(x,y+h/2,s,h*.54,h,!pits&&id%3?8*Math.floor(id/8)+shirt:id,phase);
     }
     // Caissons go all the way down through the water. The pier floor meets
     // the existing apron just beyond its expansion joint.
@@ -132,6 +131,7 @@ export function stands(track:SpeedwayTrack,root:T.Group){
       for(const k of [-1,1])box(19.61,1,s+k*4,.24,1.52,.31,aluminium);
     }
     if(pits){
+      const crew=new PitCrew();
       box(29,6.25,mid,15,9.4,length,steel);
       for(const floor of [2.2,6.6]){
         box(28.45,floor,mid,18,.45,length+.5,aluminium);
@@ -141,11 +141,17 @@ export function stands(track:SpeedwayTrack,root:T.Group){
           box(20.89,floor+2.23,s,.17,2.83,3.68,random()<.24?0x61adc3:0xffdf9f);
           box(20.78,floor+2.83,s,.12,.14,3.8,steel,true);
           box(20.75,floor+1.52,s,.12,1.46,3.7,0x3b5175,true);
-          for(let j=-1;j<=1;j++)fan(20.27,floor+.16,s+j);
+          for(let j=-1;j<=1;j++){
+            // Keep the original seeded spectator sequence for the upper deck.
+            const station=floor===2.2&&(s-start-2)%16===0;
+            fan(20.27,floor+.16,s+j,station);
+            if(station&&j)crew.add(P(20.24,floor+.225,s+j*.76),-side*1.38+j*.27,zone(s),ice,j>0?'radio':'board');
+          }
         }
         box(19.55,floor+1.08,mid,.13,.13,length,ice);
         for(let s=start;s<=end;s+=4)box(19.55,floor+.55,s,.1,1.1,.1,steel,true);
       }
+      crew.finish(precinct);
       box(28,11.3,mid,18,1.1,length+1,ink);
       box(18.91,10.8,mid,.22,.13,length+1,accent);
       box(28,12.12,mid,18.4,.55,47,aluminium);
@@ -209,13 +215,7 @@ export function stands(track:SpeedwayTrack,root:T.Group){
     boxes.forEach(([m,c],i)=>{structure.setMatrixAt(i,m);structure.setColorAt(i,new T.Color(c))});
     structure.computeBoundingSphere();
     precinct.add(structure);
-    const g=new T.PlaneGeometry();
-    g.setAttribute('panel',new T.InstancedBufferAttribute(new Uint16Array(tiles.map(v=>Math.round(v*65535))),4,true));
-    g.setAttribute('wave',new T.InstancedBufferAttribute(new Float32Array(wave),1));
-    const crowd=new T.InstancedMesh(g,art,cards.length);
-    crowd.name='Harbour supporters';
-    cards.forEach((m,i)=>crowd.setMatrixAt(i,m));
-    crowd.computeBoundingSphere();
+    const crowd=batch('Harbour supporters',cards,tiles,wave);
     precinct.add(crowd);
     cells.push({mesh:structure,start,end,base:boxes.filter(b=>!b[2]).length,full:boxes.length});
     cells.push({mesh:crowd,start,end,base:cards.length,full:cards.length});
@@ -228,26 +228,53 @@ export function stands(track:SpeedwayTrack,root:T.Group){
   // Continue the crowd around the outside of the last left. Place each
   // spectator on the local radius and keep the front row above the wall.
   const seats:T.Matrix4[]=[],panels:number[]=[],waves:number[]=[];
+  // The tile ends at pixel 95, but the sole ends at 247 in the 256 px art.
+  // Anchor that visible edge to the rake, with a small overlap at the seams.
+  const heightOfFan=2.02,heelGap=heightOfFan*(95-247*.375)/94;
   for(let j=0;j<5;j++)for(let s=12215;s<12338;s+=.86){
     if((s-12215)%16<1.4)continue;
     const f=track.sampleAt(s);
     const face=f.right.clone().negate();
     const m=new T.Matrix4().makeBasis(f.tangent.clone().negate(),f.up,face);
-    m.setPosition(track.trackToWorld(s,12.56+j*.86,4.52+j*.55).sub(precinct.position));
-    seats.push(m.scale(new T.Vector3(1.28,1.82,1)));
-    const id=Math.floor(random()*64);
-    panels.push((id%16*64+2)/1024,1-(Math.floor(id/16)*96+94)/512,60/1024,92/512);
+    // Match the sloped concrete in harbourWorks, including the transparent heel margin.
+    const x=12.56+j*.86,floor=3.62+(x-12.22)*(6.56-3.62)/(16.8-12.22);
+    m.setPosition(track.trackToWorld(s,x,floor+heightOfFan*.5-heelGap-.012).sub(precinct.position));
+    seats.push(m.scale(new T.Vector3(1.08,heightOfFan,1)));
+    const id=Math.floor(random()*40);
+    panel(panels,id);
     waves.push(1+random()*6);
   }
-  const gallery=new T.PlaneGeometry();
-  gallery.setAttribute('panel',new T.InstancedBufferAttribute(new Uint16Array(panels.map(v=>Math.round(v*65535))),4,true));
-  gallery.setAttribute('wave',new T.InstancedBufferAttribute(new Float32Array(waves),1));
-  const fans=new T.InstancedMesh(gallery,art,seats.length);
-  seats.forEach((m,i)=>fans.setMatrixAt(i,m));
-  fans.name='Harbour • final turn supporters';
+  const fans=batch('Harbour • final turn supporters',seats,panels,waves);
   precinct.add(fans);
   cells.push({mesh:fans,start:12215-track.totalLength,end:12338-track.totalLength,base:seats.length,full:seats.length});
-  return (dt:number,s:number)=>{
+  // Cull street fans independently of the stands, in small neighbourhoods.
+  const streets=new Map<string,{poses:T.Matrix4[],panels:number[],waves:number[]}>();
+  function guest(feet:T.Vector3,across:T.Vector3,height:number,shirt:number,variant:number){
+    const key=Math.floor(feet.x/220)+','+Math.floor(feet.z/220);
+    let block=streets.get(key);
+    if(!block){block={poses:[],panels:[],waves:[]};streets.set(key,block)}
+    const up=new T.Vector3(0,1,0),h=height*2.06;
+    const x=across.normalize(),z=x.clone().cross(up);
+    const m=new T.Matrix4().makeBasis(x,up,z).scale(new T.Vector3(h*.54,h,1));
+    block.poses.push(m.setPosition(feet.clone().addScaledVector(up,h*.475)));
+    panel(block.panels,shirt+8*(variant%5));
+    block.waves.push(1+random()*6);
+  }
+  const blocks:T.InstancedMesh[]=[];
+  function finish(){
+    for(const {poses,panels,waves} of streets.values()){
+      const mesh=batch('Harbour • street supporters',poses,panels,waves);
+      root.add(mesh);blocks.push(mesh);
+    }
+    streets.clear();
+  }
+  function update(dt:number,s:number){
+    const focus=track.sampleAt(s).pos;
+    focus.x*=track.direction;
+    for(const block of blocks){
+      const b=block.boundingSphere!;
+      block.visible=b.center.distanceToSquared(focus)<(280+b.radius)**2;
+    }
     flags(dt);
     clock.value+=dt;mirror.value=track.direction;
     const at=s>track.totalLength/2?s-track.totalLength:s;
@@ -256,5 +283,6 @@ export function stands(track:SpeedwayTrack,root:T.Group){
       mesh.visible=d<1040;
       mesh.count=d<415?full:base;
     }
-  };
+  }
+  return {guest,finish,update};
 }

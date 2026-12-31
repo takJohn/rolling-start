@@ -289,6 +289,9 @@ export class Scores{
     }catch{}
     return rows;
   }
+  bestTime(key:string){
+    return this.read(key)[0]?.time ?? Infinity;
+  }
   private theme(event:EventInfo){
     const [accent,mid,ink]=paints[event.id];
     this.panel.style.setProperty('--accent',accent);

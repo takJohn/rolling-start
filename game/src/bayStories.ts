@@ -1,3 +1,4 @@
+import {BayPeople} from './bayPeople';
 import {move,type Art} from './bayArt';
 import type {SpeedwayTrack} from './track';
 
@@ -15,19 +16,8 @@ export function bayStories(track:SpeedwayTrack,{block,beam,quad}:Art){
     const B=(u:number,y:number,z:number,w:number,h:number,d:number,c:number)=>block(P(u,y,z),w,h,d,c,a);
     B(0,-1.69,0,width,3.28,length,0xb28465);
     B(0,-.13,0,width+.12,.26,length+.12,0xf4d8ac);
-    function person(u:number,z:number,shirt:number,hat:number,raised=false,base=0){
-      const at=(x:number,y:number,d:number)=>P(x,y+base,d);
-      for(const k of [-1,1]){
-        beam(at(u,.97,z+.16*k),at(u+.09*k,.09,z+.22*k),.25,ink);
-        const elbow=at(u-.34,raised?1.64:1.12,z+.49*k);
-        beam(at(u,1.53,z+.29*k),elbow,.21,shirt);
-        beam(elbow,at(u-.52,raised?2.17:1.26,z+.6*k),.18,0xd79058);
-      }
-      B(u,base+1.26,z,.52,.85,.77,shirt);
-      B(u,base+1.95,z,.47,.54,.48,0xe29966);
-      B(u,base+2.22,z,.56,.21,.56,hat);
-      B(u-.23,base+2.15,z,.52,.08,.53,hat);
-    }
+    const people=new BayPeople();
+    function facing(u:number,z:number){return P(u,0,z).sub(o)}
     function wheel(u:number,z:number,r:number){
       // Axle along local X with recessed, painted hubs.
       for(const k of [-1,1]){
@@ -41,11 +31,11 @@ export function bayStories(track:SpeedwayTrack,{block,beam,quad}:Art){
         }
       }
     }
-    return {P,B,person,wheel};
+    return {P,B,people,facing,wheel};
   }
   // A citrus stall faces the approach to the Old Town chicane.
   {
-    const {P,B,person}=site(citrusStation,19.1,5.2,10);
+    const {P,B,people,facing}=site(citrusStation,19.1,5.2,10);
     for(const z of [-4.4,4.4])B(1.6,2.35,z,.19,4.7,.19,wood);
     for(let i=0;i<15;i++){
       const z=-4.8+i*.64,c=i%2?milk:0x147454;
@@ -67,11 +57,14 @@ export function bayStories(track:SpeedwayTrack,{block,beam,quad}:Art){
     beam(P(1.6,6.5,-4.4),P(-.72,6.5,-4.4),.17,wood);
     block(P(-.72,6.16,-4.4),1.26,1.22,.46,0xff8511,0,'tree');
     block(P(-.14,7.34,-4.4),.73,.31,.39,0x3fa92f,0,'tree');
-    person(.72,-2.3,milk,mint,true);person(.72,1.8,blue,lemon);
+    people.add(P(.72,.34,-2.25),facing(-1,-.25),'vendor',0,milk,mint);
+    people.add(P(.72,.34,2.12),facing(-1,.16),'vendor',1,blue,lemon);
+    B(.76,.17,0,1.48,.34,6.4,wood);
+    people.finish(track.group,'Citrus vendors',track.tide);
   }
   // The gelataio has stopped serving to watch the field come through.
   {
-    const {P,B,person,wheel}=site(356,21.4,6.8,20);
+    const {P,B,people,facing,wheel}=site(356,21.4,6.8,20);
     wheel(1,-2,.64);
     B(0,1.12,-2,2.1,1.33,4.9,mint);
     B(0,1.67,-2,2.3,.19,5.1,milk);
@@ -85,7 +78,7 @@ export function bayStories(track:SpeedwayTrack,{block,beam,quad}:Art){
       }
     }
     for(let i=0;i<5;i++)B(-.5,1.88,-3.52+i*.76,.98,.34,.71,[0x66331b,0xfe99b1,0x95ce48,milk,lemon][i]);
-    person(1.94,-2,milk,red,true);
+    people.add(P(-.63,0,1.32),facing(-1,-.32),'vendor',2,milk,red);
     // Oversized waffle cone above the awning. Its pointed end faces down.
     for(let i=0;i<10;i++){
       const rim=(j:number)=>P(.1+.92*cos(j*PI/5),6.6,-2+.92*sin(j*PI/5));
@@ -94,7 +87,8 @@ export function bayStories(track:SpeedwayTrack,{block,beam,quad}:Art){
     }
     for(const [y,z,r,c] of [[6.92,-2,1.13,0xff729c],[8.19,-2.12,.9,0xffeab7],[9,-2,.36,red]])
       block(P(.1,y,z),r,r,r,c,0,'tree');
-    for(const z of [-7.45,4,8]){
+    const shirts=[blue,red,lemon,mint,red,blue];
+    for(const [table,z] of [-7.45,4,8].entries()){
       B(0,1.72,z,.12,3.44,.12,milk);
       B(0,1,z,1.72,.16,1.72,milk);
       B(.42,1.25,z,.19,.34,.19,red);
@@ -106,15 +100,16 @@ export function bayStories(track:SpeedwayTrack,{block,beam,quad}:Art){
       for(const k of [-1,1]){
         B(1.48*k,.56,z,.83,.96,.87,mint);
         B(1.86*k,1.04,z,.18,1.11,.87,mint);
-        B(1.39*k,1.19,z,.6,.84,.63,k===1?red:blue);
-        B(1.35*k,1.84,z,.46,.48,.46,0xe4a46a);
-        B(1.35*k,2.04,z,.49,.26,.48,ink);
+        B(.83*k,.48,z,.45,.1,.74,mint);
+        const id=2*table+(k>0?1:0);
+        people.add(P(1.42*k,.53,z),facing(-k,-.18),'guest',id,shirts[id],id%4?ink:milk);
       }
     }
+    people.finish(track.group,'Gelato terrace',track.tide);
   }
   // A red vineyard tractor towing a slatted trailer of newly picked grapes.
   {
-    const {P,B,person,wheel}=site(1319,-19.9,5.68,19);
+    const {P,B,people,facing,wheel}=site(1319,-19.9,5.68,19);
     wheel(1.35,1,1.49);wheel(1.15,5.36,.88);wheel(1.31,-5.65,1);
     B(0,1.36,3,1.94,.75,6.8,ink);
     B(0,2.25,4.23,2.15,1.47,4.52,red);
@@ -140,7 +135,8 @@ export function bayStories(track:SpeedwayTrack,{block,beam,quad}:Art){
     }
     for(let i=0;i<24;i++)block(P((i%3-1)*.98,2.83+.23*sin(i*17),-7.44+Math.floor(i/3)*.65),
       .88,.69,.72,i%3?0x572363:0x97366d,i,'tree');
-    person(-1.93,-1.37,lemon,milk,true);
+    people.add(P(2.18,0,-1.37),facing(1,-.36),'farmer',3,lemon,milk);
+    people.finish(track.group,'Vineyard supporter',track.tide);
   }
   // The headland silhouette stays clear to seaward. On the landward
   // crest, a line of signal pennants leads to the camera crew.
@@ -162,7 +158,7 @@ export function bayStories(track:SpeedwayTrack,{block,beam,quad}:Art){
   }
   // The outside broadcast unit has set up on the lighthouse approach.
   {
-    const {P,B,person,wheel}=site(3930,-22.3,9.4,20);
+    const {P,B,people,facing,wheel}=site(3930,-22.3,9.4,20);
     wheel(1.54,-1.59,.85);wheel(1.54,4.48,.85);
     B(0,2.34,1.45,3.5,3.27,9.51,milk);
     B(0,2.72,4.92,3.6,1.59,2.78,glass);
@@ -189,8 +185,10 @@ export function bayStories(track:SpeedwayTrack,{block,beam,quad}:Art){
       B(3,4.22,z,.73,.88,1.48,ink);
       B(3,4.22,z-.88,.87,.81,.4,steel);
       B(3,4.22,z-1.13,.67,.64,.2,glass);
+      B(3,4.14,z+.83,.19,.15,.23,steel);
       B(3,4.75,z,.27,.18,.29,red);
-      person(3,z+1.08,red,ink,false,2.21);
+      people.add(P(3,2.215,z+1.13),facing(0,-1),'operator',z<0?4:2,red,ink);
     }
+    people.finish(track.group,'Broadcast operators');
   }
 }

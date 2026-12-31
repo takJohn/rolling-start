@@ -617,11 +617,8 @@ function createMixer(ctx: AudioContext, muted: boolean) {
   const output = gain(ctx, ctx.destination, 1);
   limiter.connect(output);
   const master = gain(ctx, limiter, muted ? 0 : 0.87);
-  const bed = gain(ctx, master, 1);
-  const music = gain(ctx, bed, 1);
-  // Commentary, impact ducking and the finish fade have independent envelopes.
-  const commentary = gain(ctx, music, 1);
-  // These user levels survive race resets and sit outside the ducking envelopes.
+  // Only the player controls and scene transitions change the music level.
+  const music = gain(ctx, master, 1);
   const effectsLevel=gain(ctx,master,1);
   const effects = gain(ctx, effectsLevel, 1);
   const sounds = makeSounds(ctx);
@@ -680,9 +677,9 @@ function createMixer(ctx: AudioContext, muted: boolean) {
   }
   // Keep voice and salute envelopes independent of impacts and finish fades.
   const vehicle = gain(ctx,dry,1);
-  const soundtrack = gain(ctx,commentary,1);
+  const soundtrack = gain(ctx,music,1);
   const motor = new Motor(ctx, vehicle, sounds);
-  return { ctx, output, vehicle, soundtrack, master, bed, music, commentary, effects, effectsLevel, sounds, motor, dry, tunnel, pa:voiceLevel, announcer, horn, terraces, cheer };
+  return { ctx, output, vehicle, soundtrack, master, music, effects, effectsLevel, sounds, motor, dry, tunnel, pa:voiceLevel, announcer, horn, terraces, cheer };
 }
 
 // Only Redrock needs these buffers. Generate once per context and keep
@@ -829,7 +826,7 @@ interface Speech {
   result: boolean;
   pending?: string;
   record?: 'courseBest'|'lapBest';
-  playback?: {source:AudioBufferSourceNode, start:number, end:number, trim:GainNode, duckMusic:boolean};
+  playback?: {source:AudioBufferSourceNode, start:number, end:number, trim:GainNode};
 }
 
 export class ArcadeAudio {
@@ -1052,7 +1049,6 @@ export class ArcadeAudio {
 
   private cairn = false;
   private songGain = MUSIC_LEVEL;
-  private radioDuck = .69;
   private score?: AudioBufferSourceNode;
   private scoreStarted=0;
   private stopStretch?:(when:number)=>void;
@@ -1067,7 +1063,6 @@ export class ArcadeAudio {
   private menuAnnouncer?:GainNode;
   private menuEffects?:GainNode;
   private menuMusicBus?: DynamicsCompressorNode;
-  private menuDuck?: GainNode;
   private lastMove = -Infinity;
 
   private menuContext(){
@@ -1078,14 +1073,11 @@ export class ArcadeAudio {
         this.menuOut = gain(this.menu, this.menu.destination, this.outputVolume);
         this.menuEffects=gain(this.menu,this.menuOut,this.levels.effects);
         this.menuMusicBus=musicLimiter(this.menu);
-        this.speechDuck=gain(this.menu,this.menuOut,1);
-        this.menuDuck=gain(this.menu,this.speechDuck,1);
-        this.menuMusicBus.connect(this.menuDuck);
+        this.menuMusicBus.connect(this.menuOut);
       }
       return this.menu;
   }
 
-  private speechDuck?:GainNode;
   private menuClips=new Map<MenuLine,Promise<AudioBuffer>>();
   private menuSpeech?:{source:AudioBufferSourceNode,level:GainNode};
   private speechSerial=0;
@@ -1098,7 +1090,6 @@ export class ArcadeAudio {
     level.gain.cancelScheduledValues(t);
     level.gain.setTargetAtTime(0,t,.005);
     source.stop(t+.025);
-    this.speechDuck!.gain.setTargetAtTime(1,t,.085);
     this.menuSpeech=undefined;
   }
 
@@ -1124,11 +1115,9 @@ export class ArcadeAudio {
       source.connect(level);
       this.menuSpeech={source,level};
       const t=ctx.currentTime;
-      this.speechDuck!.gain.setTargetAtTime(.55,t,.02);
       source.onended=()=>{
         if(this.menuSpeech?.source!==source)return;
         this.menuSpeech=undefined;
-        this.speechDuck!.gain.setTargetAtTime(1,ctx.currentTime,.105);
       };
       source.start(t+.032,offset,end-offset);
     }catch{if(serial===this.speechSerial)this.stopMenuVoice()}
@@ -1207,12 +1196,6 @@ export class ArcadeAudio {
       const ring = () => {
         if (this.muted || !this.levels.effects || document.hidden || performance.now() - now > 180) return;
         const t = ctx.currentTime;
-        // Duck only the music, after compression. Rapid scrolling replaces
-        // the previous envelope without stacking dips or restarting the song.
-        const duck=this.menuDuck!.gain;
-        duck.cancelScheduledValues(t);
-        duck.setTargetAtTime(move ? .79 : .68,t,.006);
-        duck.setTargetAtTime(1,t+(move ? .048 : .11),.065);
         if(kind==='shift'){
           this.confirmGear(ctx,t);
           return;
@@ -1248,7 +1231,7 @@ export class ArcadeAudio {
   }
 
   // Some browsers can stream an MP3 even when decodeAudioData rejects it.
-  // Keep the same gain, limiter and speech ducking as the buffered path.
+  // Keep the same gain and limiter as the buffered path.
   private stream(ctx:AudioContext,url:string,out:GainNode){
     const track=new Audio(url);
     track.loop=true;
@@ -1651,10 +1634,6 @@ export class ArcadeAudio {
     dry.gain.cancelScheduledValues(start);
     dry.gain.setTargetAtTime(.52,start,.012);
     dry.gain.setTargetAtTime(1,start+.38,.22);
-    const song = this.mix.soundtrack.gain;
-    song.cancelScheduledValues(start);
-    song.setTargetAtTime(.57,start,.018);
-    song.setTargetAtTime(1,start+.34,.20);
     play(effects,this.cannon,start,1,1,reportLength,0,reports[mirror ? 1 : 0]);
   }
 
@@ -1670,10 +1649,6 @@ export class ArcadeAudio {
     // An earlier sideswipe or a distant crash must never swallow a rollover.
     if (kind === 'wreck') {
       this.lastHit = t;
-      const bed = this.mix.bed.gain;
-      bed.cancelScheduledValues(t);
-      bed.setTargetAtTime(.55,t,.012);
-      bed.setTargetAtTime(1,t+.21,.125);
       play(impact,sounds.wreck,t,.88,.94+Math.random()*.09);
       play(impact,sounds.scrape,t+.073,.48,.74);
       return;
@@ -1768,12 +1743,10 @@ export class ArcadeAudio {
       : courseId === 'harbour' ? HARBOUR_MUSIC_TRIM
       : courseId === 'coast' ? BAY_MUSIC_TRIM : cairn ? CAIRN_MUSIC_TRIM : 1;
     this.songGain = MUSIC_LEVEL * musicTrim;
-    // Keep the music underneath major announcements at its previous level.
-    this.radioDuck = (cairn ? .65 : .69) / musicTrim;
     this.lastHit = this.secondHit = -1;
     this.nextCrunch = 0;
     if (this.mix) {
-      const { ctx, music, motor, bed, commentary, output, vehicle, soundtrack } = this.mix;
+      const { ctx, music, motor, output, vehicle, soundtrack } = this.mix;
       // Decode during the opening camera move, before the first countdown beat.
       if(this.announcerOn&&!this.muted){
         void this.loadBooth(ctx).catch(()=>{});
@@ -1827,10 +1800,6 @@ export class ArcadeAudio {
         node.gain.cancelScheduledValues(ctx.currentTime);
         node.gain.setValueAtTime(1,ctx.currentTime);
       }
-      commentary.gain.cancelScheduledValues(ctx.currentTime);
-      commentary.gain.setValueAtTime(1, ctx.currentTime);
-      bed.gain.cancelScheduledValues(ctx.currentTime);
-      bed.gain.setValueAtTime(1, ctx.currentTime);
       music.gain.cancelScheduledValues(ctx.currentTime);
       music.gain.setValueAtTime(1, ctx.currentTime);
       motor.update(0, 0, 0, false);
@@ -1895,7 +1864,6 @@ export class ArcadeAudio {
 
   private theme?:AudioBufferSourceNode;
   private themeLevel?:GainNode;
-  private themeSpeech?:GainNode;
   private pendingFinishMusic?:AbortController;
 
   public championshipMusic(){
@@ -1923,8 +1891,7 @@ export class ArcadeAudio {
       source.buffer=buffer;
       source.loop=true;
       const level=gain(ctx,master,this.musicOn?this.musicVolume:0);
-      this.themeSpeech=gain(ctx,level,1);
-      const envelope=gain(ctx,this.themeSpeech,0);
+      const envelope=gain(ctx,level,0);
       source.connect(envelope);
       const start=Math.max(ctx.currentTime,cue);
       // Fort Cairn trims the entire output bus, including post-race music.
@@ -1949,7 +1916,7 @@ export class ArcadeAudio {
     this.themeLevel.gain.cancelScheduledValues(t);
     this.themeLevel.gain.setTargetAtTime(0,t,.065);
     this.theme.stop(t+.4);
-    this.theme=undefined;this.themeLevel=this.themeSpeech=undefined;
+    this.theme=undefined;this.themeLevel=undefined;
   }
   public fadeFinish() {
     if (!this.mix) return;
@@ -2058,7 +2025,7 @@ export class ArcadeAudio {
   // Schedule against the audio clock, including calls delayed by the checkpoint chime.
   private mixSpeech(){
     if(!this.mix)return;
-    const {ctx,commentary,vehicle}=this.mix;
+    const {ctx,vehicle}=this.mix;
     const t=ctx.currentTime;
     const radio=this.speech.radio?.playback, announcer=this.speech.announcer?.playback;
     if(radio){
@@ -2080,7 +2047,7 @@ export class ArcadeAudio {
         param.setTargetAtTime(1,end,release);
       }
     };
-    // Merge overlapping intervals so the shorter call cannot lift the music early.
+    // Keep ambient effects clear of overlapping speech.
     const windows:{start:number,end:number}[]=[];
     for(const clip of active.sort((a,b)=>a.start-b.start)){
       const start=Math.max(t,clip.start-.045);
@@ -2089,13 +2056,7 @@ export class ArcadeAudio {
       else windows.push({start,end:clip.end});
     }
     for(const w of windows)this.bay?.duck(w.start,w.end);
-    // Routine calls can clear space in the effects mix without changing
-    // the music. Only the announcer's own interval may lower either song.
-    const musicWindows=announcer?.duckMusic && announcer.end>t
-      ? [{start:Math.max(t,announcer.start-.045),end:announcer.end}] : [];
-    if(this.themeSpeech)duck(this.themeSpeech.gain,.62,.03,.15,musicWindows);
     if(this.cairn||this.ridge)duck(vehicle.gain,this.ridge ? .86 : .81,.035,.14);
-    duck(commentary.gain,this.radioDuck,.038,.19,musicWindows);
   }
 
   private callBuffers=new Map<string,Promise<AudioBuffer>>();
@@ -2156,8 +2117,7 @@ export class ArcadeAudio {
       clearTimeout(current.timer);
       current.timer=window.setTimeout(expire,(start-t+duration+1)*1000);
       const trim=gain(ctx,take?announcer:pa,1);
-      current.playback={source,start,end:start+duration,trim,
-        duckMusic:channel==='announcer' && phrase!=='Checkpoint!'};
+      current.playback={source,start,end:start+duration,trim};
       const bus=gain(ctx,trim,1);
       source.connect(bus);
       // The carrier and both squelch tails are in the clip so they stop with it.
