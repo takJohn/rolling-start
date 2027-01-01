@@ -292,7 +292,8 @@ export class ArcadeHUD {
   private mapY(x: number): number { return this.offsetY + x * this.mapScale; }
 
   private mapDirection = 0;
-  private prepareMinimap(track: SpeedwayTrack): void {
+  prepareMinimap(track: SpeedwayTrack): void {
+    if (this.mappedGroupId === track.group.id && this.mapDirection === track.direction) return;
     this.mappedGroupId = track.group.id;
     this.mapDirection = track.direction;
     const ridge = (track.course.id === 'redrock' || track.coast || track.harbour);
@@ -373,7 +374,7 @@ export class ArcadeHUD {
   }
 
   private drawMinimap(track: SpeedwayTrack, player: PlayerCarPhysics, aiCars: readonly AICar[]): void {
-    if (this.mappedGroupId !== track.group.id || this.mapDirection !== track.direction) this.prepareMinimap(track);
+    this.prepareMinimap(track);
     const ctx = this.minimapCtx;
     ctx.clearRect(0, 0, this.minimapCanvas.width, this.minimapCanvas.height);
     ctx.drawImage(this.mapBase, 0, 0);

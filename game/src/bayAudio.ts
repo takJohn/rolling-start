@@ -18,20 +18,32 @@ export function baySplash(track:SpeedwayTrack, p:Point, landing:boolean) {
 
 // Generate the short mono sources once, only when the coast is selected.
 // The two beds are looped, with the far shore out of phase with the near one.
-export function baySamples(ctx:AudioContext) {
+export function baySamples(ctx:AudioContext, pending=generateBaySamples(ctx)) {
+  // Direct starts and slow devices can finish the same sequence synchronously.
+  for(;;){
+    const step=pending.next();
+    if(step.done)return step.value;
+  }
+}
+
+export function* generateBaySamples(ctx:AudioContext) {
   const rate = 24000;
   const {sin, exp, tanh} = Math;
   let seed = 18330;
   const noise = () => ((seed = (Math.imul(seed,1664525) + 1013904223) >>> 0) / 2147483648 - 1);
-  function sample(seconds:number, f:(t:number)=>number) {
+  function* sample(seconds:number, f:(t:number)=>number) {
     const buffer = ctx.createBuffer(1, Math.round(rate*seconds), rate);
     const data = buffer.getChannelData(0);
-    for (let i=0; i<data.length; i++) data[i] = f(i/rate);
+    for (let i=0; i<data.length;) {
+      const end=Math.min(i+8192,data.length);
+      for(;i<end;i++)data[i]=f(i/rate);
+      yield;
+    }
     return buffer;
   }
 
   let surge=0, wash=0, foam=0;
-  const surf = sample(7, t => {
+  const surf = yield* sample(7, t => {
     const n = noise();
     surge += .022*(n-surge);
     wash += .14*(n-wash);
@@ -47,7 +59,7 @@ export function baySamples(ctx:AudioContext) {
 
   // A short slap, a hollow submersion and a curtain of fine droplets.
   let body=0, spray=0;
-  const splash = sample(.84, t => {
+  const splash = yield* sample(.84, t => {
     const n=noise();
     body += .069*(n-body);
     spray += .6*(n-spray);
@@ -67,12 +79,12 @@ export function baySamples(ctx:AudioContext) {
 
   for(let i=0;i<drops.length;i++)drops[i]*=.81;
 
-  const joint = sample(.18,t => unit(900*t)*unit((.18-t)*36)*(
+  const joint = yield* sample(.18,t => unit(900*t)*unit((.18-t)*36)*(
     (.55*sin(TAU*96*t)+.24*sin(TAU*266*t))*exp(-36*t)
     +.45*noise()*exp(-110*t)+.095*sin(TAU*627*t)*exp(-19*t)));
 
   // The two reeds of the cape horn take slightly different times to speak.
-  const beacon = sample(2.84,t => {
+  const beacon = yield* sample(2.84,t => {
     const reed = (f:number) => {
       const phase = TAU*f*(t-.004*(1-exp(-14*t))-.008*t*t);
       return sin(phase)+.57*sin(2*phase)+.27*sin(3*phase)+.105*sin(5*phase);
@@ -82,7 +94,7 @@ export function baySamples(ctx:AudioContext) {
   });
 
   let phase=0;
-  const gull=sample(.81,t=>{
+  const gull=yield* sample(.81,t=>{
     const bend=unit(t/.124);
     const hz=750+338*bend-415*t+38*sin(40*t)+13*noise();
     phase+=TAU*hz/rate;
@@ -91,7 +103,7 @@ export function baySamples(ctx:AudioContext) {
   });
   // A bronze clock bell. The paired partials beat slightly as the note
   // decays. Use one buffer for the direct sound and the quieter reflection.
-  const bell=sample(2.35,t=>{
+  const bell=yield* sample(2.35,t=>{
     const phase=TAU*392*t;
     const strike=.33*sin(phase*4.18)*exp(-15*t);
     const hum=.26*sin(phase*.5)*exp(-1.1*t);

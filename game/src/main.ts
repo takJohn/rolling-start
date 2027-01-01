@@ -451,7 +451,11 @@ class RollingStartGame {
       resetCourse:()=>this.selectCircuit(bluewater),
       voice:line=>{
         if(!line)return this.audio.stopMenuVoice();
-        if(line==='automatic'||line==='manual')this.audio.prepareRadio();
+        if(line==='automatic'||line==='manual'){
+          this.audio.prepareRadio();
+          this.audio.prepareCourseMusic(this.track.course.id);
+          this.prepareGrid();
+        }
         void this.audio.menuVoice(line);
       },
       music:active=>this.audio.setMenuMusic(active),
@@ -600,6 +604,46 @@ class RollingStartGame {
     // course selection, before the rolling start clock can advance.
     if (firstVisit) this.renderFrame(0);
     this.lastFrameTime = performance.now();
+  }
+
+  private readonly prepared = new WeakSet<SpeedwayTrack>();
+
+  // Use the existing transmission confirmation. Never wait for GPU work
+  // on the countdown clock or step the simulation to prime a camera view.
+  private prepareGrid(){
+    const track=this.track;
+    this.hud.prepareMinimap(track);
+    if(this.prepared.has(track))return;
+    const active=()=>track===this.track && this.front.confirmingGear;
+    requestAnimationFrame(()=>{
+      if(!active())return;
+      const materials=this.renderer.compile(this.scene,this.camera);
+      const maps=new Set<THREE.Texture>();
+      for(const mat of materials){
+        if('map' in mat && mat.map instanceof THREE.Texture && !(mat.map instanceof THREE.VideoTexture))
+          maps.add(mat.map);
+      }
+      const textures=maps.values();
+      let audioReady=!track.coast;
+      const warm=()=>{
+        if(!active())return;
+        const until=performance.now()+1.5;
+        do{
+          if(!audioReady){
+            audioReady=this.audio.prepareBayAudio();
+            continue;
+          }
+          const next=textures.next();
+          if(next.done){
+            this.prepared.add(track);
+            return;
+          }
+          this.renderer.initTexture(next.value);
+        }while(performance.now()<until);
+        requestAnimationFrame(warm);
+      };
+      requestAnimationFrame(warm);
+    });
   }
 
   private loadCircuit(next:SpeedwayTrack['course']){

@@ -31,7 +31,7 @@ import practiceCall from '../voice/announcer/SectionPractice.mp3';
 
 import type { RailSound, SpeedwayTrack } from './track';
 import { rotorSample } from './bayFlight';
-import { BayAmbience, baySamples } from './bayAudio';
+import { BayAmbience, baySamples, generateBaySamples } from './bayAudio';
 import { SPIN_SECONDS } from './physics';
 import { reports, reportLength } from './cannon';
 import gatehouse from './gatehouse.mp3';
@@ -1520,6 +1520,18 @@ export class ArcadeAudio {
     if(!this.paused)this.flights?.update(track);
   }
   private bay?:BayAmbience;
+  private bayPreparation?:ReturnType<typeof generateBaySamples>;
+  prepareBayAudio(){
+    if(this.bayBuffers)return true;
+    const ctx=this.mix?.ctx??this.menu??this.pendingRaceContext;
+    if(!ctx)return true;
+    const pending=this.bayPreparation??=generateBaySamples(ctx);
+    const step=pending.next();
+    if(!step.done)return false;
+    this.bayBuffers=step.value;
+    this.bayPreparation=undefined;
+    return true;
+  }
   private bayBuffers?:ReturnType<typeof baySamples>;
   public bayTrackside(track:SpeedwayTrack, position:{x:number;y:number;z:number}, s:number,
                       speed:number, dt:number, lap:number, active:boolean) {
@@ -1791,7 +1803,8 @@ export class ArcadeAudio {
         };
       }
       if(courseId==='coast'){
-        this.bayBuffers??=baySamples(ctx);
+        this.bayBuffers??=baySamples(ctx,this.bayPreparation);
+        this.bayPreparation=undefined;
         this.bay=new BayAmbience(this.mix,this.bayBuffers,direction);
       }
       motor.cairn = cairn;

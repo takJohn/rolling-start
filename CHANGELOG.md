@@ -1,5 +1,10 @@
 # Rolling Start changelog
 
+## v1.1.13 — 1 January 2027
+
+- Reduced first-lap stutters across the five circuits by preparing graphics and the minimap during transmission confirmation.
+- Spread out the work of generating Crescent Bay’s ambient sounds for a smoother race start.
+
 ## v1.1.12 — 31 December 2026
 
 - Updated spectators and pit crews across the five circuits with more varied outfits and cheering animations.
